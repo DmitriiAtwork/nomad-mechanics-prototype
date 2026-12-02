@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NOMAD MECHANICS — PROJECT CONTROL CENTER</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080808;--surface:#111213;--surface-2:#17191A;--raise:#1D1F21;--ink:#E8E6E1;--ink-2:#C9C7C2;--mute:#9C9C97;--mute-2:#7A7974;
+  --line:rgba(232,230,225,.10);--line-2:rgba(232,230,225,.20);--line-3:rgba(232,230,225,.34);
+  --bar:#A5A5A0;--bar-2:#5C5E60;--bar-hi:#E8E6E1;--bar-done:#3C3E40;
+  --ok:#5FB47C;--warn:#D2A94E;--serious:#D9823F;--crit:#D2414A;--red:#BE202B;
+  --f:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --r:10px;--pad:clamp(14px,3.2vw,28px);
+}
+html.light{
+  --bg:#F2F1ED;--surface:#FFFFFF;--surface-2:#F7F6F3;--raise:#ECEBE7;--ink:#121212;--ink-2:#2E2E2C;--mute:#5F5F5A;--mute-2:#6E6E68;
+  --line:rgba(18,18,18,.10);--line-2:rgba(18,18,18,.20);--line-3:rgba(18,18,18,.34);
+  --bar:#55575A;--bar-2:#A9AAA6;--bar-hi:#121212;--bar-done:#CFCEC9;
+  --ok:#2E7D4F;--warn:#8A6512;--serious:#A4511A;--crit:#B3262F;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--line-3);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:var(--m);font-feature-settings:'tnum';letter-spacing:-.01em}
+.eyebrow{font:500 11px/1.3 var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 var(--pad) 64px}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top .in{max-width:1320px;margin:0 auto;padding:10px var(--pad);display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;flex:1}
+.brand img{width:40px;height:41px;filter:grayscale(1) contrast(1.05)}
+html.light .brand img{filter:grayscale(1) brightness(.55) contrast(1.4)}
+.brand b{display:block;font:700 15px/1.1 var(--f);letter-spacing:.14em}
+.brand small{display:block;font:500 10.5px/1.3 var(--m);letter-spacing:.16em;color:var(--mute);margin-top:3px}
+.upd{font:12px/1.3 var(--m);color:var(--mute);text-align:right}
+.icobtn{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;height:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:12px}
+.icobtn:hover{border-color:var(--line-3)}
+nav.jump{max-width:1320px;margin:0 auto;padding:0 var(--pad) 8px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav.jump::-webkit-scrollbar{display:none}
+nav.jump a{flex:none;text-decoration:none;font:500 11px/1 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border:1px solid var(--line);border-radius:999px}
+nav.jump a:hover{color:var(--ink);border-color:var(--line-3)}
+
+/* hero */
+.hero{padding:28px 0 8px;display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:end}
+.hero h1{margin:6px 0 10px;font:700 clamp(26px,4.4vw,44px)/1.05 var(--f);letter-spacing:-.01em}
+.hero p{margin:0;color:var(--ink-2);max-width:60ch}
+.gate{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface)}
+.gate .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font:500 11px/1 var(--m);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line-2);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+/* sections */
+section{margin-top:28px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.sh h2{margin:0;font:600 18px/1.2 var(--f);letter-spacing:.01em}
+.sh .eyebrow{flex:0 1 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.kpi .v{font:600 clamp(24px,3vw,32px)/1.05 var(--m);letter-spacing:-.02em;margin:8px 0 4px}
+.kpi .v small{font-size:.5em;color:var(--mute);font-weight:500;margin-left:4px}
+.kpi .s{color:var(--mute);font-size:12.5px}
+.meter{height:6px;background:var(--raise);border-radius:3px;overflow:hidden;display:flex;gap:2px;margin-top:10px}
+.meter span{display:block;height:100%}
+.note{color:var(--mute);font-size:12.5px;margin-top:10px}
+
+/* screens grid */
+.scr{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;margin-top:14px}
+.scr button{aspect-ratio:1;border-radius:6px;border:1px solid var(--line-2);background:transparent;font:500 12px/1 var(--m);cursor:pointer;position:relative;color:var(--mute)}
+.scr button.ds{background:var(--bar-hi);color:var(--bg);border-color:transparent}
+.scr button.partial{background:repeating-linear-gradient(135deg,var(--bar-2) 0 3px,transparent 3px 7px);color:var(--ink);border-color:var(--line-3)}
+.scr button.dim{opacity:.22}
+.scr button:focus-visible,.scr button:hover{outline:2px solid var(--ink);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-2);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid var(--line-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;color:var(--ink-2)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.detail{margin-top:12px;min-height:44px;font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:10px}
+
+/* controls */
+.ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ctl label{display:flex;flex-direction:column;gap:6px;font:500 11px/1.2 var(--m);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ctl input,.ctl select{height:38px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);padding:0 10px;font:500 14px var(--m);text-transform:none;letter-spacing:0;color:var(--ink)}
+.ctl input:focus,.ctl select:focus{outline:2px solid var(--ink);outline-offset:0}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;height:38px}
+.seg button{flex:1;border:0;background:var(--surface);cursor:pointer;font:500 13px var(--m);color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.calc .card{padding:12px 14px}
+.calc .v{font:600 20px/1.2 var(--m);margin-top:6px}
+.calc .s{font-size:12px;color:var(--mute)}
+.calc .card.sel{border-color:var(--line-3);background:var(--surface-2)}
+
+/* gantt */
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);position:relative}
+.gantt svg{display:block}
+.gantt text{font-family:var(--f);fill:var(--ink-2)}
+.gantt .lbl{font-size:12px}
+.gantt .grp{font:600 10.5px var(--m);letter-spacing:.12em;fill:var(--mute)}
+.gantt .ax{font:11px var(--m);fill:var(--mute)}
+.gantt .bar{cursor:pointer}
+.gantt .bar:hover rect.b,.gantt .bar:focus rect.b{stroke:var(--ink);stroke-width:1.5}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--raise);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;font-size:12.5px;max-width:300px;box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;transition:opacity .08s}
+.tip b{display:block;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:16px;color:var(--mute)}
+.tip .r span:last-child{color:var(--ink);font-family:var(--m)}
+
+/* tables & lists */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:500 10.5px/1.2 var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--m)}
+tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.rb{position:relative;height:14px;min-width:120px}
+.rb .t{position:absolute;top:6px;left:0;right:0;height:2px;background:var(--line)}
+.rb .r{position:absolute;top:3px;height:8px;border-radius:4px;background:var(--bar)}
+.rb .a{position:absolute;top:0;width:3px;height:14px;background:var(--ink);border-radius:2px}
+.hb{display:grid;grid-template-columns:64px 1fr 54px;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+.hb .tr{height:10px;background:var(--raise);border-radius:2px;position:relative;overflow:hidden}
+.hb .tr span{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
+.tag{font:500 10.5px/1 var(--m);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px;border:1px solid var(--line-2);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.tag i{width:6px;height:6px;border-radius:50%}
+.task{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task .bx{width:16px;height:16px;border:1.5px solid var(--line-3);border-radius:4px;flex:none;margin-top:2px}
+.task b.mono{white-space:normal}
+.task>div{flex:1;overflow-wrap:anywhere}
+.task small{display:block;color:var(--mute);font-size:12px}
+.ms{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.ms .d{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid var(--ink);margin-top:5px;flex:none}
+.risk{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:70px 1fr;gap:12px}
+.risk:last-child{border-bottom:0}
+.risk b{display:block;margin-bottom:3px}
+.risk p{margin:0;color:var(--ink-2);font-size:13px}
+.risk p.m{color:var(--mute);margin-top:4px}
+.search{height:36px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);padding:0 12px;width:min(260px,100%)}
+.links{columns:3 220px;column-gap:24px}
+.links div{break-inside:avoid;margin-bottom:16px}
+.links a{display:block;padding:4px 0;font-size:13.5px}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.err{margin:40px auto;max-width:560px;padding:20px;border:1px solid var(--crit);border-radius:var(--r)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:1020px){.g4{grid-template-columns:repeat(2,1fr)}.ctl{grid-template-columns:repeat(3,1fr)}.calc{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}}
+@media (max-width:680px){.g3,.g2{grid-template-columns:1fr}.upd{display:none}.ctl{grid-template-columns:repeat(2,1fr)}.brand small{letter-spacing:.1em}.risk{grid-template-columns:1fr;gap:6px}.icobtn span{display:none}}
+@media (max-width:360px){.g4{grid-template-columns:1fr}.calc{grid-template-columns:1fr}}
+@media (forced-colors:active){.scr button.ds{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="brand"><img src="logo.png" alt="NOMAD MECHANICS"><div><b>NOMAD MECHANICS</b><small>PROJECT CONTROL CENTER</small></div></div>
+    <div class="upd" id="upd"></div>
+    <button class="icobtn" id="theme" aria-label="Сменить тему"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Тема</span></button>
+  </div>
+  <nav class="jump" aria-label="Разделы">
+    <a href="#s-status">Статус</a><a href="#s-screens">Экраны</a><a href="#s-gantt">Дорожная карта</a><a href="#s-time">Трудозатраты</a><a href="#s-next">Задачи</a><a href="#s-budget">Расходы</a><a href="#s-qa">QA</a><a href="#s-risks">Риски</a><a href="#s-dec">Решения</a><a href="#s-links">Ссылки</a>
+  </nav>
+</header>
+<main class="wrap" id="app"><p class="note" style="padding:40px 0">Загрузка данных проекта…</p></main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n, d = 0) => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d });
+const rng = (a, b) => (a === b ? nf(a) : `${nf(a)}–${nf(b)}`);
+const DAY = 864e5;
+const fmtD = (d) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }).replace(' г.', '');
+const fmtDs = (d) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+const LVL = { high: ['Высокий', 'var(--crit)'], medium: ['Средний', 'var(--warn)'], low: ['Низкий', 'var(--mute)'] };
+const PRI = { P0: 'var(--crit)', P1: 'var(--serious)', P2: 'var(--warn)', P3: 'var(--mute)' };
+const SCR = { ds: 'На DS 1.0.2', partial: 'Частично', stub: 'Заглушка' };
+const GRP = { prototype: 'ПРОТОТИП', mvp: 'MVP И АРХИТЕКТУРА', build: 'РАЗРАБОТКА', release: 'ВЫПУСК', proposed: 'ПРЕДЛОЖЕНИЯ (НЕ УТВЕРЖДЕНЫ)' };
+
+/* theme */
+(function () {
+  let t = null; try { t = localStorage.getItem('nm-pcc-theme'); } catch (e) {}
+  if (t === 'light') document.documentElement.classList.add('light');
+  $('#theme').onclick = () => {
+    const l = document.documentElement.classList.toggle('light');
+    try { localStorage.setItem('nm-pcc-theme', l ? 'light' : 'dark'); } catch (e) {}
+    if (window.__D) drawGantt();
+  };
+})();
+
+/* tooltip */
+const tip = $('#tip');
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+const trow = (k, v) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+
+/* ---------- calculations from data ---------- */
+let D, ST = { hpw: 20, scen: 'mid', reserve: true, qa: 2, people: 1, start: null };
+function remaining() { return D.stages.filter((s) => s.status !== 'accepted'); }
+function totals() {
+  const p = remaining(), r = 1 + D.estimate.reserve;
+  const a = p.reduce((x, s) => x + s.hours.min, 0), b = p.reduce((x, s) => x + s.hours.max, 0);
+  const ia = p.reduce((x, s) => x + (s.independent || s.hours).min, 0) + D.proposedStages.reduce((x, s) => x + s.hours[0], 0);
+  const ib = p.reduce((x, s) => x + (s.independent || s.hours).max, 0) + D.proposedStages.reduce((x, s) => x + s.hours[1], 0);
+  return { a, b, ra: Math.round(a * r), rb: Math.round(b * r), ia, ib, ira: Math.round(ia * r), irb: Math.round(ib * r) };
+}
+/* stage list for a scenario: approved (min/mid/max) or independent (mid of independent + proposed) */
+function scenarioStages(scen) {
+  const indep = scen === 'indep';
+  const list = remaining().map((s) => {
+    const h = indep ? (s.independent || s.hours) : s.hours;
+    const v = scen === 'min' ? h.min : scen === 'max' ? h.max : (h.min + h.max) / 2;
+    return { id: s.id, title: s.title, group: s.group, hours: v, range: [h.min, h.max], deps: s.deps.slice(), note: s.note, screens: s.screens, proposed: false, appr: s.hours };
+  });
+  if (indep) {
+    D.proposedStages.forEach((p) => {
+      list.push({ id: p.id, title: p.title, group: 'proposed', hours: (p.hours[0] + p.hours[1]) / 2, range: p.hours, deps: [String(p.after)], note: p.why, screens: [], proposed: true });
+      // the release QA waits for proposed work
+      const qa = list.find((x) => x.id === '22'); if (qa && !qa.deps.includes(p.id)) qa.deps.push(p.id);
+    });
+  }
+  return list;
+}
+/* list scheduling: N people × H h/week, QA/acceptance lag in calendar days after each stage */
+function schedule(scen, o) {
+  const list = scenarioStages(scen), mult = o.reserve ? 1 + D.estimate.reserve : 1;
+  const byId = Object.fromEntries(list.map((s) => [s.id, s]));
+  const done = new Set(D.stages.filter((s) => s.status === 'accepted').map((s) => s.id));
+  const lanes = Array(Math.max(1, o.people)).fill(0); // free time (days from start)
+  const fin = {}; const out = []; const left = new Set(list.map((s) => s.id));
+  const daysOf = (h) => (h * mult) / o.hpw * 7;
+  let guard = 0;
+  while (left.size && guard++ < 500) {
+    const ready = list.filter((s) => left.has(s.id) && s.deps.every((d) => done.has(d) || (fin[d] !== undefined)));
+    if (!ready.length) break;
+    ready.sort((a, b) => {
+      const ea = Math.max(0, ...a.deps.map((d) => fin[d] ?? 0)), eb = Math.max(0, ...b.deps.map((d) => fin[d] ?? 0));
+      return ea - eb || parseFloat(a.id) - parseFloat(b.id);
+    });
+    const s = ready[0];
+    const earliest = Math.max(0, ...s.deps.map((d) => (fin[d] !== undefined ? fin[d] + o.qa * 7 / 5 : 0)));
+    let li = 0; lanes.forEach((t, i) => { if (Math.max(t, earliest) < Math.max(lanes[li], earliest)) li = i; });
+    const st = Math.max(lanes[li], earliest), du = daysOf(s.hours);
+    lanes[li] = st + du; fin[s.id] = st + du;
+    out.push({ ...s, start: st, end: st + du, lane: li, h: s.hours * mult });
+    left.delete(s.id);
+  }
+  const endDays = Math.max(0, ...out.map((s) => s.end)) + o.qa * 7 / 5;
+  return { items: out, endDays, hours: out.reduce((x, s) => x + s.h, 0), byId };
+}
+
+/* ---------- render ---------- */
+function card(inner, cls = '') { return `<div class="card ${cls}">${inner}</div>`; }
+function render() {
+  const t = totals(), st = D.status, cur = D.stages.find((s) => s.id === st.currentStage), last = D.stages.find((s) => s.id === st.lastAccepted);
+  const sc = D.screens, cnt = { ds: 0, partial: 0, stub: 0 }; sc.forEach((s) => cnt[s.status]++);
+  const runs = D.qa.runs, lr = runs[runs.length - 1], open = D.qa.defects.filter((d) => d.status !== 'closed');
+  const hc = { green: ['В графике', 'var(--ok)'], amber: ['Есть риски', 'var(--warn)'], red: ['Блокер', 'var(--crit)'] }[st.health] || ['—', 'var(--mute)'];
+  const upd = new Date(D.meta.updated);
+  $('#upd').innerHTML = `Обновлено<br>${esc(fmtD(upd))}, ${upd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+  const pct = (n) => (n / 55 * 100).toFixed(1); const pctR = (n) => nf(n / 55 * 100, 1);
+
+  $('#app').innerHTML = `
+  <div class="hero" id="s-status">
+    <div>
+      <span class="eyebrow">${esc(D.meta.roadmapVersion)} · ${esc(D.meta.slogan)}</span>
+      <h1>Этап ${esc(cur.id)}: ${esc(cur.title)}</h1>
+      <p>${esc(st.summary)}</p>
+    </div>
+    <div class="gate"><span class="dot" style="background:${hc[1]}"></span><div><span class="pill" style="margin-bottom:8px"><i style="background:${hc[1]}"></i>${hc[0]}</span><div style="font-size:13px;color:var(--ink-2)">Фаза: <b>${esc(st.phase)}</b>. ${esc(st.gate)}.</div></div></div>
+  </div>
+
+  <section aria-label="Ключевые показатели">
+    <div class="grid g4">
+      ${card(`<span class="eyebrow">Текущий этап</span><div class="v">${esc(cur.id)}<small>из 24</small></div><div class="s">${esc(st.currentState)} · план ${rng(cur.hours.min, cur.hours.max)} ч</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Принят последним</span><div class="v">${esc(last.id)}</div><div class="s">${esc(last.title)}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Экраны на DS 1.0.2</span><div class="v">${cnt.ds}<small>/ 55</small></div><div class="s">${pctR(cnt.ds)}% · частично ${cnt.partial} · заглушки ${cnt.stub}</div>
+        <div class="meter" role="img" aria-label="${cnt.ds} на DS, ${cnt.partial} частично, ${cnt.stub} заглушки"><span style="width:${pct(cnt.ds)}%;background:var(--bar-hi)"></span><span style="width:${pct(cnt.partial)}%;background:var(--bar-2)"></span></div>`, 'kpi')}
+      ${card(`<span class="eyebrow">До релиза, часов</span><div class="v">${rng(t.ra, t.rb)}</div><div class="s">утверждённый план с резервом 20% · независимая оценка ${rng(t.ira, t.irb)}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Последний прогон QA</span><div class="v">${lr.passed}<small>/ ${lr.total}</small></div><div class="s">${esc(lr.release)} · ${esc(lr.suite)}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Открытые дефекты</span><div class="v">${open.length}</div><div class="s">${['P0', 'P1', 'P2', 'P3'].map((p) => `${p}: ${open.filter((d) => d.p === p).length}`).join(' · ')} · всего зарегистрировано ${D.qa.defects.length}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Фактические часы</span><div class="v">${D.time.entries.some((e) => typeof e.hours === 'number') ? nf(D.time.entries.reduce((x, e) => x + (typeof e.hours === 'number' ? e.hours : 0), 0), 1) : '—'}</div><div class="s">зафиксировано записей: ${D.time.entries.filter((e) => typeof e.hours === 'number').length} из ${D.time.entries.length}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">Фактические расходы</span><div class="v">$${nf(D.budget.actual.reduce((x, a) => x + a.amount, 0))}</div><div class="s">${D.budget.actual.length ? 'по записям владельца' : 'записей нет'} · обязательные платежи публикации $${nf(D.budget.planned.filter((b) => b.type === 'fixed').reduce((x, b) => x + b.amount, 0))}</div>`, 'kpi')}
+    </div>
+  </section>
+
+  <section id="s-screens">
+    <div class="sh"><h2>Прогресс 55 экранов</h2><span class="eyebrow">реестр 01–55 · нумерация неизменна</span></div>
+    <div class="card">
+      <div class="legend"><span><i style="background:var(--bar-hi)"></i>${SCR.ds} — ${cnt.ds}</span><span><i style="background:repeating-linear-gradient(135deg,var(--bar-2) 0 3px,transparent 3px 7px)"></i>${SCR.partial} — ${cnt.partial}</span><span><i></i>${SCR.stub} — ${cnt.stub}</span></div>
+      <div class="chips" style="margin-top:12px" id="scrf" role="group" aria-label="Фильтр по этапу"></div>
+      <div class="scr" id="scr"></div>
+      <div class="detail" id="scrd" aria-live="polite">Выберите экран, чтобы увидеть детали.</div>
+    </div>
+  </section>
+
+  <section id="s-gantt">
+    <div class="sh"><h2>Дорожная карта · диаграмма Ганта</h2><span class="eyebrow">24 этапа · зависимости · калькулятор сроков</span></div>
+    <div class="ctl">
+      <label>Часов в неделю<input id="c-h" type="number" min="1" max="80" step="1" inputmode="numeric"></label>
+      <label>Исполнителей<select id="c-p"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label>QA и приёмка, раб. дней<input id="c-q" type="number" min="0" max="20" step="1" inputmode="numeric"></label>
+      <label>Начало<input id="c-s" type="date"></label>
+      <label>Резерв 20%<div class="seg" id="c-r"><button data-v="1">Да</button><button data-v="0">Нет</button></div></label>
+      <label>Сценарий<select id="c-sc"><option value="min">План · минимум</option><option value="mid">План · середина</option><option value="max">План · максимум</option><option value="indep">Независимая оценка</option></select></label>
+    </div>
+    <div class="calc" id="calc"></div>
+    <div class="gantt" id="gantt"></div>
+    <div class="legend" style="margin-top:10px">
+      <span><i style="background:var(--bar)"></i>Утверждённый этап</span>
+      <span><i style="background:var(--bar-hi)"></i>Текущий этап</span>
+      <span><i style="background:repeating-linear-gradient(135deg,var(--bar-2) 0 3px,transparent 3px 7px)"></i>Предложение, не утверждено</span>
+      <span><svg width="22" height="10" aria-hidden="true"><path d="M1 5h16" stroke="var(--line-3)" stroke-width="1.2"/><path d="M15 2l4 3-4 3" fill="none" stroke="var(--line-3)" stroke-width="1.2"/></svg>Зависимость</span>
+      <span><svg width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>Контрольная точка</span>
+    </div>
+    <p class="note">Расчёт: длительность = часы × резерв ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 не входят в расчёт. Утверждённые оценки не меняются: независимая оценка — отдельный сценарий.</p>
+  </section>
+
+  <section id="s-time">
+    <div class="sh"><h2>Трудозатраты: план и факт</h2><span class="eyebrow">часы · факт вносится после каждого этапа</span></div>
+    <div class="grid g2" style="grid-template-columns:1.6fr 1fr">
+      <div class="card tw"><table id="tplan"></table></div>
+      <div class="card">
+        <span class="eyebrow">Записи учёта</span>
+        <div id="tent"></div>
+        <p class="note">${esc(D.time.rule)}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-next">
+    <div class="sh"><h2>Ближайшие задачи и контрольные точки</h2></div>
+    <div class="grid g2">
+      <div class="card"><span class="eyebrow">Задачи</span>${D.nextTasks.map((x) => `<div class="task"><span class="bx" aria-hidden="true"></span><div>${esc(x.t)}<small>Этап ${esc(x.stage)} · ${esc(x.owner)}</small></div></div>`).join('')}</div>
+      <div class="card"><span class="eyebrow">Контрольные точки (сценарий выше)</span><div id="ms"></div></div>
+    </div>
+  </section>
+
+  <section id="s-budget">
+    <div class="sh"><h2>Расходы: план и факт</h2><span class="eyebrow">USD · публичные цены · проверено ${esc(fmtD(upd))}</span></div>
+    <div class="grid g2" style="grid-template-columns:1.6fr 1fr">
+      <div class="card tw"><table>
+        <thead><tr><th>Статья</th><th>Плановая цена</th><th>Этап</th></tr></thead>
+        <tbody>${D.budget.planned.map((b) => `<tr><td>${b.source ? `<a href="${esc(b.source)}" target="_blank" rel="noopener">${esc(b.item)}</a>` : esc(b.item)}</td><td class="mono">${esc(bval(b))}</td><td class="mono">${esc(b.stage)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="card">
+        <span class="eyebrow">Фактические расходы</span>
+        ${D.budget.actual.length ? `<table><tbody>${D.budget.actual.map((a) => `<tr><td>${esc(a.date)}</td><td>${esc(a.item)}</td><td class="n">$${nf(a.amount)}</td></tr>`).join('')}</tbody></table>` : `<div class="kpi"><div class="v">$0</div></div>`}
+        <p class="note">${esc(D.budget.actualNote)}</p>
+        <p class="note">${esc(D.budget.rule)}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-qa">
+    <div class="sh"><h2>QA и дефекты</h2><span class="eyebrow">автотесты + независимое QA</span></div>
+    <div class="grid g3">
+      <div class="card"><span class="eyebrow">Прогоны тестов · пройдено / всего</span><div id="qaruns"></div></div>
+      <div class="card"><span class="eyebrow">Дефекты по приоритетам · всего / открыто</span><div id="qapri"></div><p class="note">${esc(D.qa.priorityNote)}</p></div>
+      <div class="card"><span class="eyebrow">Источник обнаружения</span><div id="qasrc"></div>
+        <span class="eyebrow" style="display:block;margin-top:16px">Известные ограничения</span>${D.qa.known.map((k) => `<div class="task"><div>${esc(k.t)}<small>${esc(k.id)} → ${esc(k.backlog)}</small></div></div>`).join('')}</div>
+    </div>
+    <div class="card tw" style="margin-top:12px">
+      <div class="chips" id="dff" style="margin-bottom:10px"></div>
+      <table><thead><tr><th>ID</th><th>P</th><th>Описание</th><th>Найден</th><th>Источник</th><th>Исправлен</th><th>Статус</th></tr></thead><tbody id="dft"></tbody></table>
+    </div>
+  </section>
+
+  <section id="s-risks">
+    <div class="sh"><h2>Риски</h2><span class="eyebrow">${D.risks.filter((r) => r.level === 'high').length} высоких · ${D.risks.filter((r) => r.level === 'medium').length} средних · ${D.risks.filter((r) => r.level === 'low').length} низких</span></div>
+    <div class="card">${D.risks.map((r) => `<div class="risk"><div><span class="tag"><i style="background:${LVL[r.level][1]}"></i>${LVL[r.level][0]}</span></div><div><b>${esc(r.id)} · ${esc(r.t)}</b><p>${esc(r.d)}${r.src ? ` <a href="${esc(r.src)}" target="_blank" rel="noopener">Источник</a>` : ''}</p><p class="m">Что делать: ${esc(r.m)}</p></div></div>`).join('')}</div>
+  </section>
+
+  <section id="s-dec">
+    <div class="sh"><h2>Журнал решений</h2><input class="search" id="dq" type="search" placeholder="Поиск по решениям" aria-label="Поиск по решениям"></div>
+    <div class="card tw"><table><thead><tr><th>ID</th><th>Дата</th><th>Область</th><th>Решение</th></tr></thead><tbody id="dec"></tbody></table></div>
+  </section>
+
+  <section id="s-links">
+    <div class="sh"><h2>Ссылки</h2><span class="eyebrow">прототип · GitHub · документация · версии</span></div>
+    <div class="card links">${Object.entries(D.links.reduce((m, l) => ((m[l.group] = m[l.group] || []).push(l), m), {})).map(([g, ls]) => `<div><span class="eyebrow">${esc(g)}</span>${ls.map((l) => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>`).join('')}</div>
+  </section>
+
+  <footer><span>Источник данных: <a href="project-data.json">project-data.json</a> (версия данных ${esc(D.meta.dataVersion)}) · документация синхронизируется скриптом tools/sync_docs.py</span><span>Обновлено ${esc(fmtD(upd))} · ${esc(D.meta.updatedBy)}</span></footer>`;
+
+  renderScreens(); renderTime(); renderQA(); renderDecisions(); bindControls(); drawGantt();
+}
+function bval(b) {
+  if (b.type === 'fixed') return `$${b.amount} / ${b.period}`;
+  if (b.type === 'variable') return `$${b.unit} ${b.unitLabel}`;
+  if (b.type === 'range') return `$${b.min}–${b.max} / ${b.period}`;
+  return b.text;
+}
+
+/* screens */
+let scrFilter = 'all';
+function renderScreens() {
+  const stages = [...new Set(D.screens.map((s) => s.stage))].sort((a, b) => a - b);
+  $('#scrf').innerHTML = [`<button class="chip ${scrFilter === 'all' ? 'on' : ''}" data-f="all">Все</button>`]
+    .concat(stages.map((s) => `<button class="chip ${scrFilter === String(s) ? 'on' : ''}" data-f="${s}">Этап ${s}</button>`)).join('');
+  $('#scr').innerHTML = D.screens.map((s) => `<button class="${s.status} ${scrFilter !== 'all' && String(s.stage) !== scrFilter ? 'dim' : ''}" data-n="${s.n}" aria-label="Экран ${s.n}: ${esc(s.t)} — ${SCR[s.status]}">${s.n}</button>`).join('');
+  $('#scrf').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { scrFilter = b.dataset.f; renderScreens(); } };
+  const show = (n) => { const s = D.screens.find((x) => x.n === n); $('#scrd').innerHTML = `<b>${s.n} · ${esc(s.t)}</b> <span class="mono" style="color:var(--mute)">${esc(s.code)}</span><br>${esc(s.b)} · роль: ${esc(s.role)} · этап ${s.stage} · <b>${SCR[s.status]}</b>`; };
+  $('#scr').onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) show(b.dataset.n); };
+  $('#scr').onmousemove = (e) => { const b = e.target.closest('[data-n]'); if (!b) return hideTip(); const s = D.screens.find((x) => x.n === b.dataset.n); showTip(e, `<b>${s.n} · ${esc(s.t)}</b>${trow('Блок', s.b)}${trow('Этап', s.stage)}${trow('Статус', SCR[s.status])}`); };
+  $('#scr').onmouseleave = hideTip;
+}
+
+/* time */
+function renderTime() {
+  const rows = D.stages.filter((s) => s.hours);
+  const mx = Math.max(...rows.map((s) => Math.max(s.hours.max, s.actualHours || 0)));
+  $('#tplan').innerHTML = `<thead><tr><th>Этап</th><th class="n">План, ч</th><th class="n">Факт, ч</th><th style="width:38%">План (диапазон) и факт</th></tr></thead><tbody>` +
+    rows.map((s) => {
+      const a = s.actualHours; const L = (v) => (v / mx * 100).toFixed(2) + '%';
+      return `<tr><td>${esc(s.id)} · ${esc(s.title)}</td><td class="n">${rng(s.hours.min, s.hours.max)}</td><td class="n">${a == null ? '<span style="color:var(--mute)">—</span>' : nf(a, 1)}</td>
+        <td><div class="rb" role="img" aria-label="План ${s.hours.min}–${s.hours.max} ч${a == null ? ', факт не зафиксирован' : ', факт ' + a + ' ч'}"><div class="t"></div><div class="r" style="left:${L(s.hours.min)};width:calc(${L(s.hours.max - s.hours.min)} + 4px)"></div>${a == null ? '' : `<div class="a" style="left:${L(a)}"></div>`}</div></td></tr>`;
+    }).join('') + `</tbody>`;
+  $('#tent').innerHTML = D.time.entries.map((e) => `<div class="task"><div><span class="mono">${esc(e.date)}</span> · этап ${esc(e.stage)} · ${esc(e.who)} — <b class="mono">${e.hours == null ? 'не зафиксировано' : nf(e.hours, 2) + ' ч'}</b><small>${esc(e.note)}</small></div></div>`).join('');
+}
+
+/* QA */
+let dfFilter = 'all';
+function renderQA() {
+  $('#qaruns').innerHTML = D.qa.runs.map((r) => `<div class="hb" style="grid-template-columns:96px 1fr 70px"><span style="font-size:12.5px">${esc(r.release)}</span><span class="tr" title="${esc(r.suite)}"><span style="width:${r.passed / r.total * 100}%;background:var(--bar)"></span></span><span class="mono" style="text-align:right">${r.passed}/${r.total}</span></div>`).join('');
+  const mx = Math.max(1, ...['P0', 'P1', 'P2', 'P3'].map((p) => D.qa.defects.filter((d) => d.p === p).length));
+  $('#qapri').innerHTML = ['P0', 'P1', 'P2', 'P3'].map((p) => { const a = D.qa.defects.filter((d) => d.p === p), o = a.filter((d) => d.status !== 'closed').length; return `<div class="hb"><span class="tag" style="justify-self:start"><i style="background:${PRI[p]}"></i>${p}</span><span class="tr"><span style="width:${a.length / mx * 100}%;background:${PRI[p]}"></span></span><span class="mono" style="text-align:right">${a.length} / ${o}</span></div>`; }).join('');
+  const src = D.qa.defects.reduce((m, d) => (m[d.src] = (m[d.src] || 0) + 1, m), {}); const sm = Math.max(...Object.values(src));
+  $('#qasrc').innerHTML = Object.entries(src).map(([k, v]) => `<div class="hb" style="grid-template-columns:1fr 1fr 30px"><span style="font-size:12.5px">${esc(k)}</span><span class="tr"><span style="width:${v / sm * 100}%;background:var(--bar)"></span></span><span class="mono" style="text-align:right">${v}</span></div>`).join('');
+  $('#dff').innerHTML = ['all', 'P0', 'P1', 'P2', 'P3', 'open'].map((f) => `<button class="chip ${dfFilter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? 'Все' : f === 'open' ? 'Открытые' : f}</button>`).join('');
+  $('#dff').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { dfFilter = b.dataset.f; renderQA(); } };
+  const rows = D.qa.defects.filter((d) => dfFilter === 'all' || d.p === dfFilter || (dfFilter === 'open' && d.status !== 'closed'));
+  $('#dft').innerHTML = rows.length ? rows.map((d) => `<tr><td class="mono">${esc(d.id)}</td><td><span class="tag"><i style="background:${PRI[d.p]}"></i>${d.p}</span></td><td>${esc(d.t)}</td><td>${esc(d.found)}</td><td>${esc(d.src)}</td><td>${esc(d.fixed || '—')}</td><td>${d.status === 'closed' ? '<span class="tag"><i style="background:var(--ok)"></i>Закрыт</span>' : '<span class="tag"><i style="background:var(--crit)"></i>Открыт</span>'}</td></tr>`).join('') : `<tr><td colspan="7" style="color:var(--mute)">Нет дефектов по фильтру.</td></tr>`;
+}
+
+/* decisions */
+function renderDecisions() {
+  const draw = () => { const q = $('#dq').value.trim().toLowerCase(); const r = D.decisions.filter((d) => !q || (d.id + d.area + d.t).toLowerCase().includes(q));
+    $('#dec').innerHTML = r.length ? r.map((d) => `<tr><td class="mono">${esc(d.id)}</td><td class="mono">${esc(d.date)}</td><td>${esc(d.area)}</td><td>${esc(d.t)}</td></tr>`).join('') : `<tr><td colspan="4" style="color:var(--mute)">Ничего не найдено.</td></tr>`; };
+  $('#dq').oninput = draw; draw();
+}
+
+/* controls + calculator */
+function loadST() { try { const s = JSON.parse(localStorage.getItem('nm-pcc-calc') || 'null'); if (s) Object.assign(ST, s); } catch (e) {} if (!ST.start) ST.start = new Date().toISOString().slice(0, 10); }
+function saveST() { try { localStorage.setItem('nm-pcc-calc', JSON.stringify(ST)); } catch (e) {} }
+function bindControls() {
+  $('#c-h').value = ST.hpw; $('#c-p').value = ST.people; $('#c-q').value = ST.qa; $('#c-s').value = ST.start; $('#c-sc').value = ST.scen;
+  const segs = () => $('#c-r').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === ST.reserve));
+  segs();
+  const up = () => { const h = +$('#c-h').value; ST.hpw = h > 0 ? Math.min(80, h) : 20; ST.people = +$('#c-p').value; ST.qa = Math.max(0, Math.min(20, +$('#c-q').value || 0)); ST.start = $('#c-s').value || ST.start; ST.scen = $('#c-sc').value; saveST(); drawGantt(); };
+  ['#c-h', '#c-p', '#c-q', '#c-s', '#c-sc'].forEach((s) => $(s).addEventListener('input', up));
+  $('#c-r').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ST.reserve = b.dataset.v === '1'; segs(); saveST(); drawGantt(); };
+}
+function drawCalc(start) {
+  const names = { min: 'План · минимум', mid: 'План · середина', max: 'План · максимум', indep: 'Независимая оценка' };
+  $('#calc').innerHTML = Object.keys(names).map((k) => { const s = schedule(k, ST); const end = new Date(start.getTime() + s.endDays * DAY);
+    return `<button class="card ${k === ST.scen ? 'sel' : ''}" data-sc="${k}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="eyebrow">${names[k]}</span><div class="v">${fmtD(end)}</div><div class="s">${nf(s.hours)} ч · ${nf(s.endDays / 7, 1)} нед. · ${nf(s.endDays / 30.44, 1)} мес.</div></button>`; }).join('');
+  $('#calc').onclick = (e) => { const b = e.target.closest('[data-sc]'); if (b) { ST.scen = b.dataset.sc; $('#c-sc').value = ST.scen; saveST(); drawGantt(); } };
+}
+
+/* gantt */
+function drawGantt() {
+  D = window.__D; const start = new Date(ST.start + 'T00:00:00'); drawCalc(start);
+  const sch = schedule(ST.scen, ST), items = sch.items;
+  const order = ['prototype', 'mvp', 'build', 'release', 'proposed'];
+  const rows = []; order.forEach((g) => { const it = items.filter((s) => s.group === g).sort((a, b) => a.start - b.start || parseFloat(a.id) - parseFloat(b.id)); if (it.length) { rows.push({ head: g }); it.forEach((s) => rows.push(s)); } });
+  const narrow = innerWidth < 680, LW = narrow ? 150 : 270, RH = 30, HH = 26, TOP = 40;
+  const host = $('#gantt'); const avail = host.clientWidth - 2;
+  const totalDays = Math.max(7, sch.endDays);
+  const pxPerDay = Math.max(narrow ? 2.4 : 1.6, (avail - LW - 24) / totalDays);
+  const W = Math.ceil(LW + totalDays * pxPerDay + 24);
+  let y = TOP; const pos = {};
+  rows.forEach((r) => { if (r.head) { r.y = y; y += HH; } else { r.y = y; pos[r.id] = r; y += RH; } });
+  const H = y + 30, X = (d) => LW + d * pxPerDay;
+  const cur = D.status.currentStage;
+  // axis: month ticks
+  let ax = ''; const endDate = new Date(start.getTime() + totalDays * DAY);
+  const m0 = new Date(start.getFullYear(), start.getMonth(), 1);
+  for (let m = new Date(m0); m <= endDate; m.setMonth(m.getMonth() + 1)) {
+    const d = (m - start) / DAY; if (d < 0) continue;
+    ax += `<line x1="${X(d)}" x2="${X(d)}" y1="${TOP - 8}" y2="${H - 24}" stroke="var(--line)" />`;
+    if (pxPerDay * 30 > 34) ax += `<text class="ax" x="${X(d) + 4}" y="${TOP - 14}">${m.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')}${m.getMonth() === 0 || d < 31 ? ' ' + String(m.getFullYear()).slice(2) : ''}</text>`;
+  }
+  ax += `<text class="ax" x="${X(0)}" y="${TOP - 28}">старт ${fmtDs(start)}</text>`;
+  // today line
+  const td = (Date.now() - start) / DAY; let today = '';
+  if (td >= 0 && td <= totalDays) today = `<line x1="${X(td)}" x2="${X(td)}" y1="${TOP - 6}" y2="${H - 24}" stroke="var(--ink)" stroke-width="1" /><text class="ax" x="${X(td) + 4}" y="${H - 10}" style="fill:var(--ink)">сегодня</text>`;
+  // dependency lines
+  let deps = '';
+  rows.forEach((r) => { if (r.head) return; r.deps.forEach((d) => { const p = pos[d]; if (!p) return;
+    const x1 = X(p.end), y1 = p.y + RH / 2, x2 = X(r.start), y2 = r.y + RH / 2, mx = Math.max(x1 + 6, x2 - 8);
+    deps += `<path d="M${x1} ${y1} H${mx} V${y2} H${x2 - 3}" fill="none" stroke="var(--line-3)" stroke-width="1" /><path d="M${x2 - 7} ${y2 - 3} L${x2 - 2} ${y2} L${x2 - 7} ${y2 + 3}" fill="none" stroke="var(--line-3)" stroke-width="1" />`; }); });
+  // milestones
+  let ms = '', msl = [];
+  const msRow = {};
+  D.milestones.forEach((m) => { const ids = [].concat(m.afterStage).filter((k) => pos[k]); if (!ids.length) return; const s = ids.map((k) => pos[k]).sort((a, b) => b.end - a.end)[0]; const d = s.end + ST.qa * 7 / 5; const cx = X(d), cy = s.y + RH / 2; msRow[s.id] = cx;
+    ms += `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" transform="rotate(45 ${cx} ${cy})" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"><title>${esc(m.id)} · ${esc(m.title)}</title></rect>`;
+    msl.push(`<div class="ms"><span class="d"></span><div><b>${esc(m.id)}</b> · ${esc(m.title)}<br><span class="mono" style="color:var(--mute);font-size:12.5px">≈ ${fmtD(new Date(start.getTime() + d * DAY))} · после ${[].concat(m.afterStage).length > 1 ? 'этапов' : 'этапа'} ${esc([].concat(m.afterStage).join(', '))}</span></div></div>`); });
+  // rows
+  let body = '', lbl = '';
+  rows.forEach((r, i) => {
+    if (r.head) { body += `<rect x="0" y="${r.y}" width="${W}" height="${HH}" fill="var(--surface-2)" /><text class="grp" x="12" y="${r.y + 17}">${GRP[r.head]}</text>`; return; }
+    const isCur = r.id === cur, x = X(r.start), w = Math.max(4, (r.end - r.start) * pxPerDay);
+    const fill = r.proposed ? 'url(#hatch)' : isCur ? 'var(--bar-hi)' : 'var(--bar)';
+    body += `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="var(--line)" />`;
+    const title = `${r.id} · ${r.title}`; const maxCh = narrow ? 17 : 34;
+    lbl += `<text class="lbl" x="12" y="${r.y + 19}"><tspan class="mono" style="font-family:var(--m);fill:var(--mute)">${esc(r.id)}</tspan> ${esc(r.title.length > maxCh ? r.title.slice(0, maxCh - 1) + '…' : r.title)}<title>${esc(title)}</title></text>`;
+    body += `<g class="bar" tabindex="0" data-id="${esc(r.id)}" role="img" aria-label="${esc(title)}: ${fmtD(new Date(start.getTime() + r.start * DAY))} — ${fmtD(new Date(start.getTime() + r.end * DAY))}">
+      <rect class="b" x="${x}" y="${r.y + 8}" width="${w}" height="${RH - 16}" rx="4" fill="${fill}" ${r.proposed ? 'stroke="var(--line-3)"' : ''}/>
+      <rect x="${x - 4}" y="${r.y}" width="${w + 8}" height="${RH}" fill="transparent"/>
+      ${w > 44 && !narrow ? `<text x="${msRow[r.id] ? msRow[r.id] + 12 : x + w + 6}" y="${r.y + 19}" class="ax">${nf(r.h)} ч</text>` : ''}</g>`;
+  });
+  host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Диаграмма Ганта, сценарий ${esc($('#c-sc').selectedOptions[0].text)}">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--bar)" stroke-width="2.4"/></pattern></defs>
+    ${ax}${deps}${body}${today}${ms}
+    <rect x="0" y="0" width="${LW}" height="${H}" fill="var(--surface)" class="lblbg"/>
+    <line x1="${LW}" x2="${LW}" y1="0" y2="${H}" stroke="var(--line-2)"/>
+    ${rows.filter((r) => r.head).map((r) => `<rect x="0" y="${r.y}" width="${LW}" height="${HH}" fill="var(--surface-2)" /><text class="grp" x="12" y="${r.y + 17}">${GRP[r.head]}</text>`).join('')}
+    ${lbl}
+    <text class="ax" x="12" y="${TOP - 14}">ЭТАП</text>
+  </svg>`;
+  $('#ms').innerHTML = msl.join('') + `<p class="note">Даты — расчёт по сценарию «${esc($('#c-sc').selectedOptions[0].text)}», ${ST.hpw} ч/нед., исполнителей: ${ST.people}.</p>`;
+  // sticky label column on horizontal scroll
+  const svg = host.querySelector('svg'); const lblEls = [...svg.querySelectorAll('.lblbg, .lblbg ~ *')];
+  host.onscroll = () => { const sx = host.scrollLeft; lblEls.forEach((el) => el.setAttribute('transform', `translate(${sx} 0)`)); };
+  host.onscroll();
+  const tipFor = (g) => { const r = pos[g.dataset.id]; const s0 = new Date(start.getTime() + r.start * DAY), s1 = new Date(start.getTime() + r.end * DAY);
+    return `<b>${esc(r.id)} · ${esc(r.title)}</b>${trow(r.proposed ? 'Оценка (не утверждена)' : ST.scen === 'indep' ? 'Независимая оценка' : 'Утверждено', rng(r.range[0], r.range[1]) + ' ч')}${trow('В расчёте', nf(r.h, 1) + ' ч')}${trow('Сроки', fmtDs(s0) + ' — ' + fmtDs(s1))}${trow('Зависит от', r.deps.join(', ') || '—')}${r.screens && r.screens.length ? trow('Экраны', r.screens.join(', ')) : ''}${r.note ? `<div style="margin-top:6px;color:var(--mute)">${esc(r.note)}</div>` : ''}`; };
+  host.querySelectorAll('.bar').forEach((g) => {
+    g.addEventListener('mousemove', (e) => showTip(e, tipFor(g)));
+    g.addEventListener('mouseleave', hideTip);
+    g.addEventListener('focus', () => { const b = g.getBoundingClientRect(); showTip({ clientX: b.left + b.width / 2, clientY: b.bottom }, tipFor(g)); });
+    g.addEventListener('blur', hideTip);
+    g.addEventListener('click', (e) => showTip(e, tipFor(g)));
+  });
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => window.__D && drawGantt(), 150); });
+addEventListener('scroll', hideTip, { passive: true });
+
+/* boot */
+fetch('project-data.json', { cache: 'no-store' })
+  .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then((d) => { D = window.__D = d; loadST(); render(); })
+  .catch((e) => { $('#app').innerHTML = `<div class="err"><b>Не удалось загрузить project-data.json</b><p class="note">${esc(e.message)}. Дашборд читает данные из файла рядом со страницей; при открытии с диска (file://) браузер блокирует загрузку — откройте опубликованную версию на GitHub Pages или запустите локальный сервер: <span class="mono">python3 -m http.server</span>.</p></div>`; });
+</script>
+</body>
+</html>

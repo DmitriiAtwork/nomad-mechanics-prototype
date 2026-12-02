@@ -7,3 +7,16 @@
 Предыдущие версии: [`versions/ds-1.0.1.html`](versions/ds-1.0.1.html). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
 MapLibre GL JS + OpenFreeMap, нужен интернет.
+
+## Управление проектом
+
+- **Project Control Center:** https://dmitriiatwork.github.io/nomad-mechanics-prototype/dashboard/
+- **Документация** (единый источник для владельца, ChatGPT и Claude):
+  - [MASTER_ROADMAP](docs/MASTER_ROADMAP.md)
+  - [PROJECT_STATUS](docs/PROJECT_STATUS.md)
+  - [DECISIONS](docs/DECISIONS.md)
+  - [BACKLOG](docs/BACKLOG.md)
+  - [TIME_TRACKING](docs/TIME_TRACKING.md)
+  - [QA_REGISTRY](docs/QA_REGISTRY.md)
+  - [BUDGET](docs/BUDGET.md)
+- **Источник показателей:** [`dashboard/project-data.json`](dashboard/project-data.json). Таблицы в `docs/` обновляет `python3 tools/sync_docs.py`; проверка — `python3 tools/sync_docs.py --check`.
