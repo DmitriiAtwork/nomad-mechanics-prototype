@@ -13,6 +13,7 @@
 | Регрессия из репозитория | PASS | `dev/run_tests.py`: frame 56, stage2 44, stage3 68, stage3.1 57, stage4 60 — 285 / 285. Нестабильность пиксельного сравнения на 320/390 px устранена повтором сравнения (до 3 попыток) |
 | Push в `main` | PASS с 2026-12-05 13:13 (UTC+5); до этого BLOCKED | 2026-12-05: `git push` → HTTP 403 «Claude doesn't have GitHub access to DmitriiAtwork/nomad-mechanics-prototype». 2 декабря push работал |
 | Запись в Issues: комментарии, метки, создание меток | PASS с 2026-12-05 13:13 (UTC+5); до этого BLOCKED | `POST /issues/1/labels`, `POST /labels`, `POST /issues/1/reactions` → HTTP 403 «Resource not accessible by integration». В соседнем репозитории `DmitriiAtwork/lifeos` те же операции работают |
+| Получение задачи запуском по расписанию | PASS (запуск вручную через «Запустить сейчас»); запуск в слот расписания ещё не наблюдался | 2026-12-05 13:12:52 (UTC+5) задание «NOMAD MECHANICS — задачи ChatGPT из GitHub Issues» запущено вне слота :30 (немедленный запуск после снятия B-AUTO-1). Облачная сессия сама выполнила `nomad_bot.py next` → issue #1 (раунд 1), `claim` → `claude:in-progress`. Расписание по данным задания: `30 8-23 * * *`, Asia/Qyzylorda; ближайший запуск сервер показывает на 13:41, а не 13:30 — сверить по факту |
 
 ## Блокер B-AUTO-1 — снят 2026-12-05 13:13 (UTC+5)
 
