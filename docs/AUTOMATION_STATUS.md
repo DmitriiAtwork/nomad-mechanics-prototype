@@ -11,10 +11,12 @@
 | Логика отбора и ограничители | PASS | `tools/bot_test.py`: 20 / 20 (лимиты 3 раунда и 6 отчётов в сутки, зависание 3 ч, `/ok` и `/stop`, квитанции, служебные issue) |
 | Сборка из репозитория | PASS | `dev/build_unified.py` воспроизводит опубликованный `unified/index.html` побайтно |
 | Регрессия из репозитория | PASS | `dev/run_tests.py`: frame 56, stage2 44, stage3 68, stage3.1 57, stage4 60 — 285 / 285. Нестабильность пиксельного сравнения на 320/390 px устранена повтором сравнения (до 3 попыток) |
-| **Push в `main`** | **BLOCKED** | 2026-12-05: `git push` → HTTP 403 «Claude doesn't have GitHub access to DmitriiAtwork/nomad-mechanics-prototype». 2 декабря push работал |
-| **Запись в Issues: комментарии, метки, создание меток** | **BLOCKED** | `POST /issues/1/labels`, `POST /labels`, `POST /issues/1/reactions` → HTTP 403 «Resource not accessible by integration». В соседнем репозитории `DmitriiAtwork/lifeos` те же операции работают |
+| Push в `main` | PASS с 2026-12-05 13:13 (UTC+5); до этого BLOCKED | 2026-12-05: `git push` → HTTP 403 «Claude doesn't have GitHub access to DmitriiAtwork/nomad-mechanics-prototype». 2 декабря push работал |
+| Запись в Issues: комментарии, метки, создание меток | PASS с 2026-12-05 13:13 (UTC+5); до этого BLOCKED | `POST /issues/1/labels`, `POST /labels`, `POST /issues/1/reactions` → HTTP 403 «Resource not accessible by integration». В соседнем репозитории `DmitriiAtwork/lifeos` те же операции работают |
 
-## Открытый блокер B-AUTO-1 — нужен владелец
+## Блокер B-AUTO-1 — снят 2026-12-05 13:13 (UTC+5)
+
+Владелец дал приложению Claude доступ к репозиторию. Коммит регламента отправлен, `ensure-labels` создал 6 меток. Ниже — описание блокера для истории.
 
 **Что:** у Claude нет доступа к репозиторию `nomad-mechanics-prototype` через GitHub-приложение Claude:
 - запись в Issues → HTTP 403 «Resource not accessible by integration»;
