@@ -14,9 +14,9 @@
 | Текущий этап | 5 — Поиск, фильтры, выбор механика (ожидает старта) |
 | Экраны на DS 1.0.2 | 17 из 55 (частично — 2, заглушки — 36) |
 | Осталось до релиза (утверждённый план) | 460–748 ч с резервом |
-| Последний прогон QA | Этап 4: 285/285 |
+| Последний прогон QA | Регрессия из репозитория (dev/): 285/285 |
 | Открытых дефектов | 0 |
-| Обновлено | 2026-12-02T20:29:00+05:00 (Claude) |
+| Обновлено | 2026-12-05T12:10:00+05:00 (Claude) |
 
 Этап 4 принят по независимому QA. Этап 5 не начат: старт после команды владельца. Следующий этап — только после независимого QA и приёмки владельцем.
 <!-- /AUTO:status -->
@@ -36,10 +36,10 @@
 ## Ближайшие задачи
 
 <!-- AUTO:next -->
-- [ ] Приёмка документации и дашборда владельцем — этап PM, отвечает: Владелец
-- [ ] Старт этапа 5 по команде владельца: экраны 04, 06, 07, 08 — этап 5, отвечает: Claude
-- [ ] Решение по предложениям корректировки плана (P-A, P-B, P-C, перенос этапа 14) — этап PM, отвечает: Владелец
-- [ ] Заранее: выбрать форму аккаунтов разработчика (личный / организация) — этап 24, отвечает: Владелец
+- [ ] Дать приложению Claude на GitHub доступ к репозиторию (блокер B-AUTO-1, docs/AUTOMATION_STATUS.md) — этап PM, отвечает: Владелец
+- [ ] PM-001 (#1): запуск регламента и проверка документации — возьмёт ближайший запуск по расписанию — этап PM, отвечает: Claude
+- [ ] Утверждение состава MVP и решение по предложениям P-A, P-B, P-C — этап PM, отвечает: Владелец
+- [ ] Старт этапа 5 — задачей ChatGPT после приёмки PM-001 — этап 5, отвечает: ChatGPT → Claude
 <!-- /AUTO:next -->
 
 ## Экраны 01–55
@@ -133,6 +133,8 @@
 - [TIME_TRACKING](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/TIME_TRACKING.md)
 - [QA_REGISTRY](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/QA_REGISTRY.md)
 - [BUDGET](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/BUDGET.md)
+- [AUTOMATION — регламент ChatGPT ↔ Claude](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/AUTOMATION.md)
+- [AUTOMATION_STATUS — состояние цикла](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/AUTOMATION_STATUS.md)
 
 **Версии**
 

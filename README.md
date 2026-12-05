@@ -19,4 +19,5 @@ MapLibre GL JS + OpenFreeMap, нужен интернет.
   - [TIME_TRACKING](docs/TIME_TRACKING.md)
   - [QA_REGISTRY](docs/QA_REGISTRY.md)
   - [BUDGET](docs/BUDGET.md)
+- **Автономный цикл ChatGPT ↔ Claude:** [docs/AUTOMATION.md](docs/AUTOMATION.md); состояние — [docs/AUTOMATION_STATUS.md](docs/AUTOMATION_STATUS.md). Исходники, сборка и тесты прототипа — в `dev/`.
 - **Источник показателей:** [`dashboard/project-data.json`](dashboard/project-data.json). Таблицы в `docs/` обновляет `python3 tools/sync_docs.py`; проверка — `python3 tools/sync_docs.py --check`.

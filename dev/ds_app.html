@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<title>NOMAD MECHANICS — DS 1.0.2 · главный экран</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>/*MAPLIBRE_CSS*/</style>
+<style>
+/*
+NOMAD MECHANICS — Design System 1.0
+Composition: variant C (brand + search on top, answer-first sheet), nav: variant A (icons + labels), filters: variant B (chips in sheet).
+Palette: Carbon #080808 · Graphite #191B1D · Gunmetal #333639 · Titanium #A5A5A0 · Platinum #E8E6E1 · Emergency Red #BE202B.
+Colour only for function: status green/amber, emergency red. Type: Inter + IBM Plex Mono. Radii 4–10. One-handed: primary actions in the bottom 45%.
+*/
+:root{
+  --carbon:#080808;--graphite:#191B1D;--gunmetal:#333639;--titanium:#A5A5A0;--platinum:#E8E6E1;--red:#BE202B;
+  --ok:#5FB47C;--busy:#D2A94E;
+  /* semantic (dark) */
+  --bg:#080808;--surface:#121314;--surface-2:#191B1D;--ink:#E8E6E1;--ink-2:#C9C7C2;--mute:#9C9C97;--mute-2:#807F79;
+  --line:rgba(232,230,225,.12);--line-2:rgba(232,230,225,.22);--glass:rgba(10,10,10,.86);--sheet:rgba(12,12,12,.96);--scrim:rgba(0,0,0,.55);
+  --on-ink:#080808;--mk-bg:#191B1D;--mk-ink:#E8E6E1;--mk-ring:rgba(232,230,225,.42);
+  --f:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --r-s:4px;--r-m:8px;--r-l:12px;
+  --nav-h:68px;--safe-b:env(safe-area-inset-bottom,0px);
+}
+.app.light{
+  --bg:#F2F1ED;--surface:#FFFFFF;--surface-2:#ECEBE7;--ink:#121212;--ink-2:#2E2E2C;--mute:#5F5F5A;--mute-2:#66665F;--ok:#2E7D4F;--busy:#8A6512;
+  --line:rgba(18,18,18,.12);--line-2:rgba(18,18,18,.22);--glass:rgba(250,249,246,.9);--sheet:rgba(250,249,246,.97);--scrim:rgba(18,18,18,.35);
+  --on-ink:#F2F1ED;--mk-bg:#FFFFFF;--mk-ink:#121212;--mk-ring:rgba(18,18,18,.35);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#080808;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--m);font-feature-settings:'tnum';letter-spacing:-.01em}
+.ic{display:block;flex:none}
+
+.app{position:fixed;inset:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overflow:hidden}
+.map{position:absolute;inset:0;z-index:0;background:var(--bg)}
+.maplibregl-ctrl-attrib{background:var(--glass)!important;font:10px var(--f)!important;color:var(--mute)!important}
+.maplibregl-ctrl-attrib a{color:var(--mute)!important}
+.app:not(.light) .maplibregl-ctrl-attrib-button{filter:invert(1)}
+.maplibregl-ctrl-bottom-right{bottom:calc(var(--sheet-h,60px) + var(--nav-h) + var(--safe-b))!important;transition:bottom .28s}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet-h,60px) + var(--nav-h) + var(--safe-b) + 8px)!important;left:12px!important;transition:bottom .28s}
+.maplibregl-ctrl-scale{background:var(--glass)!important;border-color:var(--ink-2)!important;color:var(--ink-2)!important;font:500 10.5px var(--m)!important;border-radius:2px;padding:1px 5px!important}
+.app.hidefab .maplibregl-ctrl-bottom-left{visibility:hidden}
+.err{position:absolute;inset:0;z-index:1;display:none;align-items:center;justify-content:center;padding:40px;text-align:center;color:var(--mute);font-size:14px}
+.err.on{display:flex}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);box-shadow:inset 0 0 0 1px var(--line)}
+.eyebrow{font:500 11px var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.demo{font:500 10px var(--m);letter-spacing:.12em;color:var(--mute);padding:3px 6px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap}
+
+/* panel = top + sheet + nav. Mobile: children float over the map (display:contents). Desktop: a real side column. */
+.panel{display:contents}
+
+/* top: brand + search (variant C) */
+.top{position:absolute;top:0;left:0;right:0;z-index:6;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 8px;border-radius:var(--r-m)}
+@media (min-width:900px){.panel .brand{background:none;backdrop-filter:none;box-shadow:none;padding:0}}
+.logo{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.word{display:flex;flex-direction:column;line-height:1.15}
+.word b{font:600 13px var(--f);letter-spacing:.18em;white-space:nowrap}
+.word span{font:400 10px var(--m);letter-spacing:.16em;color:var(--mute);white-space:nowrap}
+.rolesw button,.connchip span,.connchip small{white-space:nowrap}
+.connchip .sh{display:none}
+@media (max-width:374px){
+  .brand{gap:10px}
+  .word b{font-size:12px;letter-spacing:.1em}
+  .word span{font-size:9px;letter-spacing:.07em}
+  .sheet-top{padding-left:8px;padding-right:8px}
+  .statusrow{gap:6px}
+  .rolesw button{padding:0 7px;font-size:10.5px;letter-spacing:.05em;gap:4px}
+  .connchip{padding:0 8px;gap:6px}
+  .connchip .lg{display:none}.connchip .sh{display:inline}
+}
+.brand .sp{flex:1}
+.brand .avatar{width:40px;height:40px}
+.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 13px var(--m);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink);flex:none}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--r-m);color:var(--mute)}
+.search input{flex:1;height:100%;background:none;border:0;outline:0;font-size:16px;color:var(--ink)}
+.search input::placeholder{color:var(--mute)}
+.banner{display:none;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-m);font-size:13px;line-height:1.4}
+.banner.on{display:flex}
+.banner b{font-weight:600}
+
+/* floating controls (one-handed: near bottom) */
+.fab{position:absolute;z-index:6;transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+.fab.right{right:16px;display:flex;flex-direction:column;gap:8px}
+.fab.right button{width:48px;height:48px;border-radius:var(--r-m);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.fab.right .compass{display:none}.fab.right .compass.on{display:flex}
+.fab.right .compass .ic{transition:transform .1s linear}
+.sosdock{position:absolute;z-index:8;right:16px;transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+.sosbtn{width:48px;height:48px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font:600 13px var(--m);letter-spacing:.06em;box-shadow:0 0 0 2px var(--bg)}
+.sosbtn:active{filter:brightness(.92)}
+.gpschip{position:absolute;z-index:6;left:12px;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:var(--r-s);font:500 11px var(--m);color:var(--ink-2);transition:bottom .28s}
+.app.hidefab .fab.right,.app.hidefab .gpschip{visibility:hidden}
+.gpschip i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.gpschip.demo-gps i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--titanium)}
+
+/* sheet */
+.sheet{position:absolute;left:0;right:0;bottom:calc(var(--nav-h) + var(--safe-b));z-index:7;height:var(--sheet-h,160px);background:var(--sheet);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 var(--line-2);border-radius:var(--r-l) var(--r-l) 0 0;display:flex;flex-direction:column;overflow:hidden;transition:height .28s cubic-bezier(.2,.8,.2,1)}
+.sheet-top{position:relative;flex:none;height:60px;padding:10px 10px 6px 12px;display:flex;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sheet-top .barline{position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--gunmetal)}
+.app.light .sheet-top .barline{background:#C9C7C2}
+.sheet-tools{flex:none;padding:4px 16px 0;display:flex;flex-direction:column;gap:10px}
+.expbtn{width:44px;height:44px;border-radius:var(--r-m);display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none;margin-left:4px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.expbtn .ic{transition:transform .2s}
+.expbtn.down .ic{transform:rotate(180deg)}
+
+.sheet-h{flex:1;min-width:0}
+.sheet-b{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(28px + var(--safe-b))}
+.sheet-foot{display:none;flex:none;height:64px;align-items:center;gap:10px;padding:0 76px 0 12px;box-shadow:inset 0 1px 0 var(--line)}
+.sheet-foot .back{margin:0}
+.sheet-foot .fnote{font:400 11px var(--m);letter-spacing:.06em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+.app.hidefab .sheet-foot{display:flex}
+.app.hidefab .sheet-b{padding-bottom:20px}
+.sheet-b::-webkit-scrollbar{width:0}
+.statusrow{display:flex;align-items:center;gap:8px}
+.rolesw{display:flex;padding:3px;border-radius:var(--r-m);gap:2px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.rolesw button{height:38px;padding:0 10px;border-radius:6px;font:500 11.5px var(--m);letter-spacing:.12em;color:var(--mute);display:flex;align-items:center;gap:6px}
+.rolesw button.on{background:var(--ink);color:var(--on-ink)}
+.connchip{margin-left:auto;height:44px;padding:0 10px;border-radius:var(--r-m);display:flex;align-items:center;gap:8px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:12.5px;color:var(--ink-2);text-align:left;line-height:1.15}
+.connchip i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.connchip.off i{background:transparent;box-shadow:inset 0 0 0 1.6px var(--mute)}
+.connchip small{display:block;font:400 10.5px var(--m);color:var(--mute)}
+.inline-search{display:none}
+.inline-search.on{display:flex}
+.inline-search .search{flex:1;box-shadow:inset 0 0 0 1px var(--line-2)}
+/* filters (variant B) */
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;height:38px;padding:0 12px;border-radius:var(--r-m);font-size:13.5px;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2);display:flex;align-items:center;gap:7px}
+.filters button.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.filters .cnt{font:500 11px var(--m);opacity:.7}
+.headline{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:6px 0 8px}
+.headline h3{margin:0;font:400 24px/1.12 var(--f);letter-spacing:-.02em}
+.headline h3 b{font-weight:600}
+
+/* list rows with photo */
+.list{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.li:last-child{border-bottom:0}
+.thumb{position:relative;width:60px;height:60px;border-radius:var(--r-m);overflow:hidden;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.06)}
+.thumb .badge{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+.li b{display:block;font-weight:500;font-size:15.5px;line-height:1.25}
+.li small{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--mute);font-size:13px;margin-top:3px}
+.li .d{text-align:right}
+.li .d b{font:500 15px var(--m)}
+.li .d small{justify-content:flex-end;font-family:var(--m)}
+.status{display:inline-flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+
+/* detail card */
+.detail{display:flex;flex-direction:column;gap:14px}
+.hero{position:relative;height:168px;border-radius:var(--r-l);overflow:hidden;background:var(--surface-2)}
+.hero::after{content:'Фото загружается из сети';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);z-index:0}
+.hero img{position:relative;z-index:1}
+.hero img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08) brightness(.92);display:block}
+.hero .tagdemo{position:absolute;left:10px;top:10px;background:rgba(8,8,8,.72);color:#E8E6E1;box-shadow:none}
+.hero .ava{position:absolute;left:12px;bottom:-0px;transform:translateY(40%)}
+.d-head{display:flex;gap:12px;align-items:flex-start;padding-top:10px}
+.d-head h3{margin:0;font:500 21px/1.15 var(--f);letter-spacing:-.015em}
+.d-head p{margin:3px 0 0;color:var(--mute);font-size:13.5px}
+.back{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13.5px;align-self:flex-start;min-height:44px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.metrics div{padding:10px 2px;text-align:center}.metrics div+div{box-shadow:inset 1px 0 0 var(--line)}
+.metrics b{display:block;font:400 17px var(--m);letter-spacing:-.02em}
+.metrics small{font-size:11.5px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:5px 9px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink-2)}
+.kv{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-2)}
+.actions{display:grid;grid-template-columns:1fr 52px 52px;gap:8px}
+.btn{height:52px;border-radius:var(--r-m);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px}
+.btn.primary{background:var(--ink);color:var(--on-ink)}
+.btn.secondary{box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}
+.btn.danger{background:var(--red);color:#fff}
+.btn[disabled]{opacity:.38;cursor:default}
+.note{display:flex;gap:8px;font-size:12.5px;line-height:1.45;color:var(--mute)}
+.note svg{flex:none;margin-top:2px}
+.warnbox{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--r-m);font-size:13.5px;line-height:1.45;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.warnbox svg{flex:none;margin-top:2px}
+.availrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2)}
+.availrow b{font-weight:500;font-size:14.5px}.availrow small{display:block;color:var(--mute);font-size:12.5px}
+.tg{position:relative;width:48px;height:28px;border-radius:14px;background:var(--gunmetal);flex:none;transition:background .15s}
+.app.light .tg{background:#C9C7C2}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg);transition:transform .15s}
+.tg.on{background:var(--ink)}.tg.on::after{transform:translateX(20px)}
+.tg.ok.on{background:var(--ok)}
+.app.light .tg::after{background:#fff}
+
+/* nav (variant A: icons + labels) */
+.nav{position:absolute;left:0;right:0;bottom:0;z-index:7;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);box-shadow:inset 0 1px 0 var(--line)}
+.nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--mute-2);font:500 11px var(--m);letter-spacing:.08em;text-transform:uppercase}
+.nav button.on{color:var(--ink)}
+.nav button.on::before{content:'';position:absolute;top:0;width:28px;height:2px;background:var(--ink)}
+.nav .nbadge{position:absolute;top:10px;left:calc(50% + 6px);font:500 9px var(--m);padding:1px 4px;border-radius:3px;background:var(--surface-2);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line-2)}
+
+/* markers — shape encodes group, icon encodes type */
+.mkw{width:38px;height:38px;cursor:pointer}
+.mkw.small{width:32px;height:32px}.mkw.wide{width:42px;height:30px}
+.mk{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:var(--mk-bg);color:var(--mk-ink);box-shadow:inset 0 0 0 1.5px var(--mk-ring),0 4px 12px rgba(0,0,0,.45);position:relative;transition:transform .15s}
+.mkw:hover .mk{transform:scale(1.08)}
+.mk .ic{position:relative;z-index:1}
+.mk.s-circle{border-radius:50%}
+.mk.s-ring{border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mk-ring),0 0 0 3px var(--mk-bg),0 0 0 4.5px var(--mk-ring),0 4px 12px rgba(0,0,0,.45)}
+.mk.s-square{border-radius:6px}
+.mk.s-diamond{background:none;box-shadow:none}
+.mk.s-diamond::before{content:'';position:absolute;inset:4px;transform:rotate(45deg);border-radius:4px;background:var(--mk-bg);box-shadow:inset 0 0 0 1.5px var(--mk-ring),0 4px 12px rgba(0,0,0,.45)}
+.mk.s-hex{background:none;box-shadow:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.mk.s-hex::before{content:'';position:absolute;inset:0;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:var(--mk-ring)}
+.mk.s-hex::after{content:'';position:absolute;inset:1.5px;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:var(--mk-bg)}
+.mk.s-tag{width:42px;height:30px;border-radius:15px}
+.mk.req{border-radius:50%;background:var(--red);color:#fff;box-shadow:0 0 0 5px rgba(190,32,43,.25),0 4px 12px rgba(0,0,0,.5)}
+.mk.rider{border-radius:50%;width:32px;height:32px;background:var(--mk-bg);box-shadow:inset 0 0 0 2px var(--red)}
+.mk .st{position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--bg);z-index:2}
+.mkw.on{z-index:3}
+.mk.on{transform:scale(1.2)}
+.mk.on:not(.req)::before{background:var(--ink)!important}
+.mk.on:not(.req):not(.s-diamond):not(.s-hex){background:var(--ink);color:var(--on-ink)}
+.mk.on.s-diamond,.mk.on.s-hex{color:var(--on-ink)}
+.mk.on.s-hex::after{background:var(--ink)}
+.mew{width:20px;height:20px}
+.me{position:relative;width:20px;height:20px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--bg),0 0 0 16px rgba(232,230,225,.12)}
+.app.light .me{box-shadow:0 0 0 3px #fff,0 0 0 16px rgba(18,18,18,.10)}
+.me.demo-gps{background:transparent;box-shadow:inset 0 0 0 3px var(--ink),0 0 0 3px var(--bg)}
+
+.clw{cursor:pointer}
+.cl{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--mk-bg);color:var(--mk-ink);font:600 13px var(--m);box-shadow:inset 0 0 0 1.5px var(--mk-ring),0 0 0 4px var(--glass),0 4px 12px rgba(0,0,0,.4);transition:transform .15s}
+.clw:hover .cl{transform:scale(1.06)}
+.cl.has-req{box-shadow:inset 0 0 0 2px var(--red),0 0 0 4px var(--glass),0 4px 12px rgba(0,0,0,.4)}
+/* drawers */
+.drawer{position:absolute;inset:0;z-index:20;background:var(--scrim);display:none;flex-direction:column;justify-content:flex-end}
+.drawer.on{display:flex}
+.dpanel{max-height:90%;background:var(--sheet);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--line-2);border-radius:var(--r-l) var(--r-l) 0 0;display:flex;flex-direction:column;animation:dup .22s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--safe-b)}
+@keyframes dup{from{transform:translateY(24px);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.dpanel{animation:none}.sheet,.fab,.gpschip{transition:none}}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 16px;flex:none}
+.dhead h3{flex:1;margin:0;font:500 18px var(--f);letter-spacing:-.01em}
+.ibtn{width:44px;height:44px;border-radius:var(--r-m);display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+.dbody{overflow-y:auto;padding:4px 16px 20px;display:flex;flex-direction:column;gap:18px}
+.dbody::-webkit-scrollbar{width:0}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp-h{display:flex;align-items:baseline;gap:8px}
+.grp-h .n{font:500 11px var(--m);color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2);gap:2px}
+.seg button{min-height:42px;border-radius:6px;font-size:14px;font-weight:500;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px}
+.seg button.on{background:var(--ink);color:var(--on-ink)}
+.seg button[disabled]{opacity:.38;cursor:default}
+.rowx{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%;min-height:56px}
+.rowx:last-child{border-bottom:0}
+.rowx b{font-weight:500;font-size:15px;display:block}.rowx small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
+.tagx{font:500 10px var(--m);letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--mute);white-space:nowrap}
+.tagx.ok{color:var(--ok);box-shadow:inset 0 0 0 1px rgba(95,180,124,.5)}
+.tagx.warn{color:var(--busy);box-shadow:inset 0 0 0 1px rgba(210,169,78,.55)}
+.tagx.na{border:1px dashed var(--line-2);box-shadow:none}
+.layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.layer{display:flex;flex-direction:column;gap:6px;text-align:left;padding:0}
+.layer .pv{position:relative;height:84px;border-radius:var(--r-m);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line-2)}
+.layer .pv svg{display:block;width:100%;height:100%}
+.layer.on .pv{box-shadow:0 0 0 2px var(--ink)}
+.layer b{font-weight:500;font-size:14px}.layer small{color:var(--mute);font-size:12px;line-height:1.3}
+.layer[disabled]{opacity:.5;cursor:default}
+.layer .na{position:absolute;right:6px;top:6px;background:rgba(8,8,8,.75);color:#E8E6E1;box-shadow:none}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.legend div{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.legend .mk{width:32px;height:32px;cursor:default;box-shadow:inset 0 0 0 1.5px var(--mk-ring)}
+.legend .mk.s-tag{width:36px;height:26px}
+.reg{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.reg:last-child{border:0}
+.reg .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.reg .t>div{flex:1}
+.reg b{font-weight:500;font-size:15px}.reg small{color:var(--mute);font-size:12.5px;display:block}
+.reg .acts{display:flex;gap:6px;flex-wrap:wrap}
+.mini{min-height:38px;padding:0 12px;border-radius:6px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}
+.mini.solid{background:var(--ink);color:var(--on-ink);box-shadow:none}
+.mini.danger{color:#E2626B;box-shadow:inset 0 0 0 1px rgba(190,32,43,.55)}
+.app.light .mini.danger{color:#A01B25}
+.mini[disabled]{opacity:.38;cursor:default}
+.prog{height:4px;border-radius:2px;background:var(--gunmetal);overflow:hidden}.prog i{display:block;height:100%;background:var(--ink);transition:width .2s}
+.app.light .prog{background:#D8D6D1}
+.storage .sbar{height:4px;border-radius:2px;background:var(--gunmetal);overflow:hidden}.storage .sbar i{display:block;height:100%;background:var(--ink)}
+.app.light .storage .sbar{background:#D8D6D1}
+
+/* SOS */
+.sosblock{border-radius:var(--r-l);padding:16px;display:flex;flex-direction:column;gap:12px}
+.sosblock.emg{background:var(--red);color:#fff}
+.sosblock.tech{box-shadow:inset 0 0 0 1px var(--line-2)}
+.sosblock h4{margin:0;font:600 17px var(--f)}
+.sosblock p{margin:0;font-size:13.5px;line-height:1.45;opacity:.9}
+.callmain{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 16px;border-radius:var(--r-m);background:#fff;color:var(--red);text-decoration:none;font-weight:600}
+.callmain b{font:600 28px var(--m)}
+.callsub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.callsub a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);color:#fff;text-decoration:none;font-size:12px}
+.callsub a b{font:600 17px var(--m)}
+.sosblock select{height:40px;border-radius:6px;border:0;padding:0 10px;background:rgba(0,0,0,.22);color:#fff;font-size:14px}
+.contact{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.contact:last-child{border:0}
+.contact b{font-weight:500;font-size:15px;display:block}.contact small{color:var(--mute);font-size:12.5px}
+.contact a{font:500 13px var(--m);color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap}
+.contact .thumb{width:48px;height:48px}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(var(--nav-h) + var(--safe-b) + var(--sheet-h,60px) + 76px);z-index:30;padding:12px 14px;border-radius:var(--r-m);font-size:14px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+/* ===== Desktop / tablet: side panel ===== */
+@media (min-width:900px){
+  .panel{display:flex;flex-direction:column;position:absolute;left:0;top:0;bottom:0;width:420px;z-index:6;background:var(--sheet);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset -1px 0 0 var(--line)}
+  .panel .top{position:static;padding:20px 20px 12px;pointer-events:auto}
+  .panel .sheet{position:static;height:auto!important;flex:1;background:transparent;backdrop-filter:none;box-shadow:none;border-radius:0}
+  .panel .sheet-top{display:none}
+  .panel .sheet-h{display:block}
+  .panel .sheet-tools{padding:0 20px 4px}
+  .panel .sheet-b{padding:8px 20px 20px}
+  .panel .deskhead{display:flex!important;padding:0 20px 10px}
+  .panel .filters{margin:0 -20px;padding:0 20px 2px}
+  .panel .nav{position:static;height:var(--nav-h)}
+  .panel .inline-search{display:none!important}
+  .sosdock{bottom:24px!important;left:444px;right:auto}
+  .fab.right{bottom:24px!important}
+  .gpschip{bottom:30px!important;left:504px}
+  .app.hidefab .fab.right,.app.hidefab .gpschip,.app.hidefab .maplibregl-ctrl-bottom-left{visibility:visible}
+  .maplibregl-ctrl-bottom-left{bottom:72px!important}
+  .map{left:420px}
+  .maplibregl-ctrl-bottom-right{bottom:0!important}
+  .drawer{left:420px;justify-content:flex-end;align-items:flex-end;padding:0 24px 0 0}
+  .dpanel{width:440px;max-height:calc(100% - 48px);border-radius:var(--r-l);margin-bottom:24px}
+  .toast{left:444px;right:auto;width:420px;bottom:110px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>/*MAPLIBRE_JS*/</script>
+<script>
+{
+const LOGO = '__LOGO__';
+const ICONS = __ICONS__;
+const VERSION = 'Design System 1.0';
+
+/* ---------- configuration: future sources plug in here ---------- */
+const MAP_CONFIG = {
+  styles: { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/liberty' },
+  terrainDem: null,      // { tiles:[…], encoding:'terrarium', tileSize:256 } — рельеф (не подключён)
+  satellite: null,       // { tiles:[…], tileSize:256, attribution:'…' } — спутник (не подключён)
+  localPmtiles: null,    // 'pmtiles://…/almaty.pmtiles' — локальный источник (не реализован)
+};
+const DEMO_LL = [76.9286, 43.2389];   // демо-координаты: Алматы
+
+/* Emergency numbers by country (verified against official / public references, see design-system doc) */
+const COUNTRIES = {
+  KZ: { name: 'Казахстан', main: '112', more: [['101', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  KG: { name: 'Кыргызстан', main: '112', more: [['101', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  UZ: { name: 'Узбекистан', main: '112', more: [['101', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  TJ: { name: 'Таджикистан', main: '112', more: [['101', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  MN: { name: 'Монголия', main: '112', more: [['105', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  RU: { name: 'Россия', main: '112', more: [['101', 'Пожарные'], ['102', 'Полиция'], ['103', 'Скорая']] },
+  GE: { name: 'Грузия', main: '112', more: [] },
+  XX: { name: 'Другая страна', main: '112', more: [], note: '112 — стандарт GSM; в ряде стран переадресуется на местный номер. Уточните местные номера.' },
+};
+const BBOX = [ ['KG', 69.2, 39.1, 80.3, 42.95], ['TJ', 67.3, 36.6, 75.2, 41.05], ['UZ', 55.9, 37.1, 73.2, 45.6], ['KZ', 46.5, 40.5, 87.4, 55.5], ['MN', 87.7, 41.5, 119.9, 52.2], ['GE', 40.0, 41.0, 46.8, 43.6], ['RU', 19.0, 41.2, 180, 82] ];
+const countryOf = (ll) => (BBOX.find(([, a, b, c, d]) => ll[0] >= a && ll[0] <= c && ll[1] >= b && ll[1] <= d) || ['XX'])[0];
+
+/* Demo photos — Unsplash License, shown in monochrome. Real profiles use photos uploaded by mechanics. */
+const PH = (id, w = 640) => `https://images.unsplash.com/${id}?w=${w}&q=70&auto=format&fit=crop`;
+const PHOTOS = { hands: 'photo-1636761358954-cebc0e5dfebb', susp: 'photo-1703633058874-6ed4725e4595', shop: 'photo-1670727407804-237e50e8cdbc', tools: 'photo-1637640125496-31852f042a60', road: 'photo-1659023408350-ab0624a70482', tent: 'photo-1572232679837-5a12c477a08a' };
+
+/* Categories: shape = group, icon = type */
+const CATS = {
+  mech: { icon: 'Wrench', name: 'Механики', shape: 's-circle' },
+  mobile: { icon: 'CarFront', name: 'Выездные', shape: 's-ring' },
+  service: { icon: 'Warehouse', name: 'Мотосервисы', shape: 's-square' },
+  camp: { icon: 'Tent', name: 'Мотокэмпы', shape: 's-diamond' },
+  parts: { icon: 'Package', name: 'Запчасти', shape: 's-tag' },
+  tow: { icon: 'Truck', name: 'Эвакуаторы', shape: 's-hex' },
+  req: { icon: 'Siren', name: 'Запросы помощи', shape: 'req' },
+  rider: { icon: 'Bike', name: 'Райдер-помощник', shape: 'rider' },
+};
+const PLACES = [
+  { id: 1, cat: 'mech', name: 'Askar Nurlanov', ini: 'AN', sub: 'Частный механик · BMW, KTM, Yamaha', ll: [76.9195, 43.2465], rating: 4.9, rev: 212, st: 'open', svc: ['Диагностика', 'Клапаны', 'Подвеска', 'Цепь и звёзды'], price: 'от 10 000 ₸', phone: '+7 701 555 14 20', saved: true, photo: 'hands' },
+  { id: 2, cat: 'mobile', name: 'Ruslan Kim', ini: 'RK', sub: 'Выездной механик · Honda, Suzuki', ll: [76.9452, 43.2318], rating: 4.8, rev: 156, st: 'open', svc: ['Выезд 24/7', 'Электрика', 'Шины на месте'], price: 'выезд 8 000 ₸', phone: '+7 777 210 33 08', saved: true, photo: 'tools' },
+  { id: 3, cat: 'service', name: 'Steppe Moto Works', ini: 'SM', sub: 'Мотосервис · все марки, 6 постов', ll: [76.8893, 43.2523], rating: 4.7, rev: 431, st: 'open', svc: ['ТО', 'Диностенд', 'Сварка рамы', 'Хранение'], price: 'от 15 000 ₸', phone: '+7 727 355 00 11', saved: true, photo: 'susp' },
+  { id: 4, cat: 'service', name: 'Tengri Garage', ini: 'TG', sub: 'Мотосервис · японские марки', ll: [76.9612, 43.2604], rating: 4.6, rev: 198, st: 'busy', svc: ['Масло', 'Карбюратор', 'Шины'], price: 'от 8 000 ₸', phone: '+7 727 222 47 47', photo: 'shop' },
+  { id: 5, cat: 'mech', name: 'Dmitry Volkov', ini: 'DV', sub: 'Частный механик · электрика', ll: [76.9048, 43.2238], rating: 4.9, rev: 88, st: 'open', svc: ['Проводка', 'Доп. свет', 'Статор'], price: 'от 6 000 ₸', phone: '+7 705 908 11 44', photo: 'shop' },
+  { id: 6, cat: 'parts', name: 'Adventure Spares KZ', ini: 'AS', sub: 'Запчасти · оригинал и аналоги', ll: [76.9352, 43.2527], rating: 4.7, rev: 302, st: 'open', svc: ['Фильтры', 'Цепи', 'Шины'], price: '', phone: '+7 727 390 20 20', mech: true, photo: 'tools' },
+  { id: 7, cat: 'tow', name: 'Alatau Moto Tow', ini: 'AT', sub: 'Эвакуатор · город и горы', ll: [76.9705, 43.2476], rating: 4.8, rev: 140, st: 'open', svc: ['Город', 'Горы', 'Межгород'], price: 'от 20 000 ₸', phone: '+7 777 000 24 24', saved: true, mech: true, photo: 'road' },
+  { id: 8, cat: 'camp', name: 'Nomad Moto Camp', ini: 'NC', sub: 'Мотокэмп · мастерская, душ, охрана', ll: [77.0452, 43.1648], rating: 4.9, rev: 264, st: 'open', svc: ['Мастерская', 'Душ', 'Охраняемая парковка', 'Wi-Fi'], price: 'от 4 000 ₸/ночь', phone: '+7 701 777 66 55', saved: true, photo: 'tent' },
+  { id: 9, cat: 'camp', name: "Bikers' House", ini: 'BH', sub: 'Байк-пост · центр города', ll: [76.9421, 43.2582], rating: 4.8, rev: 512, st: 'open', svc: ['Хостел', 'Крытая парковка', 'Инструмент'], price: 'от 7 000 ₸/ночь', phone: '+7 702 555 98 98', photo: 'road' },
+  { id: 10, cat: 'camp', name: 'Butakovka Ridge Camp', ini: 'BR', sub: 'Мотокэмп · ущелье Бутаковка', ll: [77.0705, 43.1962], rating: 4.6, rev: 71, st: 'busy', svc: ['Палатки', 'Мойка'], price: 'от 3 500 ₸/ночь', phone: '+7 708 300 30 30', photo: 'tent' },
+  { id: 21, cat: 'req', role: 'mechanic', name: 'Sophie L.', ini: 'SL', sub: 'KTM 890 ADV R · не заводится после ливня', ll: [76.9105, 43.2402], rating: 4.8, ago: '4 мин', need: 'mobile', svc: ['Моргает приборка', 'Насос не качает', '2 фото'] },
+  { id: 22, cat: 'req', role: 'mechanic', name: 'Marco R.', ini: 'MR', sub: 'Ténéré 700 · порвалась цепь, нужен замок 520', ll: [76.9618, 43.2198], rating: 4.7, ago: '12 мин', need: 'mobile', svc: ['Трансмиссия', '1 фото'] },
+  { id: 23, cat: 'req', role: 'mechanic', name: 'Chen W.', ini: 'CW', sub: 'BMW F 850 GS · течь охлаждающей жидкости', ll: [76.9820, 43.2040], rating: 4.6, ago: '35 мин', need: 'tow', svc: ['Двигатель', '3 фото'] },
+  { id: 24, cat: 'rider', role: 'mechanic', name: 'Aiko T.', ini: 'AT', sub: 'Africa Twin · прокол, нет компрессора', ll: [77.0180, 43.1890], rating: 4.9, ago: '21 мин', need: 'rider', svc: ['Колёса и шины'] },
+];
+const NEED = { mobile: 'Механик на место', tow: 'Эвакуация', rider: 'Райдер-помощник' };
+const REGIONS = [
+  { id: 'alm', name: 'Алматы и пригороды', mb: 64, state: 'saved', synced: '28.11.2026 · 14:20', bbox: [76.7, 43.1, 77.1, 43.4] },
+  { id: 'ile', name: 'Иле-Алатау, Медеу, Шымбулак', mb: 112, state: 'update', synced: '02.11.2026 · 09:05', bbox: [76.8, 42.9, 77.4, 43.2] },
+  { id: 'bish', name: 'Бишкек и Чуйская долина', mb: 98, state: 'none' },
+  { id: 'issyk', name: 'Иссык-Куль, Каракол', mb: 140, state: 'none' },
+  { id: 'pamir', name: 'Памирский тракт: Ош — Хорог', mb: 310, state: 'none' },
+  { id: 'tash', name: 'Ташкент и Самарканд', mb: 186, state: 'none' },
+];
+const DEVICE_FREE_MB = 18400;
+
+/* ---------- helpers ---------- */
+const svg = (name, size = 20, sw = 1.8) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.Info}"/></svg>`;
+const km = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtKm = (d) => (d < 1 ? `${Math.round(d * 1000)} м` : d < 100 ? `${d.toFixed(1).replace('.', ',')} км` : `${Math.round(d).toLocaleString('ru-RU')} км`);
+const eta = (d) => Math.max(3, Math.round((d * 1.35 / 32) * 60));
+const fmtEta = (m) => (m < 90 ? `${m}′` : `${Math.round(m / 60)} ч`);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stColor = (st) => (st === 'open' ? 'var(--ok)' : 'var(--busy)');
+const stText = (st) => (st === 'open' ? 'Открыто' : 'Занят');
+const nowStamp = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const fmtLL = (ll) => `${ll[1].toFixed(4)}° ${ll[1] >= 0 ? 'N' : 'S'} · ${ll[0].toFixed(4)}° ${ll[0] >= 0 ? 'E' : 'W'}`;
+const img = (key, w) => (key ? `<img src="${PH(PHOTOS[key], w)}" alt="" loading="lazy" onerror="this.remove()">` : '');
+
+/* Monochrome treatment for both OpenFreeMap styles */
+function monochrome(map, kind) {
+  const D = kind === 'dark';
+  const c = D ? { bg: '#0A0A0A', water: '#121416', green: '#0E0F0F', bld: '#151617', bldO: '#1C1D1F', land: '#0D0D0E', wline: '#17191B', bnd: '#3A3C3F', mw: '#45484B', pr: '#34373A', rd: '#24262A', cas: '#0A0A0A', rail: '#2A2C2F', tRoad: '#77776F', tPlace: '#CFCDC8', tOther: '#8E8E88', halo: '#080808' }
+    : { bg: '#F2F1ED', water: '#D9DCDD', green: '#E6E6E1', bld: '#E2E0DB', bldO: '#D3D1CC', land: '#EDECE8', wline: '#CDD1D3', bnd: '#9A9A95', mw: '#FFFFFF', pr: '#FFFFFF', rd: '#FFFFFF', cas: '#CFCDC8', rail: '#BDBBB6', tRoad: '#6E6E69', tPlace: '#1E1E1C', tOther: '#55554F', halo: '#F2F1ED' };
+  const set = (id, prop, v) => { try { map.setPaintProperty(id, prop, v); } catch (e) {} };
+  for (const l of (map.getStyle().layers || [])) {
+    const id = l.id.toLowerCase();
+    if (l.type === 'background') set(l.id, 'background-color', c.bg);
+    else if (l.type === 'fill') {
+      if (id.includes('water')) set(l.id, 'fill-color', c.water);
+      else if (/park|wood|forest|grass|landcover|scrub|wetland|green|farmland|meadow/.test(id)) { set(l.id, 'fill-color', c.green); set(l.id, 'fill-opacity', 1); }
+      else if (id.includes('building')) { set(l.id, 'fill-color', c.bld); set(l.id, 'fill-outline-color', c.bldO); }
+      else set(l.id, 'fill-color', c.land);
+    } else if (l.type === 'line') {
+      const cas = id.includes('casing') || id.includes('outline');
+      if (/water|river|stream|canal/.test(id)) set(l.id, 'line-color', c.wline);
+      else if (/boundary|admin/.test(id)) set(l.id, 'line-color', c.bnd);
+      else if (/motorway|trunk/.test(id)) set(l.id, 'line-color', cas ? c.cas : c.mw);
+      else if (/primary|secondary/.test(id)) set(l.id, 'line-color', cas ? c.cas : c.pr);
+      else if (/rail/.test(id)) set(l.id, 'line-color', c.rail);
+      else set(l.id, 'line-color', cas ? c.cas : c.rd);
+    } else if (l.type === 'symbol') {
+      set(l.id, 'text-color', /road|street|highway|transport/.test(id) ? c.tRoad : /place|city|town|village|country|state/.test(id) ? c.tPlace : c.tOther);
+      set(l.id, 'text-halo-color', c.halo); set(l.id, 'text-halo-width', 1.2);
+      set(l.id, 'icon-opacity', 0);
+      if (/poi/.test(id)) { try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) {} }
+    } else if (l.type === 'fill-extrusion') set(l.id, 'fill-extrusion-color', c.bld);
+  }
+}
+
+/* Layer thumbnails (schematic previews of each map style, used only in the layer picker) */
+const THUMB = {
+  dark: `<svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice"><rect width="160" height="84" fill="#0B0B0C"/><path d="M0 60 Q40 50 70 58 T160 48 V84 H0Z" fill="#121416"/><g stroke="#45484B" stroke-width="3" fill="none"><path d="M0 28 H160"/><path d="M58 0 V84"/></g><g stroke="#24262A" stroke-width="1.5" fill="none"><path d="M0 12 H160M0 44 H160M20 0 V84M100 0 V84M130 0 V84"/></g></svg>`,
+  light: `<svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice"><rect width="160" height="84" fill="#EDECE8"/><path d="M0 60 Q40 50 70 58 T160 48 V84 H0Z" fill="#D9DCDD"/><g stroke="#CFCDC8" stroke-width="5" fill="none"><path d="M0 28 H160"/><path d="M58 0 V84"/></g><g stroke="#fff" stroke-width="3" fill="none"><path d="M0 28 H160"/><path d="M58 0 V84"/><path d="M0 12 H160M0 44 H160M20 0 V84M100 0 V84M130 0 V84" stroke-width="1.5"/></g></svg>`,
+  terrain: `<svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice"><rect width="160" height="84" fill="#1A1B1C"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M-10 ${80 - i * 10} Q40 ${60 - i * 9} 80 ${72 - i * 10} T170 ${58 - i * 9}" fill="none" stroke="#3A3C3F" stroke-width="1"/>`).join('')}</svg>`,
+  sat: `<svg viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice"><rect width="160" height="84" fill="#2A2B2A"/><rect x="0" y="0" width="60" height="40" fill="#343633"/><rect x="62" y="0" width="98" height="26" fill="#242524"/><rect x="62" y="28" width="50" height="56" fill="#3B3C3A"/><rect x="0" y="42" width="60" height="42" fill="#202120"/><path d="M0 41 H160M61 0 V84" stroke="#5A5B58" stroke-width="2"/></svg>`,
+};
+
+/* ================= the app ================= */
+const root = document.getElementById('app');
+const NAV = {
+  rider: [['map', 'Map', 'Карта'], ['search', 'Search', 'Поиск'], ['chat', 'MessageCircle', 'Чат'], ['profile', 'User', 'Профиль']],
+  mechanic: [['map', 'ClipboardList', 'Заявки'], ['orders', 'Wrench', 'Заказы'], ['chat', 'MessageCircle', 'Чат'], ['profile', 'User', 'Профиль']],
+};
+const FILTERS = {
+  rider: [['all', 'Все', null], ['mech', 'Механики', 'Wrench'], ['mobile', 'Выездные', 'CarFront'], ['service', 'Мотосервисы', 'Warehouse'], ['camp', 'Мотокэмпы', 'Tent'], ['parts', 'Запчасти', 'Package'], ['tow', 'Эвакуаторы', 'Truck']],
+  mechanic: [['all', 'Все', null], ['mobile', 'На место', 'CarFront'], ['tow', 'Эвакуация', 'Truck'], ['rider', 'Райдер', 'Bike'], ['parts', 'Поставщики', 'Package']],
+};
+const DETENTS = [60, 0.35, 0.85];   // collapsed px · middle and full as fraction of viewport height (full = top edge at 15%)
+
+/* Five independent states (+ GPS) */
+const S = {
+  role: 'rider',                                        // 1. роль пользователя
+  netSim: false,                                        // 2. фактическое соединение = navigator.onLine && !netSim (имитация потери)
+  source: 'online', autoLocal: true,                    // 3. источник карты: online | local
+  avail: true,                                          // 4. доступность механика для заказов
+  theme: 'dark', layer: 'dark',                         // 5. тема интерфейса и картографический слой — отдельно
+  mechVerified: true,
+  gps: { mode: 'demo', ll: DEMO_LL.slice(), acc: null, err: '' },
+  country: null,                                        // ручной выбор страны (null = по GPS)
+  regions: REGIONS.map((r) => ({ ...r })), dl: {},
+};
+const online = () => navigator.onLine && !S.netSim;
+const hasLocal = () => S.regions.some((r) => r.state === 'saved' || r.state === 'update');
+const effSource = () => (S.source === 'local' && hasLocal() ? 'local' : !online() && S.autoLocal && hasLocal() ? 'local-auto' : S.source === 'local' ? 'local-missing' : 'online');
+const here = () => S.gps.ll;
+const countryCode = () => S.country || countryOf(here());
+
+root.innerHTML = `
+<div class="map" aria-label="Карта"></div>
+<div class="err"><div>Карта не загрузилась: нет доступа к tiles.openfreemap.org и нет локальной карты.<br>Откройте прототип в браузере с интернетом.</div></div>
+<div class="sosdock"><button class="sosbtn" data-act="sos" aria-label="SOS: экстренная и техническая помощь">SOS</button></div>
+<div class="fab right"><button class="glass compass" data-act="north" aria-label="Повернуть карту на север">${svg('Compass', 22)}</button><button class="glass" data-act="layers" aria-label="Слои карты">${svg('Layers', 22)}</button><button class="glass" data-act="locate" aria-label="Моё местоположение">${svg('LocateFixed', 22)}</button></div>
+<button class="gpschip glass" data-act="gpsinfo" aria-label="GPS"></button>
+<div class="panel">
+  <div class="top">
+    <div class="brand glass"><img class="logo" src="${LOGO}" alt="NOMAD MECHANICS"><div class="word"><b>NOMAD MECHANICS</b><span>RIDE · REPAIR · ANYWHERE</span></div><div class="sp"></div><button class="avatar" data-act="settings" aria-label="Профиль и настройки">IS</button></div>
+    <label class="search glass">${svg('Search', 20)}<input type="search" placeholder="Механик, сервис, мотокэмп" aria-label="Поиск"></label>
+    <div class="banner glass" role="status"></div>
+  </div>
+  <div class="sheet"><div class="sheet-top"><span class="barline" aria-hidden="true"></span><div class="sheet-h"></div><button class="expbtn" data-act="expand" aria-label="Развернуть панель">${svg('ChevronUp', 22)}</button></div><div class="deskhead" style="display:none"></div><div class="sheet-tools"></div><div class="sheet-b"></div><div class="sheet-foot"></div></div>
+  <nav class="nav" aria-label="Навигация"></nav>
+</div>
+<div class="drawer" role="dialog" aria-modal="true"><div class="dpanel"></div></div>
+<div class="toast glass" role="status"></div>`;
+
+const $ = (s) => root.querySelector(s);
+const sheet = $('.sheet'), sheetTop = $('.sheet-top'), tools = $('.sheet-tools'), deskHead = $('.deskhead'), sheetH = $('.sheet-h'), body = $('.sheet-b'), drawer = $('.drawer'), dpanel = $('.dpanel'), toastEl = $('.toast');
+let detent = 0, selected = null, filter = 'all', query = '', drawerView = null, tab = 'map', searchInSheet = false;
+const markers = new Map();
+const wide = () => window.matchMedia('(min-width:900px)').matches;
+const toast = (t) => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('on'), 2800); };
+
+const navPx = () => $('.nav').getBoundingClientRect().height || 68;
+function detentPx(i) {
+  const v = DETENTS[i], H = window.innerHeight;
+  if (v >= 1.5) return v;
+  if (i === 2) return Math.round(H * v - navPx());               // top edge at 15% of the screen
+  return Math.max(200, Math.round(H * v));                         // middle ≈ 35% of the screen
+}
+let sheetPx = 60;
+function placeFloating(h) {
+  sheetPx = h;
+  root.style.setProperty('--sheet-h', h + 'px');
+  if (wide()) return;
+  const nav = navPx();
+  const over = h > detentPx(1) + 24;                                // expanded: SOS floats over the list, list gets room below
+  const sosB = over ? nav + 8 : nav + h + 14;                        // expanded: SOS sits in the sheet's own footer strip (no content under it)
+  $('.sosdock').style.bottom = sosB + 'px';
+  $('.fab.right').style.bottom = (sosB + 48 + 12) + 'px';
+  $('.gpschip').style.bottom = (nav + h + 44) + 'px';
+  root.classList.toggle('hidefab', over);
+  renderFoot();
+}
+function setDetent(i, opts = {}) {
+  detent = Math.max(0, Math.min(2, i));
+  sheet.style.transition = '';
+  placeFloating(wide() ? 0 : detentPx(detent));
+  const b = $('.expbtn'); b.classList.toggle('down', detent === 2); b.setAttribute('aria-label', detent === 2 ? 'Свернуть панель' : 'Развернуть панель'); b.setAttribute('aria-expanded', String(detent > 0));
+  sheet.classList.toggle('collapsed', detent === 0);
+}
+/* visible map area: excludes the top bar, sheet, nav and floating column */
+function visiblePadding(extra = 0) {
+  if (wide()) return { top: 40 + extra, bottom: 40 + extra, left: 420 + 40 + extra, right: 80 + extra };
+  const top = $('.top').getBoundingClientRect().bottom + 12;
+  return { top: top + extra, bottom: navPx() + sheetPx + 20 + extra, left: 24 + extra, right: 76 + extra };
+}
+/* ---------- theme (interface only) ---------- */
+const mq = window.matchMedia('(prefers-color-scheme: light)');
+function applyTheme() { const light = S.theme === 'light' || (S.theme === 'system' && mq.matches); root.classList.toggle('light', light); document.querySelector('meta[name=theme-color]').content = light ? '#F2F1ED' : '#080808'; }
+mq.addEventListener && mq.addEventListener('change', () => { applyTheme(); });
+
+/* ---------- map ---------- */
+let map, meMarker, firstFit = false;
+const placeMarkers = new Map(), clusterMarkers = new Map();
+const transparentImg = { width: 1, height: 1, data: new Uint8Array(4) };
+function placesGeo() {
+  return { type: 'FeatureCollection', features: visible().map((p) => ({ type: 'Feature', id: p.id, properties: { id: p.id, req: p.cat === 'req' || p.cat === 'rider' ? 1 : 0 }, geometry: { type: 'Point', coordinates: p.ll } })) };
+}
+function ensureSources() {
+  if (!map || !map.style || !map.style._loaded) return;
+  if (!map.getSource('places')) {
+    map.addSource('places', { type: 'geojson', data: placesGeo(), cluster: true, clusterRadius: 46, clusterMaxZoom: 14, clusterProperties: { req: ['+', ['get', 'req']] } });
+    map.addLayer({ id: 'places-hit', type: 'circle', source: 'places', paint: { 'circle-radius': 1, 'circle-opacity': 0 } });   // keeps the source loaded; visuals are HTML
+  }
+  if (routeData && !map.getSource('route')) addRouteLayers();
+}
+function makePlaceMarker(p) {
+  const c = CATS[p.cat];
+  const w = document.createElement('div');                               // outer element: MapLibre owns position + transform
+  w.className = 'mkw' + (p.cat === 'rider' ? ' small' : p.cat === 'parts' ? ' wide' : '');
+  w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0'); w.setAttribute('aria-label', `${c.name}: ${p.name}`);
+  w.innerHTML = `<span class="mk ${p.cat === 'req' ? 'req' : p.cat === 'rider' ? 'rider' : c.shape}">${svg(c.icon, p.cat === 'rider' ? 16 : 18, 1.9)}${p.role ? '' : '<span class="st"></span>'}</span>`;
+  const go = (ev) => { ev.stopPropagation(); select(p.id); };
+  w.addEventListener('click', go); w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+  return { el: w, inner: w.firstElementChild, mk: new maplibregl.Marker({ element: w, anchor: 'center' }).setLngLat(p.ll) };
+}
+function makeClusterMarker(f) {
+  const n = f.properties.point_count, sz = n < 4 ? 40 : n < 8 ? 46 : 54;
+  const w = document.createElement('div'); w.className = 'clw'; w.style.width = sz + 'px'; w.style.height = sz + 'px';
+  w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0'); w.setAttribute('aria-label', `Группа: ${n} объектов. Приблизить`);
+  w.innerHTML = `<span class="cl ${f.properties.req ? 'has-req' : ''}" style="width:${sz}px;height:${sz}px">${n}</span>`;
+  const id = f.properties.cluster_id, ll = f.geometry.coordinates;
+  const go = async (ev) => { ev.stopPropagation(); try { const z = await map.getSource('places').getClusterExpansionZoom(id); map.easeTo({ center: ll, zoom: Math.min(z + 0.3, 16), padding: visiblePadding(), duration: 500 }); } catch (e) {} };
+  w.addEventListener('click', go); w.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e); });
+  return { el: w, mk: new maplibregl.Marker({ element: w, anchor: 'center' }).setLngLat(ll) };
+}
+function updateMarkers() {
+  if (!map || !map.getSource('places') || !map.isSourceLoaded('places')) return;
+  const feats = map.querySourceFeatures('places');
+  const seenP = new Set(), seenC = new Set();
+  for (const f of feats) {
+    const pr = f.properties;
+    if (pr.cluster) {
+      const key = pr.cluster_id + ':' + pr.point_count; if (seenC.has(key)) continue; seenC.add(key);
+      if (!clusterMarkers.has(key)) clusterMarkers.set(key, makeClusterMarker(f));
+      const o = clusterMarkers.get(key); if (!o.on) { o.mk.addTo(map); o.on = true; }
+    } else {
+      const id = pr.id; if (seenP.has(id)) continue; seenP.add(id);
+      let o = placeMarkers.get(id); if (!o) { o = makePlaceMarker(PLACES.find((x) => x.id === id)); placeMarkers.set(id, o); }
+      if (!o.on) { o.mk.addTo(map); o.on = true; }
+    }
+  }
+  if (selected && !seenP.has(selected)) {                                // a selected object is always visible
+    let o = placeMarkers.get(selected); if (!o) { o = makePlaceMarker(PLACES.find((x) => x.id === selected)); placeMarkers.set(selected, o); }
+    if (!o.on) { o.mk.addTo(map); o.on = true; } seenP.add(selected);
+  }
+  placeMarkers.forEach((o, id) => { if (!seenP.has(id) && o.on) { o.mk.remove(); o.on = false; } });
+  clusterMarkers.forEach((o, k) => { if (!seenC.has(k) && o.on) { o.mk.remove(); o.on = false; } });
+  styleMarkers();
+}
+function styleMarkers() {
+  placeMarkers.forEach((o, id) => {
+    const p = PLACES.find((x) => x.id === id);
+    o.el.classList.toggle('on', id === selected); o.inner.classList.toggle('on', id === selected);
+    const st = o.inner.querySelector('.st'); if (st) st.style.background = online() ? stColor(p.st) : 'var(--gunmetal)';
+  });
+}
+function fitPlaces(duration = 800) {
+  if (!map) return;
+  let list = visible(); if (!list.length) return;
+  if (!wide() && list.length > 6) list = list.slice().sort((x, y) => km(here(), x.ll) - km(here(), y.ll)).slice(0, 6);   // phones: frame the nearest objects, the rest stay reachable by panning or clusters
+  const pts = list.map((p) => p.ll);
+  const b = new maplibregl.LngLatBounds(pts[0], pts[0]); pts.forEach((q) => b.extend(q));
+  if (S.gps.mode !== 'real' || km(here(), pts[0]) < 50) b.extend(here());
+  map.fitBounds(b, { padding: visiblePadding(8), duration, maxZoom: 14 });
+}
+function updateCompass() {
+  const c = $('.compass'); if (!map) return;
+  const br = map.getBearing(), rotated = Math.abs(br) > 0.5 || map.getPitch() > 1;
+  c.classList.toggle('on', rotated); const ic = c.querySelector('.ic'); if (ic) ic.style.transform = `rotate(${-br - 45}deg)`;
+}
+try {
+  map = new maplibregl.Map({ container: $('.map'), style: MAP_CONFIG.styles.dark, center: [76.975, 43.215], zoom: 11, attributionControl: { compact: true }, maxPitch: 60 });
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 96 }), 'bottom-left');
+  map.on('styleimagemissing', (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, transparentImg); });   // e.g. wood-pattern, circle-11
+  map.on('style.load', () => { monochrome(map, S.layer); ensureSources(); updateMarkers(); });
+  map.on('sourcedata', (e) => { if (e.sourceId === 'places' && e.isSourceLoaded) updateMarkers(); });
+  map.on('moveend', updateMarkers); map.on('zoomend', updateMarkers); map.on('idle', updateMarkers);
+  map.on('rotate', updateCompass); map.on('pitch', updateCompass);
+  map.on('load', () => { if (!firstFit) { firstFit = true; fitPlaces(0); } });
+  map.on('error', (e) => { if (online() && /Failed to fetch|NetworkError/i.test(String(e && e.error && e.error.message))) $('.err').classList.add('on'); });
+  const w = document.createElement('div'); w.className = 'mew'; w.innerHTML = '<span class="me demo-gps"></span>'; w.setAttribute('aria-label', 'Моё местоположение');
+  meMarker = new maplibregl.Marker({ element: w, anchor: 'center' }).setLngLat(here()).addTo(map);
+  map.on('click', () => { if (selected) select(null); });
+  new ResizeObserver(() => map.resize()).observe($('.map'));
+} catch (e) { $('.err').classList.add('on'); $('.err').firstElementChild.textContent = 'Браузер не поддерживает WebGL — карта не может быть показана.'; }
+
+const inRole = (p) => (S.role === 'rider' ? !p.role : !!(p.role || p.mech));
+function visible() {
+  const q = query.trim().toLowerCase();
+  return PLACES.filter((p) => inRole(p) && (filter === 'all' || p.cat === filter || (S.role === 'mechanic' && p.need === filter)) && (!q || (p.name + ' ' + p.sub + ' ' + CATS[p.cat].name).toLowerCase().includes(q)));
+}
+let lastGeoKey = '';
+function syncMarkers() {
+  if (map && map.getSource('places')) { const key = visible().map((p) => p.id).join(','); if (key !== lastGeoKey) { lastGeoKey = key; map.getSource('places').setData(placesGeo()); } }
+  updateMarkers(); styleMarkers();
+  if (meMarker) { meMarker.setLngLat(here()); meMarker.getElement().firstElementChild.classList.toggle('demo-gps', S.gps.mode !== 'real'); }
+}
+
+/* ---------- GPS ---------- */
+let watchId = null;
+function startGps(ask) {
+  if (!('geolocation' in navigator)) { S.gps.err = 'Геолокация не поддерживается браузером'; refresh(); return; }
+  S.gps.err = ''; if (ask) toast('Запрашиваем доступ к геолокации…');
+  const ok = (pos) => { S.gps = { mode: 'real', ll: [pos.coords.longitude, pos.coords.latitude], acc: Math.round(pos.coords.accuracy), err: '' }; refresh(); };
+  const fail = (e) => { S.gps.mode = 'demo'; S.gps.ll = DEMO_LL.slice(); S.gps.err = e && e.code === 1 ? 'Доступ к геолокации запрещён' : 'Не удалось определить позицию'; refresh(); if (ask) toast(S.gps.err + ' — показаны демо-координаты'); };
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition((p) => { const first = S.gps.mode !== 'real'; ok(p); if (first && map) map.flyTo({ center: here(), zoom: 14, padding: visiblePadding(), duration: 900 }); }, fail, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+}
+if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then((r) => { if (r.state === 'granted') startGps(false); }).catch(() => {});
+function renderGpsChip() {
+  const c = $('.gpschip'); const real = S.gps.mode === 'real';
+  c.classList.toggle('demo-gps', !real);
+  c.innerHTML = `<i></i>${real ? `GPS ±${S.gps.acc} м` : 'ДЕМО-координаты'}`;
+}
+
+/* ---------- top banner (connection & source) ---------- */
+function renderBanner() {
+  const b = $('.banner'); const src = effSource();
+  let html = '';
+  if (!online()) html = `${svg('WifiOff', 18)}<div><b>Нет интернет-соединения.</b> ${src === 'local-auto' || src === 'local' ? 'Карта: локальная копия.' : 'Карта: только уже загруженные фрагменты.'} Статусы, чат, заявки и отправка SOS через интернет недоступны.</div>`;
+  else if (src === 'local-missing') html = `${svg('HardDrive', 18)}<div><b>Нет загруженных регионов.</b> Локальный источник недоступен — показана онлайн-карта.</div>`;
+  b.classList.toggle('on', !!html); b.innerHTML = html;
+}
+
+/* ---------- sheet header: role + connection; filters; inline search ---------- */
+function renderSheetHead() {
+  const src = effSource(), on = online();
+  const srcShort = src === 'online' || src === 'local-missing' ? 'Онлайн' : src === 'local-auto' ? 'Лок. авто' : 'Локальная';
+  const srcTxt = src === 'online' || src === 'local-missing' ? 'Онлайн-карта' : src === 'local-auto' ? 'Локальная · авто' : 'Локальная карта';
+  sheetH.innerHTML = `
+    <div class="statusrow">
+      <div class="rolesw" role="group" aria-label="Роль"><button class="${S.role === 'rider' ? 'on' : ''}" data-role="rider" aria-pressed="${S.role === 'rider'}">RIDER</button><button class="${S.role === 'mechanic' ? 'on' : ''}" data-role="mechanic" aria-pressed="${S.role === 'mechanic'}">${S.mechVerified ? '' : svg('Lock', 13)}MECHANIC</button></div>
+      <button class="connchip ${on ? '' : 'off'}" data-act="net" aria-label="Соединение и источник карты"><i></i><span>${on ? 'Сеть' : 'Нет сети'}<small><span class="lg">${srcTxt}</span><span class="sh">${srcShort}</span></small></span></button>
+    </div>`;
+  deskHead.innerHTML = sheetH.innerHTML;
+  tools.innerHTML = `
+    <div class="inline-search ${searchInSheet ? 'on' : ''}"><label class="search">${svg('Search', 20)}<input type="search" placeholder="Механик, сервис, мотокэмп" aria-label="Поиск в панели" value="${esc(query)}"></label><button class="ibtn" data-act="closesearch" aria-label="Закрыть поиск">${svg('X')}</button></div>
+    ${selected ? '' : `<div class="filters" role="tablist">${FILTERS[S.role].map(([k, l, i]) => { const n = PLACES.filter((p) => inRole(p) && (k === 'all' || p.cat === k || (S.role === 'mechanic' && p.need === k))).length; return `<button class="${filter === k ? 'on' : ''}" data-filter="${k}" role="tab" aria-selected="${filter === k}">${i ? svg(i, 16) : ''}${l}<span class="cnt">${n}</span></button>`; }).join('')}</div>`}`;
+  const inp = tools.querySelector('.inline-search input'); bindSearch(inp);
+  if (searchInSheet) setTimeout(() => inp.focus(), 50);
+}
+
+/* ---------- list & detail ---------- */
+function thumb(p, size) {
+  const c = CATS[p.cat];
+  return `<span class="thumb" style="${size ? `width:${size}px;height:${size}px` : ''}"><span style="font:500 15px var(--m)">${esc(p.ini)}</span>${p.photo ? img(p.photo, 160) : ''}<span class="badge" style="${p.cat === 'req' ? 'background:var(--red);color:#fff;box-shadow:none' : ''}">${svg(c.icon, 14, 2)}</span></span>`;
+}
+function statusHtml(p) {
+  if (p.role) return `<span class="status" style="color:${S.role === 'mechanic' && !online() ? 'var(--mute)' : '#E2626B'}"><i class="dot" style="background:var(--red)"></i>${esc(p.ago)} назад</span><span>${esc(NEED[p.need])}</span>`;
+  if (!online()) return `<span class="status"><i class="dot" style="background:var(--gunmetal)"></i>Статус недоступен</span><span>${esc(CATS[p.cat].name)}</span>`;
+  return `<span class="status" style="color:${stColor(p.st)}"><i class="dot" style="background:${stColor(p.st)}"></i>${stText(p.st)}</span><span>${esc(CATS[p.cat].name)}</span>`;
+}
+const row = (p) => `<button class="li" data-id="${p.id}">${thumb(p)}<span><b>${esc(p.name)}</b><small>${statusHtml(p)}</small></span><span class="d"><b>${fmtKm(km(here(), p.ll))}</b><small>${p.role ? fmtEta(eta(km(here(), p.ll))) : `★ ${p.rating.toFixed(1)}`}</small></span></button>`;
+
+function renderList() {
+  const list = visible().sort((a, b) => km(here(), a.ll) - km(here(), b.ll));
+  const on = online(); let html = '';
+  const far = list.length && km(here(), list[0].ll) > 50 ? `<div class="note" style="margin-bottom:8px">${svg('Info', 14)}Демо-объекты расположены в Алматы, поэтому расстояния от вашей реальной позиции большие.</div>` : '';
+  if (S.role === 'mechanic') {
+    const reqs = list.filter((p) => p.role);
+    html += `<div class="availrow" style="margin-bottom:10px"><div><b>Доступность для заказов</b><small>${S.avail ? 'Принимаю заказы — клиенты видят вас' : 'Не принимаю заказы — вы скрыты от клиентов'}${on ? '' : ' · без сети статус не обновится'}</small></div><button class="tg ok ${S.avail ? 'on' : ''}" data-act="avail" role="switch" aria-checked="${S.avail}" aria-label="Доступность для заказов"></button></div>`;
+    html += `<div class="headline"><h3>${on ? `<b>${reqs.length}</b> ${reqs.length === 1 ? 'запрос' : 'запроса'} помощи<br>рядом с вами` : 'Заявки недоступны<br>без сети'}</h3><span class="demo">ДЕМО</span></div>` + far;
+    html += on ? `<div class="list">${list.map(row).join('') || '<p class="note">Нет объектов по фильтру.</p>'}</div>`
+      : `<div class="warnbox">${svg('WifiOff', 18)}Новые заявки и их статусы приходят только через интернет. Ниже — последний полученный список, он может быть неактуален.</div><div class="list" style="opacity:.55">${reqs.map(row).join('')}</div>`;
+  } else if (!on) {
+    const saved = PLACES.filter((p) => p.saved && !p.role);
+    html += `<div class="headline"><h3><b>${saved.length}</b> сохранённых<br>контактов</h3><span class="demo">ДЕМО</span></div>`;
+    html += `<div class="list">${saved.map((p) => `<div class="contact">${thumb(p, 48)}<span><b>${esc(p.name)}</b><small>${esc(CATS[p.cat].name)} · ${fmtKm(km(here(), p.ll))} · статус неизвестен</small></span><a href="tel:${p.phone.replace(/\s/g, '')}">${esc(p.phone)}</a></div>`).join('')}</div>`;
+    html += `<div class="note" style="margin-top:10px">${svg('Info', 14)}Звонок выполняется через сотовую сеть, если она доступна. Приложение не может проверить покрытие.</div>`;
+  } else {
+    const near = list.filter((p) => ['mech', 'mobile', 'service'].includes(p.cat) && km(here(), p.ll) < 3).length;
+    html += `<div class="headline"><h3>${filter === 'all' ? `<b>${near}</b> ${near === 1 ? 'механик' : 'механика'}<br>в 3 км от вас` : `<b>${list.length}</b> · ${esc(CATS[filter].name.toLowerCase())}<br>рядом с вами`}</h3><span class="demo">ДЕМО-ДАННЫЕ</span></div>` + far;
+    html += `<div class="list">${list.map(row).join('') || '<p class="note">Ничего не найдено. Измените запрос или фильтр.</p>'}</div>`;
+  }
+  body.innerHTML = html;
+}
+function renderDetail(p) {
+  const on = online(), isReq = !!p.role, d = km(here(), p.ll);
+  const main = isReq
+    ? (!on ? `<button class="btn primary" disabled>${svg('WifiOff', 18)}Нет сети</button>` : !S.avail ? `<button class="btn primary" data-act="avail">${svg('Radio', 18)}Включить приём заказов</button>` : `<button class="btn primary" data-act="offer">${svg('Send', 18)}Отправить предложение</button>`)
+    : `<button class="btn primary" data-act="route">${svg('Navigation', 18)}Маршрут</button>`;
+  body.innerHTML = `<div class="detail">
+    <button class="back" data-act="back">${svg('ArrowLeft', 18)}${isReq ? 'Все заявки' : 'Все объекты'}</button>
+    ${p.photo ? `<div class="hero">${img(p.photo, 900)}<span class="demo tagdemo">ДЕМО-ФОТО</span></div>` : ''}
+    <div class="d-head">${thumb(p, 56)}<div><h3>${esc(p.name)}</h3><p>${esc(p.sub)}</p></div></div>
+    <div class="metrics">${isReq
+      ? `<div><b>${esc(p.ago)}</b><small>назад</small></div><div><b>${fmtKm(d)}</b><small>по прямой</small></div><div><b>${fmtEta(eta(d))}</b><small>доехать</small></div><div><b>${p.rating.toFixed(1)}</b><small>клиент</small></div>`
+      : `<div><b>${p.rating.toFixed(1)}</b><small>${p.rev} отзывов</small></div><div><b>${fmtKm(d)}</b><small>по прямой</small></div><div><b>${fmtEta(eta(d))}</b><small>в пути</small></div><div><b style="font-size:13px;line-height:24px;color:${on ? stColor(p.st) : 'var(--mute)'}">${on ? stText(p.st) : 'н/д'}</b><small>${on ? 'статус' : 'нет сети'}</small></div>`}</div>
+    <div class="chips">${p.svc.map((s) => `<span>${esc(s)}</span>`).join('')}${isReq ? `<span>${esc(NEED[p.need])}</span>` : ''}</div>
+    ${!isReq && p.price ? `<div class="kv"><span>Стоимость</span><span class="mono">${esc(p.price)}</span></div>` : ''}
+    ${!isReq && p.saved ? `<div class="kv"><span>Контакт</span><span class="mono">${esc(p.phone)} · сохранён офлайн</span></div>` : ''}
+    ${!on ? `<div class="warnbox">${svg('WifiOff', 18)}Нет сети: ${isReq ? 'отправка предложения невозможна.' : 'чат и актуальный статус недоступны. Позвонить можно через сотовую сеть, если она есть.'}</div>` : ''}
+    <div class="actions">${main}<button class="btn secondary" data-act="chat" aria-label="Чат" ${on ? '' : 'disabled'}>${svg(on ? 'MessageCircle' : 'MessageSquareOff')}</button><a class="btn secondary" ${p.phone ? `href="tel:${p.phone.replace(/\s/g, '')}"` : 'aria-disabled="true"'} data-act="call" aria-label="Позвонить">${svg('Phone')}</a></div>
+  </div>`;
+}
+/* context of the list, captured when a card opens and restored when it closes */
+let listCtx = null;
+function captureCtx() {
+  listCtx = { detent, filter, scroll: body.scrollTop, cam: map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() } : null };
+}
+function select(id) {
+  if (id != null && selected == null) captureCtx();                    // opening a card from the list or the map
+  selected = id; clearRoute();
+  if (id == null) {
+    const c = listCtx; listCtx = null;
+    if (c) filter = c.filter;
+    renderSheetHead(); syncMarkers(); renderList();
+    setDetent(c ? c.detent : 1);
+    if (c) {
+      const restoreScroll = () => { body.scrollTop = c.scroll; };    // again after the height transition: a taller sheet would clamp it
+      requestAnimationFrame(restoreScroll); setTimeout(restoreScroll, 320);
+      if (map && c.cam) { map.stop(); map.easeTo({ ...c.cam, duration: 500 }); }
+    }
+    return;
+  }
+  renderSheetHead(); syncMarkers();
+  const p = PLACES.find((x) => x.id === id); renderDetail(p); setDetent(2); body.scrollTop = 0;
+  if (map) map.easeTo({ center: p.ll, zoom: Math.max(map.getZoom(), 14.2), padding: visiblePadding(), duration: 600 });
+}
+function renderFoot() {
+  const f = $('.sheet-foot'); if (!f) return;
+  if (!root.classList.contains('hidefab')) { f.innerHTML = ''; return; }
+  if (selected != null) { const p = PLACES.find((x) => x.id === selected); f.innerHTML = `<button class="back" data-act="back">${svg('ArrowLeft', 18)}${p && p.role ? 'Все заявки' : 'Все объекты'}</button>`; }
+  else f.innerHTML = `<span class="fnote">Объектов в списке: ${visible().length}</span>`;
+}
+let routeData = null;
+function clearRoute() { routeData = null; if (map && map.getSource && map.getSource('route')) { map.removeLayer('route-l'); map.removeLayer('route-c'); map.removeSource('route'); } }
+function addRouteLayers() {
+  const light = root.classList.contains('light');
+  map.addSource('route', { type: 'geojson', data: routeData });
+  map.addLayer({ id: 'route-c', type: 'line', source: 'route', paint: { 'line-color': S.layer === 'light' ? '#FFFFFF' : '#080808', 'line-width': 9 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+  map.addLayer({ id: 'route-l', type: 'line', source: 'route', paint: { 'line-color': S.layer === 'light' ? '#121212' : '#E8E6E1', 'line-width': 4 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+}
+function drawRoute(p) {
+  if (!map) return; clearRoute();
+  routeData = { type: 'Feature', geometry: { type: 'LineString', coordinates: [here(), [p.ll[0], here()[1]], p.ll] } };
+  addRouteLayers();
+  const b = new maplibregl.LngLatBounds(here(), here()); b.extend(p.ll); setDetent(1); map.fitBounds(b, { padding: visiblePadding(24), duration: 700, maxZoom: 15 });
+  toast('Схематичный маршрут (демо). Навигация по дорогам не реализована.');
+}
+
+/* ---------- nav ---------- */
+function renderNav() {
+  $('.nav').innerHTML = NAV[S.role].map(([k, i, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}" aria-current="${tab === k ? 'page' : 'false'}">${svg(i, 24, 1.8)}${l}${k === 'chat' && !online() ? '<span class="nbadge">нет сети</span>' : ''}</button>`).join('');
+}
+
+/* ---------- drawers ---------- */
+function openDrawer(v) { drawerView = v; drawer.classList.add('on'); renderDrawer(); }
+function closeDrawer() { drawerView = null; drawer.classList.remove('on'); }
+const head = (title, back) => `<div class="dhead">${back ? `<button class="ibtn" data-act="dview" data-v="${back}" aria-label="Назад">${svg('ArrowLeft')}</button>` : ''}<h3>${title}</h3><button class="ibtn" data-act="dclose" aria-label="Закрыть">${svg('X')}</button></div>`;
+const usedMb = () => S.regions.filter((r) => r.state === 'saved' || r.state === 'update').reduce((s, r) => s + r.mb, 0);
+const layerTiles = () => `<div class="layers">${[['dark', 'Тёмная', 'OpenFreeMap Dark · монохром', false], ['light', 'Светлая', 'OpenFreeMap Liberty · монохром', false], ['terrain', 'Рельеф', 'Не реализовано: нет источника DEM', true], ['sat', 'Спутник', 'Не реализовано: нет источника', true]].map(([k, t, s, na]) => `<button class="layer ${S.layer === k ? 'on' : ''}" data-layer="${k}" ${na ? 'disabled' : ''}><span class="pv">${THUMB[k]}${na ? '<span class="demo na">СКОРО</span>' : ''}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+
+function renderDrawer() {
+  const on = online(), src = effSource();
+  if (drawerView === 'settings') {
+    dpanel.innerHTML = head('Профиль и настройки') + `<div class="dbody">
+      <div style="display:flex;gap:14px;align-items:center"><span class="avatar" style="width:56px;height:56px;font-size:16px">IS</span><div><b style="font-weight:500;font-size:17px">Ilya Sorokin</b><div style="color:var(--mute);font-size:13px">Единый аккаунт · ${S.mechVerified ? 'райдер и механик' : 'райдер'}</div></div></div>
+      <div class="grp"><div class="grp-h"><span class="n">01</span><span class="eyebrow">Роль</span></div><div class="seg"><button class="${S.role === 'rider' ? 'on' : ''}" data-role="rider">${svg('Bike', 18)}Райдер</button><button class="${S.role === 'mechanic' ? 'on' : ''}" data-role="mechanic">${svg(S.mechVerified ? 'Wrench' : 'Lock', 18)}Механик</button></div>
+        <div class="note">${svg('Info', 14)}Меняет маркеры, действия и нижнюю навигацию. Профиль, гараж и история общие.</div></div>
+      <div class="grp"><div class="grp-h"><span class="n">02</span><span class="eyebrow">Соединение</span></div>
+        <div class="rowx"><span>${svg(on ? 'Wifi' : 'WifiOff', 20)}</span><span><b>${on ? 'Интернет доступен' : 'Нет интернета'}</b><small>Определяется устройством, не настраивается</small></span><span class="tagx ${on ? 'ok' : 'warn'}">${on ? 'online' : 'offline'}</span></div></div>
+      <div class="grp"><div class="grp-h"><span class="n">03</span><span class="eyebrow">Источник карты</span></div><div class="seg"><button class="${S.source === 'online' ? 'on' : ''}" data-source="online">${svg('Globe', 18)}Онлайн</button><button class="${S.source === 'local' ? 'on' : ''}" data-source="local" ${hasLocal() ? '' : 'disabled'}>${svg('HardDrive', 18)}Локальная</button></div>
+        <div class="note">${svg('Info', 14)}Локальная карта не отключает чат, заявки и другие сетевые функции — они зависят только от соединения.</div>
+        <button class="rowx" data-act="maps"><span>${svg('Download', 20)}</span><span><b>Загруженные регионы</b><small>${S.regions.filter((r) => r.state !== 'none').length} · ${usedMb()} МБ</small></span>${svg('ChevronRight', 18)}</button></div>
+      <div class="grp"><div class="grp-h"><span class="n">04</span><span class="eyebrow">Доступность для заказов</span></div>
+        <div class="availrow"><div><b>${S.avail ? 'Принимаю заказы' : 'Не принимаю заказы'}</b><small>${S.mechVerified ? 'Действует в роли механика. Не связано с соединением и источником карты.' : 'Доступно после верификации механика'}</small></div><button class="tg ok ${S.avail ? 'on' : ''}" data-act="avail" role="switch" aria-checked="${S.avail}" ${S.mechVerified ? '' : 'disabled'} aria-label="Доступность для заказов"></button></div></div>
+      <div class="grp"><div class="grp-h"><span class="n">05</span><span class="eyebrow">Тема интерфейса</span></div><div class="seg"><button class="${S.theme === 'dark' ? 'on' : ''}" data-theme="dark">${svg('Moon', 18)}Тёмная</button><button class="${S.theme === 'light' ? 'on' : ''}" data-theme="light">${svg('Sun', 18)}Светлая</button><button class="${S.theme === 'system' ? 'on' : ''}" data-theme="system">${svg('Monitor', 18)}Система</button></div></div>
+      <div class="grp"><div class="grp-h"><span class="n">05</span><span class="eyebrow">Слой карты</span></div>${layerTiles()}<div class="note">${svg('Info', 14)}Слой карты и тема интерфейса выбираются независимо.</div></div>
+      <div class="grp"><div class="eyebrow">GPS</div><button class="rowx" data-act="gpsinfo"><span>${svg('LocateFixed', 20)}</span><span><b>${S.gps.mode === 'real' ? `Фактическая позиция · ±${S.gps.acc} м` : 'Демо-координаты (Алматы)'}</b><small>${S.gps.mode === 'real' ? fmtLL(here()) : S.gps.err || 'Нажмите, чтобы разрешить геолокацию'}</small></span>${svg('ChevronRight', 18)}</button></div>
+      <div class="grp"><div class="eyebrow">Демо-управление прототипом</div>
+        <button class="rowx" data-act="simnet"><span>${svg('Signal', 20)}</span><span><b>Имитировать потерю интернета</b><small>Проверка поведения без сети</small></span><span class="tg ${S.netSim ? 'on' : ''}"></span></button>
+        <button class="rowx" data-act="autolocal"><span>${svg('RefreshCw', 20)}</span><span><b>Авто: локальная карта без сети</b><small>Если есть загруженный регион</small></span><span class="tg ${S.autoLocal ? 'on' : ''}"></span></button>
+        <button class="rowx" data-act="verify"><span>${svg('ShieldCheck', 20)}</span><span><b>Верификация механика</b><small>${S.mechVerified ? 'Пройдена (демо)' : 'Не пройдена — роль механика заблокирована'}</small></span><span class="tg ${S.mechVerified ? 'on' : ''}"></span></button>
+      </div>
+      <div class="note" style="justify-content:center">${VERSION}</div>
+    </div>`;
+  } else if (drawerView === 'net') {
+    dpanel.innerHTML = head('Соединение и карта') + `<div class="dbody">
+      <div class="grp">
+        <div class="rowx"><span>${svg(on ? 'Wifi' : 'WifiOff', 20)}</span><span><b>Интернет</b><small>${on ? 'Доступен' : 'Нет соединения'}</small></span><span class="tagx ${on ? 'ok' : 'warn'}">${on ? 'есть' : 'нет'}</span></div>
+        <div class="rowx"><span>${svg('Map', 20)}</span><span><b>Источник карты</b><small>${src === 'online' ? 'Онлайн-тайлы' : src === 'local-missing' ? 'Локальная выбрана, но регионов нет' : src === 'local-auto' ? 'Локальная — автоматически, нет сети' : 'Локальная копия региона'}</small></span><span class="tagx">${src === 'online' || src === 'local-missing' ? 'онлайн' : 'локальная'}</span></div>
+        <div class="rowx"><span>${svg('LocateFixed', 20)}</span><span><b>GPS</b><small>${S.gps.mode === 'real' ? `Фактическая позиция · ±${S.gps.acc} м` : 'Демо-координаты'}</small></span><span class="tagx ${S.gps.mode === 'real' ? 'ok' : ''}">${S.gps.mode === 'real' ? 'gps' : 'демо'}</span></div>
+        <div class="rowx"><span>${svg('MessageCircle', 20)}</span><span><b>Чат, статусы, заявки</b><small>${on ? 'Работают — не зависят от источника карты' : 'Недоступны без интернета'}</small></span><span class="tagx ${on ? 'ok' : 'warn'}">${on ? 'доступно' : 'нет'}</span></div>
+        <div class="rowx"><span>${svg('Siren', 20)}</span><span><b>SOS через интернет</b><small>${on ? 'Доступно' : 'Недоступно. Экстренный звонок — через сотовую сеть, если она есть'}</small></span><span class="tagx ${on ? 'ok' : 'warn'}">${on ? 'доступно' : 'нет'}</span></div>
+      </div>
+      <div class="grp"><div class="eyebrow">Источник карты</div><div class="seg"><button class="${S.source === 'online' ? 'on' : ''}" data-source="online">${svg('Globe', 18)}Онлайн</button><button class="${S.source === 'local' ? 'on' : ''}" data-source="local" ${hasLocal() ? '' : 'disabled'}>${svg('HardDrive', 18)}Локальная</button></div>
+        <button class="rowx" data-act="autolocal"><span>${svg('RefreshCw', 20)}</span><span><b>Без сети — локальная карта</b><small>Автоматически, если регион загружен</small></span><span class="tg ${S.autoLocal ? 'on' : ''}"></span></button>
+        <button class="rowx" data-act="maps"><span>${svg('Download', 20)}</span><span><b>Загруженные регионы</b><small>Выбор, загрузка, обновление, удаление</small></span>${svg('ChevronRight', 18)}</button></div>
+      <div class="note">${svg('Info', 14)}Не реализовано технически: локальные пакеты (PMTiles). В прототипе выбор «Локальная» меняет состояние интерфейса, а карта продолжает загружаться из сети или кэша браузера.</div>
+      <button class="btn secondary" data-act="simnet">${svg('Signal', 18)}${S.netSim ? 'Вернуть интернет (демо)' : 'Имитировать потерю интернета (демо)'}</button>
+    </div>`;
+  } else if (drawerView === 'maps') {
+    const used = usedMb();
+    dpanel.innerHTML = head('Загруженные регионы', 'net') + `<div class="dbody">
+      <div class="storage" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Занято картами <b class="mono" style="font-weight:500">${used} МБ</b></span><span class="mono" style="color:var(--mute)">свободно ${(DEVICE_FREE_MB - used).toLocaleString('ru-RU')} МБ</span></div><div class="sbar"><i style="width:${Math.max(1, (used / DEVICE_FREE_MB) * 600)}%"></i></div></div>
+      ${!on ? `<div class="warnbox">${svg('WifiOff', 18)}Нет интернета: загрузка и обновление недоступны. Сохранённые регионы продолжают работать.</div>` : ''}
+      <div>${S.regions.map((r) => {
+        const dl = S.dl[r.id];
+        const st = r.state === 'saved' ? '<span class="tagx ok">сохранено</span>' : r.state === 'update' ? '<span class="tagx warn">обновление</span>' : dl != null ? `<span class="tagx">${Math.round(dl)}%</span>` : '';
+        let acts = '';
+        if (dl != null) acts = `<button class="mini" data-act="dlcancel" data-r="${r.id}">${svg('X', 16)}Отменить</button>`;
+        else if (r.confirm) acts = `<span style="font-size:13px;color:var(--ink-2);align-self:center">Удалить ${r.mb} МБ?</span><button class="mini danger" data-act="del" data-r="${r.id}">${svg('Trash2', 16)}Удалить</button><button class="mini" data-act="delno" data-r="${r.id}">Отмена</button>`;
+        else if (r.state === 'none') acts = `<button class="mini solid" data-act="dl" data-r="${r.id}" ${on ? '' : 'disabled'}>${svg('Download', 16)}Скачать · ${r.mb} МБ</button>`;
+        else acts = `<button class="mini ${r.state === 'update' ? 'solid' : ''}" data-act="upd" data-r="${r.id}" ${on ? '' : 'disabled'}>${svg('RefreshCw', 16)}${r.state === 'update' ? 'Обновить' : 'Проверить'}</button><button class="mini danger" data-act="delask" data-r="${r.id}">${svg('Trash2', 16)}Удалить</button>`;
+        return `<div class="reg"><div class="t"><div><b>${esc(r.name)}</b><small class="mono">${r.mb} МБ · ${r.state === 'none' && dl == null ? 'не загружено' : r.synced ? `синхронизация ${r.synced}` : 'загрузка…'}</small></div>${st}</div>${dl != null ? `<div class="prog"><i style="width:${dl}%"></i></div><small class="mono" style="color:var(--mute);font-size:12px">${Math.round((dl / 100) * r.mb)} из ${r.mb} МБ</small>` : ''}<div class="acts">${acts}</div></div>`;
+      }).join('')}</div>
+      <div class="note">${svg('Info', 14)}Загрузка имитирована: данные не сохраняются на устройство.</div>
+    </div>`;
+  } else if (drawerView === 'layers') {
+    dpanel.innerHTML = head('Слои карты') + `<div class="dbody">${layerTiles()}
+      <div class="grp"><div class="eyebrow">Обозначения</div><div class="legend">${['mech', 'mobile', 'service', 'camp', 'parts', 'tow', 'req', 'rider'].map((k) => `<div><span class="mk ${k === 'req' ? 'req' : k === 'rider' ? 'rider' : CATS[k].shape}">${svg(CATS[k].icon, 16, 1.9)}</span>${CATS[k].name}</div>`).join('')}</div>
+      <div class="note">${svg('Info', 14)}Форма маркера — группа объекта, иконка — тип. Точка в углу — статус (зелёный — открыто, янтарный — занят, серый — нет данных).</div></div></div>`;
+  } else if (drawerView === 'gate') {
+    dpanel.innerHTML = head('Роль механика') + `<div class="dbody">
+      <div style="display:flex;gap:12px;align-items:center"><span class="avatar">${svg('Lock', 18)}</span><div><b style="font-weight:500;font-size:16px">Доступно после регистрации и проверки</b><div style="color:var(--mute);font-size:13px">Тот же аккаунт — добавится роль «Механик»</div></div></div>
+      <div>${[['01', 'Анкета: специализация, марки, языки', '5 мин'], ['02', 'Оборудование, цены, радиус выезда', '5 мин'], ['03', 'Документ и сертификаты', 'до 24 ч']].map(([n, t, d]) => `<div class="rowx"><span class="mono" style="color:var(--mute)">${n}</span><span><b>${t}</b></span><span class="tagx">${d}</span></div>`).join('')}</div>
+      <div class="note">${svg('Info', 14)}Не реализовано технически: проверка документов. В прототипе роль включается демо-переключателем.</div>
+      <button class="btn primary" data-act="verifygate">Пройти регистрацию (демо)</button></div>`;
+  } else if (drawerView === 'gps') {
+    const real = S.gps.mode === 'real';
+    dpanel.innerHTML = head('Местоположение') + `<div class="dbody">
+      <div class="rowx"><span>${svg('LocateFixed', 20)}</span><span><b>${real ? 'Фактические координаты' : 'Демо-координаты'}</b><small class="mono">${fmtLL(here())}</small></span><span class="tagx ${real ? 'ok' : ''}">${real ? `±${S.gps.acc} м` : 'демо'}</span></div>
+      <div class="rowx"><span>${svg('Globe', 20)}</span><span><b>Страна пребывания</b><small>${COUNTRIES[countryCode()].name}${S.country ? ' · выбрана вручную' : ' · по координатам (приблизительно)'}</small></span><span class="tagx">${countryCode()}</span></div>
+      ${S.gps.err ? `<div class="warnbox">${svg('CircleAlert', 18)}${esc(S.gps.err)}. Используются демо-координаты Алматы; точность не определена.</div>` : ''}
+      ${real ? '' : `<button class="btn primary" data-act="gpsask">${svg('LocateFixed', 18)}Использовать мою геолокацию</button>`}
+      <div class="note">${svg('Info', 14)}GPS работает без интернета. Демо-координаты и неизвестная точность всегда подписаны.</div></div>`;
+  } else if (drawerView === 'sos') {
+    const cc = countryCode(), C = COUNTRIES[cc];
+    dpanel.innerHTML = head('SOS') + `<div class="dbody">
+      <section class="sosblock emg" aria-label="Угроза жизни">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h4>Угроза жизни</h4><select data-act="country" aria-label="Страна пребывания">${Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}" ${k === cc ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+        <p>Травма, ДТП, пожар — официальные экстренные службы. ${S.country ? 'Страна выбрана вручную.' : 'Страна определена по координатам — проверьте.'}</p>
+        <a class="callmain" href="tel:${C.main}" data-act="call112"><span>Единая служба спасения</span><b>${C.main}</b></a>
+        ${C.more.length ? `<div class="callsub">${C.more.map(([n, l]) => `<a href="tel:${n}" data-act="call112"><b>${n}</b>${l}</a>`).join('')}</div>` : ''}
+        <p style="font-size:12.5px">${C.note ? esc(C.note) + ' ' : ''}Голосовой вызов идёт через сотовую сеть. Если покрытия нет совсем, позвонить не получится — приложение не может это обойти.</p>
+        <div style="font:500 12px var(--m);opacity:.9">Ваши координаты: ${fmtLL(here())}${S.gps.mode === 'real' ? ` · ±${S.gps.acc} м` : ' · ДЕМО'}</div>
+      </section>
+      <section class="sosblock tech" aria-label="Техническая помощь">
+        <h4>Техническая помощь</h4>
+        ${on ? `<p style="color:var(--ink-2)">Механик, выезд, эвакуатор. Запрос получат проверенные исполнители рядом.</p><button class="btn primary" data-act="sos-tech">${svg('Wrench', 18)}Запросить техпомощь</button>`
+          : `<div class="warnbox">${svg('WifiOff', 18)}Нет интернета — запрос не может быть отправлен и не будет поставлен в очередь автоматически.</div>
+             <button class="btn secondary" disabled>${svg('MessageSquareOff', 18)}SMS / спутник · не реализовано</button>
+             <button class="btn secondary" data-act="contacts">${svg('PhoneCall', 18)}Сохранённые контакты механиков</button>`}
+      </section></div>`;
+  }
+}
+
+/* ---------- re-render ---------- */
+function refresh() {
+  applyTheme(); renderBanner(); renderGpsChip(); renderSheetHead(); renderNav(); syncMarkers();
+  if (selected) renderDetail(PLACES.find((p) => p.id === selected)); else renderList();
+  if (drawerView) renderDrawer();
+}
+function setRole(r) {
+  if (r === 'mechanic' && !S.mechVerified) { openDrawer('gate'); return; }
+  if (S.role === r) return;
+  S.role = r; selected = null; listCtx = null; filter = 'all'; tab = 'map'; clearRoute(); refresh();
+  fitPlaces(800);
+  toast(r === 'mechanic' ? 'Режим механика: заявки, заказы, доступность' : 'Режим райдера: помощь и места рядом');
+}
+function setLayer(k) {
+  if (!MAP_CONFIG.styles[k] || S.layer === k) return;
+  S.layer = k;
+  if (map) {
+    const cam = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };   // camera is kept on style switch
+    map.setStyle(MAP_CONFIG.styles[k], { diff: false });
+    map.once('style.load', () => map.jumpTo(cam));
+    placeMarkers.forEach((o) => { if (o.on) { o.mk.remove(); o.on = false; } }); clusterMarkers.forEach((o) => { if (o.on) { o.mk.remove(); o.on = false; } }); clusterMarkers.clear(); lastGeoKey = '';
+  }
+  if (!online()) toast('Нет сети: новый слой покажет только загруженные ранее фрагменты');
+}
+function netChanged() { if (!online()) { toast(S.autoLocal && hasLocal() ? 'Нет интернета — карта переключена на локальную копию' : 'Нет интернета'); } else toast('Интернет восстановлен — сетевые функции снова доступны'); refresh(); }
+window.addEventListener('online', netChanged); window.addEventListener('offline', netChanged);
+
+function startDl(id, upd) {
+  const r = S.regions.find((x) => x.id === id); S.dl[id] = 0; refresh();
+  const t = setInterval(() => {
+    if (S.dl[id] == null) { clearInterval(t); return; }
+    if (!online()) { clearInterval(t); delete S.dl[id]; toast('Загрузка прервана: нет интернета'); refresh(); return; }
+    S.dl[id] = Math.min(100, S.dl[id] + 4 + Math.random() * 7);
+    if (S.dl[id] >= 100) { clearInterval(t); delete S.dl[id]; r.state = 'saved'; r.synced = nowStamp(); toast(`${r.name}: ${upd ? 'обновлено' : 'сохранено'} (демо)`); refresh(); return; }
+    if (drawerView === 'maps') renderDrawer();
+  }, 160);
+}
+
+/* ---------- search binding ---------- */
+function bindSearch(inp) {
+  if (!inp || inp._b) return; inp._b = true;
+  inp.addEventListener('input', () => { query = inp.value; root.querySelectorAll('input[type=search]').forEach((o) => { if (o !== inp) o.value = query; }); selected = null; syncMarkers(); renderList(); if (detent === 0) setDetent(1); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = visible()[0]; if (f) select(f.id); } if (e.key === 'Escape') { query = ''; inp.value = ''; renderList(); syncMarkers(); } });
+}
+bindSearch($('.top input'));
+
+/* ---------- events ---------- */
+root.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act],[data-id],[data-filter],[data-role],[data-source],[data-theme],[data-layer],[data-tab]');
+  if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.role) return setRole(d.role);
+  if (d.source) { S.source = d.source; refresh(); return toast(d.source === 'local' ? 'Источник карты: локальная копия. Сетевые функции работают.' : 'Источник карты: онлайн'); }
+  if (d.theme) { S.theme = d.theme; return refresh(); }
+  if (d.layer) { setLayer(d.layer); return refresh(); }
+  if (d.id) return select(+d.id);
+  if (d.filter) { filter = d.filter; syncMarkers(); renderSheetHead(); renderList(); if (detent === 0) setDetent(1); return; }
+  if (d.tab) {
+    if (d.tab === 'search') { searchInSheet = true; tab = 'search'; renderNav(); renderSheetHead(); setDetent(2); return; }
+    if (d.tab === 'profile') { openDrawer('settings'); return; }
+    tab = d.tab; renderNav(); if (d.tab !== 'map') toast(d.tab === 'chat' && !online() ? 'Чат недоступен без интернета' : 'Раздел будет переработан после утверждения Design System 1.0'); return;
+  }
+  const a = d.act, rg = d.r && S.regions.find((x) => x.id === d.r);
+  if (a === 'expand') setDetent(detent === 2 ? 0 : detent + 1);
+  else if (a === 'north') map && map.easeTo({ bearing: 0, pitch: 0, duration: 400 });
+  else if (a === 'layers') openDrawer('layers');
+  else if (a === 'locate') { if (S.gps.mode === 'real') map && map.flyTo({ center: here(), zoom: 14, padding: visiblePadding(), duration: 800 }); else { startGps(true); map && map.flyTo({ center: here(), zoom: Math.max(map.getZoom(), 13), padding: visiblePadding(), duration: 600 }); } }
+  else if (a === 'gpsinfo') openDrawer('gps');
+  else if (a === 'gpsask') { startGps(true); closeDrawer(); }
+  else if (a === 'sos') openDrawer('sos');
+  else if (a === 'sos-tech') { closeDrawer(); toast('Переход в мастер SOS-запроса (существующий сценарий R12)'); }
+  else if (a === 'call112') { /* native tel: link; no fake success */ }
+  else if (a === 'contacts') { closeDrawer(); selected = null; listCtx = null; filter = 'all'; refresh(); setDetent(2); }
+  else if (a === 'settings') openDrawer('settings');
+  else if (a === 'net') openDrawer('net');
+  else if (a === 'maps') openDrawer('maps');
+  else if (a === 'dview') openDrawer(d.v);
+  else if (a === 'dclose') closeDrawer();
+  else if (a === 'simnet') { S.netSim = !S.netSim; netChanged(); }
+  else if (a === 'autolocal') { S.autoLocal = !S.autoLocal; refresh(); }
+  else if (a === 'verify') { S.mechVerified = !S.mechVerified; if (!S.mechVerified && S.role === 'mechanic') { S.role = 'rider'; selected = null; filter = 'all'; } refresh(); }
+  else if (a === 'verifygate') { S.mechVerified = true; closeDrawer(); setRole('mechanic'); }
+  else if (a === 'avail') { S.avail = !S.avail; refresh(); toast(S.avail ? 'Вы принимаете заказы' : 'Вы не принимаете заказы'); }
+  else if (a === 'dl') startDl(d.r, false);
+  else if (a === 'upd') { if (rg.state === 'update') startDl(d.r, true); else { rg.synced = nowStamp(); toast('Обновлений нет · дата синхронизации обновлена (демо)'); refresh(); } }
+  else if (a === 'dlcancel') { delete S.dl[d.r]; refresh(); }
+  else if (a === 'delask') { rg.confirm = true; renderDrawer(); }
+  else if (a === 'delno') { rg.confirm = false; renderDrawer(); }
+  else if (a === 'del') { rg.confirm = false; rg.state = 'none'; rg.synced = null; if (!hasLocal()) S.source = 'online'; toast(`${rg.name}: удалено`); refresh(); }
+  else if (a === 'closesearch') { searchInSheet = false; tab = 'map'; renderNav(); renderSheetHead(); setDetent(1); }
+  else if (a === 'back') select(null);
+  else if (a === 'route') drawRoute(PLACES.find((x) => x.id === selected));
+  else if (a === 'offer') toast('Переход к форме предложения (существующий экран M13)');
+  else if (a === 'chat') toast('Чат с исполнителем (существующий экран R31)');
+});
+root.addEventListener('change', (e) => { if (e.target.dataset.act === 'country') { S.country = e.target.value; renderDrawer(); } });
+drawer.addEventListener('click', (e) => { if (e.target === drawer) closeDrawer(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (drawerView) closeDrawer(); else if (selected != null && !e.target.closest('input')) select(null); });
+
+/* sheet drag: follows the finger, snaps by position and flick velocity */
+let drag = null;
+sheetTop.addEventListener('pointerdown', (e) => {
+  if (wide() || e.target.closest('button')) return;
+  drag = { y: e.clientY, h: sheet.offsetHeight, t: performance.now(), vy: 0, ly: e.clientY, lt: performance.now(), moved: false };
+  sheet.style.transition = 'none'; sheetTop.setPointerCapture(e.pointerId);
+});
+sheetTop.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dy = drag.y - e.clientY; if (Math.abs(dy) > 4) drag.moved = true;
+  const now = performance.now(); drag.vy = (drag.ly - e.clientY) / Math.max(1, now - drag.lt); drag.ly = e.clientY; drag.lt = now;
+  const h = Math.max(detentPx(0), Math.min(detentPx(2), drag.h + dy));
+  sheet.style.height = h + 'px'; placeFloating(h);
+});
+const endDrag = () => {
+  if (!drag) return; const d = drag; drag = null; sheet.style.transition = ''; sheet.style.height = '';
+  if (!d.moved) return setDetent(detent === 2 ? 0 : detent + 1);
+  const h = sheet.offsetHeight; let best = 0;
+  if (Math.abs(d.vy) > 0.6) best = d.vy > 0 ? Math.min(2, nearest(h) + (detentPx(nearest(h)) < h ? 1 : 0)) : Math.max(0, nearest(h) - (detentPx(nearest(h)) > h ? 1 : 0));
+  else best = nearest(h);
+  setDetent(best);
+};
+const nearest = (h) => { let b = 0; [0, 1, 2].forEach((i) => { if (Math.abs(detentPx(i) - h) < Math.abs(detentPx(b) - h)) b = i; }); return b; };
+sheetTop.addEventListener('pointerup', endDrag); sheetTop.addEventListener('pointercancel', endDrag);
+window.addEventListener('resize', () => setDetent(detent));
+
+refresh(); setDetent(0);
+}
+</script>
+</body>
+</html>
