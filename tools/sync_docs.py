@@ -99,6 +99,12 @@ def validate(C):
                     err.append(f'plan11 {x["id"]}: неизвестная зависимость {d}')
             if x['grp'] not in P['groups']:
                 err.append(f'plan11 {x["id"]}: неизвестная группа')
+            for d in x.get('acc', []):  # зависимости приёмки: существующий этап, завершается до интеграционного QA
+                if d not in pid:
+                    err.append(f'plan11 {x["id"]}: неизвестная зависимость приёмки {d}')
+            c = x.get('cond')
+            if c and not (0 <= c[0] <= c[1] and x.get('plan10') and x['h'][0] - c[0] >= x['plan10'][0] and x['h'][1] - c[1] >= x['plan10'][0]):
+                err.append(f'plan11 {x["id"]}: условные часы вне диапазона этапа')
         defer = [x['id'] for x in P['deferred']]
         if set(pid) & set(defer):
             err.append(f'plan11: этапы и в MVP, и в отложенных: {set(pid) & set(defer)}')
@@ -178,12 +184,20 @@ def b_plan11(C):
     rows = ['| Этап | Содержание | План 1.0, ч | MVP 1.1, ч | Группа | Зависит от | Обоснование |', '|---|---|---:|---:|---|---|---|']
     for x in P['stages']:
         b = x.get('plan10')
-        rows.append(f"| {x['id']} | {esc(x['t'])} | {rng(*b) if b else 'нет (новое)'} | {rng(*x['h'])} | {P['groups'][x['grp']]} | {', '.join(x['deps'])} | {esc(x['why'])} |")
+        dep = ', '.join(x['deps']) + (f"; приёмка: {', '.join(x['acc'])}" if x.get('acc') else '')
+        hh = rng(*x['h']) + (f" (из них условно {rng(*x['cond'])})" if x.get('cond') else '')
+        rows.append(f"| {x['id']} | {esc(x['t'])} | {rng(*b) if b else 'нет (новое)'} | {hh} | {P['groups'][x['grp']]} | {dep} | {esc(x['why'])} |")
     rows.append(f"| | **Итого MVP без резерва** | | **{K['a']}–{K['b']}** | | | |")
     rows.append(f"| | Резерв {int(P['reserve']*100)}% (один раз, на итог) | | {K['resa']}–{K['resb']} | | | |")
     rows.append(f"| | **Итого MVP с резервом** | | **{K['ra']}–{K['rb']}** | | | |")
     rows.append('')
     rows.append('По группам (без резерва): ' + '; '.join(f"{P['groups'][g]} — {rng(*v)} ч" for g, v in K['grp'].items()) + '.')
+    rows.append('')
+    ca = sum(x['cond'][0] for x in P['stages'] if x.get('cond')); cb = sum(x['cond'][1] for x in P['stages'] if x.get('cond'))
+    if ca or cb:
+        rows.append(f"Условные часы (модель техники, этапы {', '.join(x['id'] for x in P['stages'] if x.get('cond'))}): {rng(ca, cb)} ч без резерва. {P.get('condNote', '')}. Без решения владельца итог MVP без резерва — {rng(K['a'] - ca, K['b'] - cb)} ч.")
+        rows.append('')
+    rows.append("Колонка «Зависит от»: сначала зависимости начала этапа, после «приёмка:» — этапы, без которых дополнение нельзя принять (в диаграмме не сдвигают старт; выполняются до интеграционного QA 22, а юридический пакет P-C — до беты 23).")
     rows.append('')
     rows.append(f"Четыре дополнения MVP вместе (прототип A-P + разработка A1–A4): {K['adda']}–{K['addb']} ч без резерва. В строки этапов 5–9, 16 и 17 они не входят; их интеграционная проверка входит в этап 22.")
     return '\n'.join(rows)

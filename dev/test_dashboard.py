@@ -296,6 +296,8 @@ with sync_playwright() as p:
             ok(f'plan11_status_not_approved_{w}', 'не утверждено' in pg.inner_text('#s-mvp .sh').lower())
             rows = pg.eval_on_selector_all('#mvptab tbody tr', 'r => r.length')
             ok(f'plan11_rows_{w}', rows == len(P11['stages']) + 1, rows)
+            ok(f'plan11_cond_and_acc_shown_{w}', all(('приёмка: ' + ', '.join(x['acc'])) in t for x in P11['stages'] if x.get('acc'))
+               and t.count('условно ') >= sum(1 for x in P11['stages'] if x.get('cond')), t[:200])
             ids = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
             ok(f'gantt_no_deferred_{w}', '10' not in ids and '11' not in ids and '14' in ids, ids)
             ok(f'gantt_14_before_5_{w}', pg.evaluate("(() => { const s = schedule('mid', ST); const f = (i) => s.items.find((x) => x.id === i); return f('14').end <= f('5').start && f('14').end <= f('7').start; })()"))
@@ -304,6 +306,51 @@ with sync_playwright() as p:
             if w == 1440:
                 bx = pg.evaluate("(() => { const r = document.querySelector('#s-mvp').getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height}; })()")
                 pg.screenshot(path=f'{OUT}/plan11_{w}.png', full_page=True, clip={'x': max(0, bx['x'] - 8), 'y': max(0, bx['y'] - 8), 'width': bx['width'] + 16, 'height': bx['height'] + 16})
+            pg.context.close()
+
+    # ---------- 9. PM-003 раунд 2: Гантт и калькулятор — выбор плана 1.0 (архив) / 1.1 (предложение) ----------
+    if P11:
+        ids11 = [x['id'] for x in P11['stages']]
+        a11 = sum(x['h'][0] for x in P11['stages']); b11 = sum(x['h'][1] for x in P11['stages']); r11 = 1 + P11['reserve']
+        rem10 = [s for s in DATA['stages'] if s['status'] != 'accepted']
+        a10 = sum(s['hours']['min'] for s in rem10); b10 = sum(s['hours']['max'] for s in rem10)
+        for w in (320, 390, 768, 1440):
+            pg = new_page(w, 900)
+            ok(f'plan_switch_default_11_{w}', pg.evaluate('planKey()') == '11' and pg.get_attribute('#c-pl [data-v="11"]', 'aria-pressed') == 'true')
+            ok(f'plan_switch_labels_{w}', 'предложение, не утверждено' in pg.inner_text('#c-pl [data-v="11"]') and 'архив' in pg.inner_text('#c-pl [data-v="10"]'))
+            bars = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
+            ok(f'gantt11_stages_from_plan11_{w}', sorted(bars) == sorted(ids11) and all(i in bars for i in ('A-P', 'A1', 'A4', 'P-A', 'P-B', 'P-C')), bars)
+            if w == 1440:
+                res = pg.evaluate("""(() => { const o = {}; for (const sc of ['min', 'mid', 'max']) for (const rv of [true, false]) o[sc + rv] = Math.round(schedule(sc, { ...ST, reserve: rv }, '11').hours); return o; })()""")
+                exp = {'mintrue': round(a11 * r11), 'minfalse': a11, 'midtrue': round((a11 + b11) / 2 * r11), 'midfalse': round((a11 + b11) / 2), 'maxtrue': round(b11 * r11), 'maxfalse': b11}
+                ok('calc11_hours_min_mid_max_reserve', res == exp, (res, exp))
+                deps_ok = pg.evaluate("""(() => { const s = schedule('max', ST, '11'), f = Object.fromEntries(s.items.map((x) => [x.id, x]));
+                  return s.items.every((x) => x.deps.every((d) => !f[d] || f[d].end <= x.start + 1e-9)) && D.plan11.stages.every((p) => JSON.stringify(f[p.id].deps) === JSON.stringify(p.deps)); })()""")
+                ok('calc11_deps_respected', deps_ok)
+                ok('calc11_reserve_lengthens', pg.evaluate("schedule('mid', { ...ST, reserve: true }, '11').endDays > schedule('mid', { ...ST, reserve: false }, '11').endDays"))
+                ok('calc11_indep_hidden', pg.evaluate("document.querySelector('#c-sc [value=\"indep\"]').disabled && document.querySelector('#c-sc [value=\"indep\"]').hidden"))
+                c = text(pg, '#calc')
+                ok('calc11_cards_labeled', 'MVP 1.1' in c and 'предложение' in c and 'План 1.0' in c and pg.locator('#calc [data-pl="11"]').count() == 3, c)
+                ok('gantt11_note_not_approved', 'не утверждён' in pg.inner_text('#g-note') and 'MVP 1.1' in pg.inner_text('#g-sub'))
+            pg.click('#c-pl [data-v="10"]')
+            bars = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
+            ok(f'gantt10_archive_{w}', pg.evaluate('planKey()') == '10' and sorted(bars) == sorted(s['id'] for s in rem10) and 'архив' in pg.inner_text('#g-sub').lower(), bars)
+            if w == 1440:
+                r10 = 1 + DATA['estimate']['reserve']
+                h10 = pg.evaluate("[Math.round(schedule('min', { ...ST, reserve: true }, '10').hours), Math.round(schedule('max', { ...ST, reserve: true }, '10').hours)]")
+                ok('calc10_archive_equals_approved', h10 == [round(a10 * r10), round(b10 * r10)] == [DATA['estimate']['approvedTotal']['min'], DATA['estimate']['approvedTotal']['max']], h10)
+                ok('calc10_indep_available', not pg.evaluate("document.querySelector('#c-sc [value=\"indep\"]').disabled") and pg.locator('#calc [data-sc="indep"]').count() == 1)
+                pg.click('#calc [data-sc="indep"]')
+                ok('calc10_indep_selected', pg.evaluate("ST.plan === '10' && ST.scen === 'indep'"))
+                pg.click('#c-pl [data-v="11"]')
+                ok('switch_back_indep_to_mid', pg.evaluate("planKey() === '11' && ST.scen === 'mid'"))
+                pg.click('#c-pl [data-v="10"]')
+            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            ok(f'plan_switch_no_overflow_{w}', over <= 0, over)
+            pg.click('#c-pl [data-v="11"]')
+            pg.locator('#s-gantt').scroll_into_view_if_needed()
+            bx = pg.evaluate("(() => { const r = document.querySelector('#s-gantt').getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height}; })()")
+            pg.screenshot(path=f'{OUT}/gantt11_{w}.png', full_page=True, clip={'x': max(0, bx['x'] - 8), 'y': max(0, bx['y'] - 8), 'width': bx['width'] + 16, 'height': bx['height'] + 16})
             pg.context.close()
 
     ok('no_js_errors', not errors, errors[:5])

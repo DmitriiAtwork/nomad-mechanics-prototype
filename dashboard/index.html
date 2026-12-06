@@ -95,6 +95,10 @@ section{margin-top:28px}
 .seg{display:flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;height:38px}
 .seg button{flex:1;border:0;background:var(--surface);cursor:pointer;font:500 13px var(--m);color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
+.ctl .wide{grid-column:1/-1}
+.seg.plan{height:auto;min-height:38px}
+.seg.plan button{padding:6px 10px;white-space:normal;line-height:1.3;text-transform:none;letter-spacing:0}
+.seg.plan button+button{border-left:1px solid var(--line-2)}
 .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .calc .card{padding:12px 14px}
 .calc .v{font:600 20px/1.2 var(--m);margin-top:6px}
@@ -236,7 +240,9 @@ const hideTip = () => { tip.style.opacity = 0; };
 const trow = (k, v) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
 
 /* ---------- calculations from data ---------- */
-let D, ST = { hpw: 20, scen: 'mid', reserve: true, qa: 2, people: 1, start: null };
+let D, ST = { hpw: 20, scen: 'mid', reserve: true, qa: 2, people: 1, start: null, plan: '11' };
+/* which plan the Gantt/calculator shows: '11' — MASTER ROADMAP 1.1 (proposal), '10' — plan 1.0 (approved archive) */
+function planKey() { return ST.plan === '10' || !D.plan11 ? '10' : '11'; }
 function remaining() { return D.stages.filter((s) => s.status !== 'accepted'); }
 function totals() {
   const p = remaining(), r = 1 + D.estimate.reserve;
@@ -246,16 +252,23 @@ function totals() {
   return { a, b, ra: Math.round(a * r), rb: Math.round(b * r), ia, ib, ira: Math.round(ia * r), irb: Math.round(ib * r) };
 }
 /* stage list for a scenario: approved (min/mid/max) or independent (mid of independent + proposed) */
-function scenarioStages(scen) {
-  const indep = scen === 'indep';
-  const list = remaining().filter((s) => s.status !== 'deferred').map((s) => {
+const G11 = { proto: 'p11proto', qa: 'p11qa', arch: 'p11arch', dev: 'p11dev', rel: 'p11rel' };
+function scenarioStages(scen, plan = planKey()) {
+  if (plan === '11') { // strictly plan11.stages and their deps; reserve is applied by schedule()
+    const P = D.plan11, sc = scen === 'indep' ? 'mid' : scen;
+    return P.stages.map((s, i) => ({ id: s.id, title: s.t, group: G11[s.grp] || 'p11dev', hours: sc === 'min' ? s.h[0] : sc === 'max' ? s.h[1] : (s.h[0] + s.h[1]) / 2,
+      range: s.h.slice(), deps: s.deps.slice(), note: s.why, screens: [], proposed: !s.plan10, p11: true, plan10: s.plan10, ord: i }));
+  }
+  const indep = scen === 'indep', P10 = D.plan11 && D.plan11.plan10Deps;
+  // archive 1.0: approved hours, original 1.0 dependencies and the full 1.0 set (incl. stages 10–11, deferred only in 1.1)
+  const list = remaining().map((s, i) => {
     const h = indep ? (s.independent || s.hours) : s.hours;
     const v = scen === 'min' ? h.min : scen === 'max' ? h.max : (h.min + h.max) / 2;
-    return { id: s.id, title: s.title, group: s.group, hours: v, range: [h.min, h.max], deps: s.deps.slice(), note: s.note, screens: s.screens, proposed: false, appr: s.hours };
+    return { id: s.id, title: s.title, group: s.group, hours: v, range: [h.min, h.max], deps: (P10 && P10[s.id] ? P10[s.id] : s.deps).slice(), note: s.note, screens: s.screens, proposed: false, appr: s.hours, ord: isNaN(parseFloat(s.id)) ? 1000 + i : parseFloat(s.id) };
   });
   if (indep) {
     D.proposedStages.forEach((p) => {
-      list.push({ id: p.id, title: p.title, group: 'proposed', hours: (p.hours[0] + p.hours[1]) / 2, range: p.hours, deps: [String(p.after)], note: p.why, screens: [], proposed: true });
+      list.push({ id: p.id, title: p.title, group: 'proposed', hours: (p.hours[0] + p.hours[1]) / 2, range: p.hours, deps: [String(p.after)], note: p.why, screens: [], proposed: true, ord: 2000 + list.length });
       // the release QA waits for proposed work
       const qa = list.find((x) => x.id === '22'); if (qa && !qa.deps.includes(p.id)) qa.deps.push(p.id);
     });
@@ -263,8 +276,8 @@ function scenarioStages(scen) {
   return list;
 }
 /* list scheduling: N people × H h/week, QA/acceptance lag in calendar days after each stage */
-function schedule(scen, o) {
-  const list = scenarioStages(scen), mult = o.reserve ? 1 + D.estimate.reserve : 1;
+function schedule(scen, o, plan = planKey()) {
+  const list = scenarioStages(scen, plan), mult = o.reserve ? 1 + (plan === '11' ? D.plan11.reserve : D.estimate.reserve) : 1;
   const byId = Object.fromEntries(list.map((s) => [s.id, s]));
   const done = new Set(D.stages.filter((s) => s.status === 'accepted').map((s) => s.id));
   const lanes = Array(Math.max(1, o.people)).fill(0); // free time (days from start)
@@ -276,7 +289,7 @@ function schedule(scen, o) {
     if (!ready.length) break;
     ready.sort((a, b) => {
       const ea = Math.max(0, ...a.deps.map((d) => fin[d] ?? 0)), eb = Math.max(0, ...b.deps.map((d) => fin[d] ?? 0));
-      return ea - eb || parseFloat(a.id) - parseFloat(b.id);
+      return ea - eb || a.ord - b.ord;
     });
     const s = ready[0];
     const earliest = Math.max(0, ...s.deps.map((d) => (fin[d] !== undefined ? fin[d] + o.qa * 7 / 5 : 0)));
@@ -308,12 +321,12 @@ function renderMVP() {
       ${['MVP', 'V1.1', 'V1.2'].map((r) => card(`<span class="eyebrow">Экраны · ${r}</span><div class="v">${(rel[r] || []).length}<small>/ 55</small></div><div class="s mono">${esc(span(rel[r] || []))}</div>`, 'kpi')).slice(0, 2).join('')}
     </div>
     <div class="grid g2" style="grid-template-columns:1.6fr 1fr;margin-top:16px">
-      <div class="card tw"><span class="eyebrow">Этапы MVP 1.1 в порядке выполнения · часы (план 1.0 → 1.1)</span><table id="mvptab"><thead><tr><th>Этап</th><th class="n">1.0, ч</th><th class="n">1.1, ч</th><th>Зависит от</th></tr></thead><tbody>${P.stages.map((s) => `<tr><td><span class="mono" style="color:var(--mute)">${esc(s.id)}</span> ${esc(s.t)}${s.why ? `<small style="display:block;color:var(--mute)">${esc(s.why)}</small>` : ''}</td><td class="n">${s.plan10 ? rng(s.plan10[0], s.plan10[1]) : 'новое'}</td><td class="n">${rng(s.h[0], s.h[1])}</td><td class="mono">${esc(s.deps.join(', '))}</td></tr>`).join('')}
+      <div class="card tw"><span class="eyebrow">Этапы MVP 1.1 в порядке выполнения · часы (план 1.0 → 1.1)</span><table id="mvptab"><thead><tr><th>Этап</th><th class="n">1.0, ч</th><th class="n">1.1, ч</th><th>Зависит от</th></tr></thead><tbody>${P.stages.map((s) => `<tr><td><span class="mono" style="color:var(--mute)">${esc(s.id)}</span> ${esc(s.t)}${s.why ? `<small style="display:block;color:var(--mute)">${esc(s.why)}</small>` : ''}</td><td class="n">${s.plan10 ? rng(s.plan10[0], s.plan10[1]) : 'новое'}</td><td class="n">${rng(s.h[0], s.h[1])}${s.cond ? `<small style="display:block;color:var(--mute)">условно ${rng(s.cond[0], s.cond[1])}</small>` : ''}</td><td class="mono">${esc(s.deps.join(', '))}${s.acc ? `<small style="display:block;color:var(--mute)">приёмка: ${esc(s.acc.join(', '))}</small>` : ''}</td></tr>`).join('')}
         <tr><td><b>Итого без резерва / с резервом</b></td><td></td><td class="n"><b>${rng(k.a, k.b)}</b></td><td class="mono"><b>${rng(k.ra, k.rb)}</b></td></tr></tbody></table></div>
       <div class="card"><span class="eyebrow">По группам, без резерва</span>${grp.map((g) => `<div class="task"><div>${esc(g[0])} — <b class="mono">${rng(g[1], g[2])} ч</b></div></div>`).join('')}
         <span class="eyebrow" style="display:block;margin-top:16px">После MVP (не в сумме)</span>${P.deferred.map((d) => `<div class="task"><div>${esc(d.t)}<small>${esc(d.release)} · ${d.h ? rng(d.h[0], d.h[1]) + ' ч (прототип)' : 'не оценивается'}</small></div></div>`).join('')}
         <span class="eyebrow" style="display:block;margin-top:16px">Экраны V1.2</span><p class="mono" style="margin:6px 0 0">${esc(span(rel['V1.2'] || []))}</p>
-        <p class="note">${esc(P.scopeApproved)}. Ни один из 55 экранов не удалён и не перенумерован. Подробно — <a href="https://github.com/${esc(D.automation ? D.automation.repo : '')}/blob/main/docs/MVP_SCOPE.md" target="_blank" rel="noopener">MVP_SCOPE</a>.</p></div>
+        ${P.condNote ? `<p class="note">${esc(P.condNote)}. «Приёмка:» — этапы, без которых дополнение нельзя принять (старт не сдвигают).</p>` : ''}<p class="note">${esc(P.scopeApproved)}. Ни один из 55 экранов не удалён и не перенумерован. Подробно — <a href="https://github.com/${esc(D.automation ? D.automation.repo : '')}/blob/main/docs/MVP_SCOPE.md" target="_blank" rel="noopener">MVP_SCOPE</a>.</p></div>
     </div>`;
 }
 
@@ -372,8 +385,9 @@ function render() {
   </section>
 
   <section id="s-gantt">
-    <div class="sh"><h2>Дорожная карта · диаграмма Ганта</h2><span class="eyebrow">24 этапа · зависимости · калькулятор сроков</span></div>
+    <div class="sh"><h2>Дорожная карта · диаграмма Ганта</h2><span class="eyebrow" id="g-sub">зависимости · калькулятор сроков</span></div>
     <div class="ctl">
+      <label class="wide">План для расчёта<div class="seg plan" id="c-pl" role="group" aria-label="План для диаграммы и калькулятора"><button type="button" data-v="11">MVP 1.1 · предложение, не утверждено</button><button type="button" data-v="10">План 1.0 · архив, утверждён 02.12.2026</button></div></label>
       <label>Часов в неделю<input id="c-h" type="number" min="1" max="80" step="1" inputmode="numeric"></label>
       <label>Исполнителей<select id="c-p"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
       <label>QA и приёмка, раб. дней<input id="c-q" type="number" min="0" max="20" step="1" inputmode="numeric"></label>
@@ -384,13 +398,13 @@ function render() {
     <div class="calc" id="calc"></div>
     <div class="gantt" id="gantt"></div>
     <div class="legend" style="margin-top:10px">
-      <span><i style="background:var(--bar)"></i>Утверждённый этап</span>
+      <span><i style="background:var(--bar)"></i><span id="lg-a">Утверждённый этап</span></span>
       <span><i style="background:var(--bar-hi)"></i>Текущий этап</span>
-      <span><i style="background:repeating-linear-gradient(135deg,var(--bar-2) 0 3px,transparent 3px 7px)"></i>Предложение, не утверждено</span>
+      <span><i style="background:repeating-linear-gradient(135deg,var(--bar-2) 0 3px,transparent 3px 7px)"></i><span id="lg-p">Предложение, не утверждено</span></span>
       <span><svg width="22" height="10" aria-hidden="true"><path d="M1 5h16" stroke="var(--line-3)" stroke-width="1.2"/><path d="M15 2l4 3-4 3" fill="none" stroke="var(--line-3)" stroke-width="1.2"/></svg>Зависимость</span>
       <span><svg width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>Контрольная точка</span>
     </div>
-    <p class="note">Расчёт: длительность = часы × резерв ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 и отложенные после MVP этапы 10–11 не входят в расчёт; часы — план 1.0 (MVP 1.1 — в разделе выше). Утверждённые оценки не меняются: независимая оценка — отдельный сценарий.</p>
+    <p class="note" id="g-note"></p>
   </section>
 
   <section id="s-time">
@@ -528,20 +542,42 @@ function bindControls() {
   const up = () => { const h = +$('#c-h').value; ST.hpw = h > 0 ? Math.min(80, h) : 20; ST.people = +$('#c-p').value; ST.qa = Math.max(0, Math.min(20, +$('#c-q').value || 0)); ST.start = $('#c-s').value || ST.start; ST.scen = $('#c-sc').value; saveST(); drawGantt(); };
   ['#c-h', '#c-p', '#c-q', '#c-s', '#c-sc'].forEach((s) => $(s).addEventListener('input', up));
   $('#c-r').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ST.reserve = b.dataset.v === '1'; segs(); saveST(); drawGantt(); };
+  $('#c-pl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ST.plan = b.dataset.v; saveST(); drawGantt(); };
+}
+/* plan switch: 1.1 has no «independent» scenario (that one belongs to plan 1.0) */
+function syncPlanUI() {
+  const pk = planKey(); if (pk === '11' && ST.scen === 'indep') ST.scen = 'mid';
+  if (!D.plan11) $('#c-pl').querySelector('[data-v="11"]').disabled = true;
+  $('#c-pl').querySelectorAll('button').forEach((b) => { const on = b.dataset.v === pk; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const o = $('#c-sc').querySelector('[value="indep"]'); o.disabled = pk === '11'; o.hidden = pk === '11';
+  ['min', 'mid', 'max'].forEach((k) => { $('#c-sc').querySelector(`[value="${k}"]`).textContent = (pk === '11' ? 'MVP 1.1 · ' : 'План 1.0 · ') + { min: 'минимум', mid: 'середина', max: 'максимум' }[k]; });
+  $('#c-sc').value = ST.scen;
+  const n = scenarioStages('mid', pk).length, rp = Math.round((pk === '11' ? D.plan11.reserve : D.estimate.reserve) * 100);
+  $('#g-sub').textContent = pk === '11' ? `MVP 1.1 · предложение · ${n} этапов · зависимости · калькулятор сроков` : `план 1.0 · архив · ${n} этапов · зависимости · калькулятор сроков`;
+  $('#lg-a').textContent = pk === '11' ? 'Этап плана 1.1 (оценка не утверждена)' : 'Утверждённый этап';
+  $('#lg-p').textContent = pk === '11' ? 'Новая работа 1.1 — нет в плане 1.0' : 'Предложение, не утверждено';
+  $('#g-note').textContent = pk === '11'
+    ? `Расчёт MVP 1.1: этапы и зависимости строго из plan11 (${n} этапов, без отложенных 10, 11 и 12-L); длительность = часы × резерв ${rp}% (если включён) ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 не входят. План 1.1 — предложение на приёмке, не утверждён; утверждённый план 1.0 доступен переключателем «План 1.0 · архив».`
+    : `Расчёт плана 1.0 (архив, утверждён 02.12.2026): часы и зависимости плана 1.0, этапы 5–24 включая 10–11 (в 1.1 отложены); длительность = часы × резерв ${rp}% (если включён) ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку. Принятые этапы 1–4 не входят. Независимая оценка 1.0 — отдельный сценарий.`;
 }
 function drawCalc(start) {
-  const names = { min: 'План · минимум', mid: 'План · середина', max: 'План · максимум', indep: 'Независимая оценка' };
-  $('#calc').innerHTML = Object.keys(names).map((k) => { const s = schedule(k, ST); const end = new Date(start.getTime() + s.endDays * DAY);
-    return `<button class="card ${k === ST.scen ? 'sel' : ''}" data-sc="${k}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="eyebrow">${names[k]}</span><div class="v">${fmtD(end)}</div><div class="s">${nf(s.hours)} ч · ${nf(s.endDays / 7, 1)} нед. · ${nf(s.endDays / 30.44, 1)} мес.</div></button>`; }).join('');
-  $('#calc').onclick = (e) => { const b = e.target.closest('[data-sc]'); if (b) { ST.scen = b.dataset.sc; $('#c-sc').value = ST.scen; saveST(); drawGantt(); } };
+  const pk = planKey();
+  const cards = pk === '11'
+    ? [['11', 'min', 'MVP 1.1 · минимум'], ['11', 'mid', 'MVP 1.1 · середина'], ['11', 'max', 'MVP 1.1 · максимум'], ['10', 'mid', 'План 1.0 · архив · середина']]
+    : [['10', 'min', 'План 1.0 · минимум'], ['10', 'mid', 'План 1.0 · середина'], ['10', 'max', 'План 1.0 · максимум'], ['10', 'indep', 'Независимая оценка 1.0']];
+  $('#calc').innerHTML = cards.map(([pl, k, name]) => { const s = schedule(k, ST, pl); const end = new Date(start.getTime() + s.endDays * DAY);
+    const sel = pl === pk && k === ST.scen, tag = pl === '11' ? 'предложение' : pl !== pk ? 'для сравнения' : '';
+    return `<button class="card ${sel ? 'sel' : ''}" data-pl="${pl}" data-sc="${k}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="eyebrow">${name}</span><div class="v">${fmtD(end)}</div><div class="s">${nf(s.hours)} ч${ST.reserve ? ' с резервом' : ' без резерва'} · ${nf(s.endDays / 7, 1)} нед. · ${nf(s.endDays / 30.44, 1)} мес.${tag ? ' · ' + tag : ''}</div></button>`; }).join('');
+  $('#calc').onclick = (e) => { const b = e.target.closest('[data-sc]'); if (b) { ST.plan = b.dataset.pl; ST.scen = b.dataset.sc; saveST(); drawGantt(); } };
 }
 
 /* gantt */
 function drawGantt() {
-  D = window.__D; const start = new Date(ST.start + 'T00:00:00'); drawCalc(start);
-  const sch = schedule(ST.scen, ST), items = sch.items;
-  const order = ['prototype', 'mvp', 'build', 'release', 'proposed'];
-  const rows = []; order.forEach((g) => { const it = items.filter((s) => s.group === g).sort((a, b) => a.start - b.start || parseFloat(a.id) - parseFloat(b.id)); if (it.length) { rows.push({ head: g }); it.forEach((s) => rows.push(s)); } });
+  D = window.__D; syncPlanUI(); const pk = planKey(); const start = new Date(ST.start + 'T00:00:00'); drawCalc(start);
+  const sch = schedule(ST.scen, ST, pk), items = sch.items;
+  const order = pk === '11' ? Object.keys(D.plan11.groups).map((g) => G11[g]) : ['prototype', 'mvp', 'build', 'release', 'proposed'];
+  if (pk === '11') Object.keys(D.plan11.groups).forEach((g) => { GRP[G11[g]] = D.plan11.groups[g].toUpperCase(); });
+  const rows = []; order.forEach((g) => { const it = items.filter((s) => s.group === g).sort((a, b) => a.start - b.start || a.ord - b.ord); if (it.length) { rows.push({ head: g }); it.forEach((s) => rows.push(s)); } });
   const narrow = innerWidth < 680, LW = narrow ? 150 : 270, RH = 30, HH = 26, TOP = 40;
   const host = $('#gantt'); const avail = host.clientWidth - 2;
   const totalDays = Math.max(7, sch.endDays);
@@ -597,13 +633,13 @@ function drawGantt() {
     ${lbl}
     <text class="ax" x="12" y="${TOP - 14}">ЭТАП</text>
   </svg>`;
-  $('#ms').innerHTML = msl.join('') + `<p class="note">Даты — расчёт по сценарию «${esc($('#c-sc').selectedOptions[0].text)}», ${ST.hpw} ч/нед., исполнителей: ${ST.people}.</p>`;
+  $('#ms').innerHTML = msl.join('') + `<p class="note">Даты — расчёт по сценарию «${esc($('#c-sc').selectedOptions[0].text)}»${pk === '11' ? ' (предложение, не утверждено)' : ' (архив)'}, резерв ${ST.reserve ? 'включён' : 'выключен'}, ${ST.hpw} ч/нед., исполнителей: ${ST.people}.</p>`;
   // sticky label column on horizontal scroll
   const svg = host.querySelector('svg'); const lblEls = [...svg.querySelectorAll('.lblbg, .lblbg ~ *')];
   host.onscroll = () => { const sx = host.scrollLeft; lblEls.forEach((el) => el.setAttribute('transform', `translate(${sx} 0)`)); };
   host.onscroll();
   const tipFor = (g) => { const r = pos[g.dataset.id]; const s0 = new Date(start.getTime() + r.start * DAY), s1 = new Date(start.getTime() + r.end * DAY);
-    return `<b>${esc(r.id)} · ${esc(r.title)}</b>${trow(r.proposed ? 'Оценка (не утверждена)' : ST.scen === 'indep' ? 'Независимая оценка' : 'Утверждено', rng(r.range[0], r.range[1]) + ' ч')}${trow('В расчёте', nf(r.h, 1) + ' ч')}${trow('Сроки', fmtDs(s0) + ' — ' + fmtDs(s1))}${trow('Зависит от', r.deps.join(', ') || '—')}${r.screens && r.screens.length ? trow('Экраны', r.screens.join(', ')) : ''}${r.note ? `<div style="margin-top:6px;color:var(--mute)">${esc(r.note)}</div>` : ''}`; };
+    return `<b>${esc(r.id)} · ${esc(r.title)}</b>${r.p11 ? trow('MVP 1.1 (предложение)', rng(r.range[0], r.range[1]) + ' ч') + trow('План 1.0', r.plan10 ? rng(r.plan10[0], r.plan10[1]) + ' ч' : 'нет (новое)') : trow(r.proposed ? 'Оценка (не утверждена)' : ST.scen === 'indep' ? 'Независимая оценка' : 'Утверждено', rng(r.range[0], r.range[1]) + ' ч')}${trow('В расчёте', nf(r.h, 1) + ' ч')}${trow('Сроки', fmtDs(s0) + ' — ' + fmtDs(s1))}${trow('Зависит от', r.deps.join(', ') || '—')}${r.screens && r.screens.length ? trow('Экраны', r.screens.join(', ')) : ''}${r.note ? `<div style="margin-top:6px;color:var(--mute)">${esc(r.note)}</div>` : ''}`; };
   host.querySelectorAll('.bar').forEach((g) => {
     g.addEventListener('mousemove', (e) => showTip(e, tipFor(g)));
     g.addEventListener('mouseleave', hideTip);
