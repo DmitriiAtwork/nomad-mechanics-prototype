@@ -1,0 +1,244 @@
+"""PM-002: Project Control Center — блок «ChatGPT ↔ Claude» и обновление по кнопке.
+Без сети: GitHub API и шрифты подменяются синтетическими ответами (page.route).
+Запуск: python3 test_dashboard.py [папка_результатов]. Печатает PASS/FAIL по каждой проверке."""
+import copy, functools, http.server, json, os, re, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+DEV = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DEV)
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(DEV, 'test-out', 'test_dashboard')
+os.makedirs(OUT, exist_ok=True)
+DATA = json.load(open(os.path.join(ROOT, 'dashboard', 'project-data.json'), encoding='utf-8'))
+SRC = open(os.path.join(ROOT, 'dashboard', 'index.html'), encoding='utf-8').read()
+REPO = DATA['automation']['repo']
+fails = 0
+
+
+def ok(name, cond, info=''):
+    global fails
+    print(('PASS ' if cond else 'FAIL ') + name + ('' if cond else f'  {info}'))
+    fails += 0 if cond else 1
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/dashboard/'
+
+# ---------- синтетические данные (вымышленные issue, не рабочие) ----------
+T0 = '2030-01-01T10:00:00Z'
+
+
+def issue(n, state, labels, title=None):
+    return {'number': n, 'title': title or f'TEST-{n} — синтетическая задача', 'state': state,
+            'labels': [{'name': x} for x in labels], 'created_at': T0, 'closed_at': T0 if state == 'closed' else None}
+
+
+def cm(body, bot=False, at='2030-01-01T11:00:00Z'):
+    return {'body': body + ('\n\n<!-- nomad-bot:x -->' if bot and '<!-- nomad-bot:' not in body else ''),
+            'author_association': 'OWNER', 'created_at': at}
+
+
+GH = {'issues': [], 'comments': {}, 'mode': 'ok', 'hits': 0, 'chits': 0}
+DATA_OVR = {'data': None, 'hits': 0}
+
+
+def gh_route(route):
+    u = route.request.url
+    if '/comments' in u:
+        GH['chits'] += 1
+    else:
+        GH['hits'] += 1
+    if GH['mode'] == 'limit':
+        return route.fulfill(status=403, headers={'x-ratelimit-remaining': '0', 'access-control-allow-origin': '*',
+                                                  'access-control-expose-headers': 'x-ratelimit-remaining'}, body='{"message":"API rate limit exceeded"}')
+    if GH['mode'] == 'down':
+        return route.abort('internetdisconnected')
+    m = re.search(r'/issues/(\d+)/comments', u)
+    body = GH['comments'].get(int(m.group(1)), []) if m else GH['issues']
+    route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps(body))
+
+
+def data_route(route):
+    DATA_OVR['hits'] += 1
+    if DATA_OVR['data'] is None:
+        return route.continue_()
+    route.fulfill(status=200, headers={'content-type': 'application/json'}, body=json.dumps(DATA_OVR['data'], ensure_ascii=False))
+
+
+def with_auto(**kw):
+    d = copy.deepcopy(DATA)
+    for k, v in kw.items():
+        if k == 'sides':
+            for s, (mode, sched, conf) in zip(d['automation']['sides'], v):
+                s.update(mode=mode, schedule=sched, confirmed=conf)
+        else:
+            d['automation'][k] = v
+    return d
+
+
+errors = []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+
+    def new_page(w=1440, h=900, theme='dark'):
+        ctx = b.new_context(viewport={'width': w, 'height': h})
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errors.append(m.text))
+        pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, headers={'content-type': 'text/css'}, body=''))
+        pg.route('https://fonts.gstatic.com/**', lambda r: r.fulfill(status=200, body=''))
+        pg.route('https://api.github.com/**', gh_route)
+        pg.route('**/dashboard/project-data.json', data_route)
+        if theme == 'light':
+            pg.add_init_script("try{localStorage.setItem('nm-pcc-theme','light')}catch(e){}")
+        pg.goto(URL)
+        pg.wait_for_function("document.querySelector('#refresh') && !document.querySelector('#refresh').disabled && document.querySelector('#ai .v')")
+        return pg
+
+    def text(pg, sel='#ai'):  # textContent: без text-transform у меток
+        return pg.eval_on_selector(sel, 'e => e.textContent.replace(/\\s+/g, " ")')
+
+    def shot_ai(pg, path):  # снимок раздела на полной странице: липкая шапка не перекрывает его
+        bb = pg.evaluate("(() => { const r = document.querySelector('#s-ai').getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height}; })()")
+        pg.screenshot(path=path, full_page=True, clip={'x': max(0, bb['x'] - 8), 'y': max(0, bb['y'] - 8), 'width': bb['width'] + 16, 'height': bb['height'] + 16})
+
+    def refresh(pg):
+        pg.click('#refresh')
+        pg.wait_for_function("!document.querySelector('#refresh').disabled")
+
+    # ---------- 1. AUTO, живые данные, задача в работе ----------
+    GH.update(mode='ok', issues=[issue(7, 'open', ['enhancement', 'claude:in-progress']), issue(6, 'closed', ['approved'])],
+              comments={7: [cm('<!-- nomad-bot:claim issue=7 round=1 -->', at='2030-01-01T10:10:00Z'),
+                            cm('Отчёт\n<!-- nomad-bot:report issue=7 round=1 ack=- -->', at='2030-01-01T10:20:00Z'),
+                            cm('QA-замечания, раунд 1\n1. пункт', at='2030-01-01T10:30:00Z'),
+                            cm('<!-- nomad-bot:claim issue=7 round=2 -->', at='2030-01-01T10:40:00Z')]})
+    pg = new_page()
+    t = text(pg)
+    ok('auto_mode_shown', 'AUTO' in pg.inner_text('#ai .grid .card .v'), pg.inner_text('#ai .grid .card .v'))
+    ok('auto_live_source', 'живые данные GitHub' in t and pg.get_attribute('#ai', 'data-src') == 'live', t[:200])
+    ok('task_number_link', pg.get_attribute('#ai h3 a', 'href') == f'https://github.com/{REPO}/issues/7')
+    ok('task_stage_label', 'claude:in-progress' in t and 'Claude — работа и отчёт в Issue' in t)
+    ok('task_round_2_of_3', '2 из 3' in t, t)
+    ok('task_verdict_fail_previous_round', 'FAIL' in t and 'PASS' not in t.split('Последние события')[0])
+    ok('queue_counts', re.search(r'claude:in-progress\s*#7\s*1', t) is not None and re.search(r'approved\s*#6\s*1', t) is not None, t)
+    ok('events_from_comments', 'Claude взял задачу в работу (раунд 2)' in t and 'QA-замечания — FAIL' in t)
+    ok('commands_memo_no_switch_buttons', 'gitcheck' in t and 'autogitcheck' in t and pg.locator('#ai button').count() == 0)
+    ok('docs_links', pg.locator('#ai a[href$="docs/AUTOMATION.md"]').count() == 1 and pg.locator('#ai a[href$="docs/AUTOMATION_STATUS.md"]').count() == 1)
+    ok('header_sync_state_actual', pg.get_attribute('#upd', 'data-state') == 'актуально' and 'живые данные GitHub' in pg.inner_text('#upd'))
+    ok('header_time_qyzylorda', re.search(r'\d\d\.\d\d\.\d{4}, \d\d:\d\d:\d\d', pg.inner_text('#sync-at')) is not None, pg.inner_text('#upd'))
+    ok('chatgpt_schedule_not_confirmed', 'Не подтверждено' in t and 'не подтверждено' in t)
+    # существующие разделы не нарушены
+    ok('kpi_cards_8', pg.locator('section[aria-label="Ключевые показатели"] .card').count() == 8)
+    ok('screens_55', pg.locator('#scr button').count() == 55)
+    ok('calculator_4', pg.locator('#calc [data-sc]').count() == 4 and pg.locator('#gantt svg').count() == 1)
+    pg.screenshot(path=f'{OUT}/1440_dark_auto_live.png', clip={'x': 0, 'y': 0, 'width': 1440, 'height': 900})
+    shot_ai(pg, f'{OUT}/1440_dark_section_auto.png')
+
+    # ---------- 2. нет периодических запросов ----------
+    h0, d0 = GH['hits'] + GH['chits'], DATA_OVR['hits']
+    pg.wait_for_timeout(4000)
+    ok('no_background_polling', GH['hits'] + GH['chits'] == h0 and DATA_OVR['hits'] == d0, f'{h0}->{GH["hits"] + GH["chits"]}')
+    js = SRC.split('<script>')[1]
+    ok('no_interval_timers_in_code', 'setInterval' not in js and js.count('setTimeout') == 1 and 'clearTimeout(rz); rz = setTimeout' in js)
+    ok('github_get_only', not re.search(r"method\s*:\s*'(POST|PATCH|PUT|DELETE)'", js) and 'Authorization' not in js)
+
+    # ---------- 3. обновление по кнопке: вид сохраняется, изменения видны ----------
+    pg.click('#scrf [data-f="4"]'); pg.click('#scr [data-n="33"]')
+    pg.fill('#dq', 'AUTO')
+    pg.evaluate("scrollTo(0, document.querySelector('#s-qa').offsetTop)"); pg.wait_for_timeout(100)
+    y0 = pg.evaluate('scrollY'); marker = pg.evaluate('window.__mark = 42')
+    at0 = pg.inner_text('#sync-at'); h0 = GH['hits']
+    GH['issues'] = [issue(7, 'open', ['enhancement', 'claude:review']), issue(6, 'closed', ['approved'])]
+    GH['comments'][7].append(cm('Отчёт 2\n<!-- nomad-bot:report issue=7 round=2 ack=- -->', at='2030-01-01T11:00:00Z'))
+    DATA_OVR['data'] = with_auto(); DATA_OVR['data']['meta']['updatedBy'] = 'TEST-SNAPSHOT'
+    pg.wait_for_timeout(1100)
+    pg.evaluate("for (let i = 0; i < 5; i++) document.getElementById('refresh').click()")
+    pg.wait_for_function("!document.querySelector('#refresh').disabled")
+    t = text(pg)
+    ok('refresh_single_request_on_rapid_clicks', GH['hits'] - h0 == 1, GH['hits'] - h0)
+    ok('refresh_label_change_visible', 'claude:review' in t and 'ChatGPT — независимая приёмка' in t, t[:400])
+    ok('review_no_false_pass', 'нет результата' in t and 'PASS' not in t.split('Последние события')[0])
+    ok('refresh_data_change_visible', 'TEST-SNAPSHOT' in pg.inner_text('footer'))
+    ok('refresh_no_page_reload', pg.evaluate('window.__mark') == 42)
+    ok('refresh_keeps_filters', pg.locator('#scrf .chip.on').inner_text() == 'Этап 4' and pg.input_value('#dq') == 'AUTO' and pg.inner_text('#scrd').startswith('33'))
+    ok('refresh_keeps_scroll', abs(pg.evaluate('scrollY') - y0) <= 2, f"{y0} -> {pg.evaluate('scrollY')}")
+    ok('refresh_time_updated', pg.inner_text('#sync-at') != at0)
+
+    # ---------- 4. отказ сети и восстановление ----------
+    at1 = pg.inner_text('#sync-at')
+    pg.wait_for_timeout(1100)
+    GH['mode'] = 'down'; refresh(pg)
+    t = text(pg)
+    ok('network_down_state', pg.get_attribute('#upd', 'data-state') == 'нет связи', pg.inner_text('#upd'))
+    ok('network_down_keeps_success_time', pg.inner_text('#sync-at') == at1)
+    ok('network_down_marks_old_live', 'последние живые данные' in t and 'GitHub недоступен' in t)
+    shot_ai(pg, f'{OUT}/1440_dark_section_network_down.png')
+    GH['mode'] = 'ok'; refresh(pg)
+    ok('network_recovered', pg.get_attribute('#upd', 'data-state') == 'актуально' and pg.inner_text('#sync-at') != at1 and 'GitHub недоступен' not in text(pg))
+    pg.context.close()
+
+    # ---------- 5. GitHub недоступен с самого начала: снимок, без ложных статусов ----------
+    DATA_OVR['data'] = None
+    GH['mode'] = 'limit'
+    pg = new_page(1440, 900)
+    t = text(pg)
+    ok('github_limit_snapshot', pg.get_attribute('#ai', 'data-src') == 'snapshot' and 'сохранённый снимок' in t and 'лимит запросов GitHub исчерпан' in t, t[:300])
+    ok('github_limit_no_live_claim', 'живые данные GitHub' not in t and pg.get_attribute('#upd', 'data-state') == 'нет связи' and 'ещё не было' in pg.inner_text('#sync-at'))
+    snap_at = DATA['automation']['snapshot']['at']
+    ok('github_limit_snapshot_time', snap_at[8:10] + '.' + snap_at[5:7] in t)
+    shot_ai(pg, f'{OUT}/1440_dark_section_github_limit.png')
+    pg.context.close()
+    GH['mode'] = 'ok'
+
+    # ---------- 6. MANUAL / рассинхронизация / BLOCKED / нет задач ----------
+    cases = [
+        ('manual', with_auto(sides=[('MANUAL', 'disabled', True), ('MANUAL', 'disabled', True)], mode={'value': 'MANUAL', 'since': '2030-01-01T10:00:00+05:00', 'source': 'TEST gitcheck'}), 'MANUAL'),
+        ('desync_modes', with_auto(sides=[('AUTO', 'enabled', True), ('MANUAL', 'disabled', True)]), 'РАССИНХРОНИЗИРОВАНО'),
+        ('desync_schedule', with_auto(sides=[('AUTO', 'disabled', True), ('AUTO', 'unconfirmed', False)]), 'РАССИНХРОНИЗИРОВАНО'),
+        ('blocked', with_auto(blocker='TEST: нет права записи в Issues'), 'BLOCKED'),
+    ]
+    GH['issues'] = [issue(9, 'open', ['claude:review'])]; GH['comments'] = {9: [cm('<!-- nomad-bot:report issue=9 round=1 ack=- -->')]}
+    for name, data, want in cases:
+        DATA_OVR['data'] = data
+        pg = new_page(1440, 900)
+        v = pg.inner_text('#ai .grid .card .v')
+        ok(f'state_{name}', v == want, v)
+        if name in ('manual', 'blocked', 'desync_modes'):
+            shot_ai(pg, f'{OUT}/1440_dark_section_{name}.png')
+        pg.context.close()
+    DATA_OVR['data'] = None
+    GH['issues'] = [issue(6, 'closed', ['approved']), issue(5, 'open', ['documentation'])]; GH['comments'] = {}
+    pg = new_page(1440, 900)
+    t = text(pg)
+    ok('state_no_tasks', 'Нет задач' in t and GH['chits'] >= 0, t[:300])
+    shot_ai(pg, f'{OUT}/1440_dark_section_no_tasks.png')
+    pg.context.close()
+    GH['issues'] = [issue(9, 'open', ['needs-owner'])]; GH['comments'] = {9: [cm('<!-- nomad-bot:fail issue=9 round=3 ack=- -->')]}
+    pg = new_page(1440, 900)
+    t = text(pg)
+    ok('state_needs_owner_task', 'needs-owner' in t and 'BLOCKED' in t and 'Владелец — решение' in t, t[:400])
+    pg.context.close()
+
+    # ---------- 7. ширины и темы: без горизонтального переполнения ----------
+    GH['issues'] = [issue(7, 'open', ['enhancement', 'claude:in-progress'], 'TEST-7 — очень длинное синтетическое название задачи для проверки переноса строк в карточке текущей задачи')]
+    GH['comments'] = {7: [cm('<!-- nomad-bot:claim issue=7 round=1 -->')]}
+    for theme in ('dark', 'light'):
+        for w in (320, 390, 768, 1440):
+            pg = new_page(w, 860, theme)
+            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            ok(f'no_overflow_{w}_{theme}', over <= 0, over)
+            ok(f'refresh_visible_{w}_{theme}', pg.locator('#refresh').is_visible() and pg.locator('#upd').is_visible())
+            ok(f'theme_{w}_{theme}', pg.evaluate("document.documentElement.classList.contains('light')") == (theme == 'light'))
+            pg.screenshot(path=f'{OUT}/{w}_{theme}_header.png')
+            shot_ai(pg, f'{OUT}/{w}_{theme}_section.png')
+            pg.context.close()
+
+    ok('no_js_errors', not errors, errors[:5])
+    b.close()
+srv.shutdown()
+sys.exit(1 if fails else 0)

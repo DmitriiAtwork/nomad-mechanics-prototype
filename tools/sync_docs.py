@@ -72,6 +72,18 @@ def validate(C):
         h = e.get('hours')
         if h is not None and (not isinstance(h, (int, float)) or h < 0):
             err.append(f'время {e}: часы должны быть числом ≥ 0 или null')
+    A = D.get('automation')
+    if A:  # блок «ChatGPT ↔ Claude» (PM-002): неподтверждённое не выдаётся за активное
+        for s in A.get('sides', []):
+            if s.get('mode') not in ('AUTO', 'MANUAL', 'unknown'):
+                err.append(f'automation {s.get("id")}: режим {s.get("mode")}')
+            if s.get('schedule') not in ('enabled', 'disabled', 'unconfirmed', 'unknown', 'failing'):
+                err.append(f'automation {s.get("id")}: статус расписания {s.get("schedule")}')
+            if s.get('schedule') == 'enabled' and not s.get('confirmed'):
+                err.append(f'automation {s.get("id")}: «включено» без подтверждения')
+        snap = A.get('snapshot') or {}
+        if not snap.get('at') or not isinstance(snap.get('issues'), list):
+            err.append('automation: нет снимка snapshot.at / snapshot.issues')
     return err
 
 # ---------- блоки ----------

@@ -152,8 +152,31 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 .err{margin:40px auto;max-width:560px;padding:20px;border:1px solid var(--crit);border-radius:var(--r)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+/* sync (refresh on demand) + ChatGPT ↔ Claude */
+.sync{display:flex;align-items:center;gap:10px}
+.sync .upd b{color:var(--ink);font-weight:500}
+.sync .st{display:inline-flex;align-items:center;gap:5px}
+.sync .st i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--mute)}
+.icobtn[disabled]{opacity:.55;cursor:progress}
+.icobtn[aria-busy="true"] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.icobtn[aria-busy="true"] svg{animation:none}}
+.ai .v{font:600 clamp(20px,2.6vw,26px)/1.1 var(--m);letter-spacing:-.01em;margin:8px 0 6px;overflow-wrap:anywhere}
+.ai .s{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.ai .row{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--ink-2)}
+.ai .row b{color:var(--ink);font-weight:600}
+.ai h3{margin:6px 0 8px;font:600 16px/1.3 var(--f);overflow-wrap:anywhere}
+.ai .src{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;color:var(--mute);margin-bottom:12px}
+.ai .q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ai .q:last-child{border-bottom:0}
+.ai .q .ns{font-family:var(--m);color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.ai code{font:500 12.5px var(--m);background:var(--raise);border-radius:4px;padding:1px 6px}
+.ai .ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ai .ev:last-child{border-bottom:0}
+.ai .ev time{font:12px var(--m);color:var(--mute);white-space:nowrap}
+
 @media (max-width:1020px){.g4{grid-template-columns:repeat(2,1fr)}.ctl{grid-template-columns:repeat(3,1fr)}.calc{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}}
-@media (max-width:680px){.g3,.g2{grid-template-columns:1fr}.upd{display:none}.ctl{grid-template-columns:repeat(2,1fr)}.brand small{letter-spacing:.1em}.risk{grid-template-columns:1fr;gap:6px}.icobtn span{display:none}}
+@media (max-width:680px){.g3,.g2{grid-template-columns:1fr}header.top .in{flex-wrap:wrap;row-gap:8px}.sync{order:3;flex:1 0 100%;justify-content:space-between}.sync .upd{text-align:left}.ctl{grid-template-columns:repeat(2,1fr)}.brand small{letter-spacing:.1em}.risk{grid-template-columns:1fr;gap:6px}.icobtn span{display:none}.sync .icobtn span{display:inline}}
 @media (max-width:360px){.g4{grid-template-columns:1fr}.calc{grid-template-columns:1fr}}
 @media (forced-colors:active){.scr button.ds{forced-color-adjust:none}}
 </style>
@@ -162,11 +185,14 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 <header class="top">
   <div class="in">
     <div class="brand"><img src="logo.png" alt="NOMAD MECHANICS"><div><b>NOMAD MECHANICS</b><small>PROJECT CONTROL CENTER</small></div></div>
-    <div class="upd" id="upd"></div>
+    <div class="sync">
+      <div class="upd" id="upd" aria-live="polite"></div>
+      <button class="icobtn" id="refresh" type="button" aria-label="Обновить данные" title="Один раз загрузить актуальные статусы Issues и project-data.json"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Обновить</span></button>
+    </div>
     <button class="icobtn" id="theme" aria-label="Сменить тему"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Тема</span></button>
   </div>
   <nav class="jump" aria-label="Разделы">
-    <a href="#s-status">Статус</a><a href="#s-screens">Экраны</a><a href="#s-gantt">Дорожная карта</a><a href="#s-time">Трудозатраты</a><a href="#s-next">Задачи</a><a href="#s-budget">Расходы</a><a href="#s-qa">QA</a><a href="#s-risks">Риски</a><a href="#s-dec">Решения</a><a href="#s-links">Ссылки</a>
+    <a href="#s-status">Статус</a><a href="#s-ai">ChatGPT ↔ Claude</a><a href="#s-screens">Экраны</a><a href="#s-gantt">Дорожная карта</a><a href="#s-time">Трудозатраты</a><a href="#s-next">Задачи</a><a href="#s-budget">Расходы</a><a href="#s-qa">QA</a><a href="#s-risks">Риски</a><a href="#s-dec">Решения</a><a href="#s-links">Ссылки</a>
   </nav>
 </header>
 <main class="wrap" id="app"><p class="note" style="padding:40px 0">Загрузка данных проекта…</p></main>
@@ -272,7 +298,6 @@ function render() {
   const runs = D.qa.runs, lr = runs[runs.length - 1], open = D.qa.defects.filter((d) => d.status !== 'closed');
   const hc = { green: ['В графике', 'var(--ok)'], amber: ['Есть риски', 'var(--warn)'], red: ['Блокер', 'var(--crit)'] }[st.health] || ['—', 'var(--mute)'];
   const upd = new Date(D.meta.updated);
-  $('#upd').innerHTML = `Обновлено<br>${esc(fmtD(upd))}, ${upd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
   const pct = (n) => (n / 55 * 100).toFixed(1); const pctR = (n) => nf(n / 55 * 100, 1);
 
   $('#app').innerHTML = `
@@ -297,6 +322,11 @@ function render() {
       ${card(`<span class="eyebrow">Фактические часы</span><div class="v">${D.time.entries.some((e) => typeof e.hours === 'number') ? nf(D.time.entries.reduce((x, e) => x + (typeof e.hours === 'number' ? e.hours : 0), 0), 1) : '—'}</div><div class="s">зафиксировано записей: ${D.time.entries.filter((e) => typeof e.hours === 'number').length} из ${D.time.entries.length}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Фактические расходы</span><div class="v">$${nf(D.budget.actual.reduce((x, a) => x + a.amount, 0))}</div><div class="s">${D.budget.actual.length ? 'по записям владельца' : 'записей нет'} · обязательные платежи публикации $${nf(D.budget.planned.filter((b) => b.type === 'fixed').reduce((x, b) => x + b.amount, 0))}</div>`, 'kpi')}
     </div>
+  </section>
+
+  <section id="s-ai" class="ai">
+    <div class="sh"><h2>ChatGPT ↔ Claude</h2><span class="eyebrow">обмен задачами через GitHub Issues · обновление по кнопке</span></div>
+    <div id="ai"></div>
   </section>
 
   <section id="s-screens">
@@ -398,7 +428,7 @@ function render() {
 
   <footer><span>Источник данных: <a href="project-data.json">project-data.json</a> (версия данных ${esc(D.meta.dataVersion)}) · документация синхронизируется скриптом tools/sync_docs.py</span><span>Обновлено ${esc(fmtD(upd))} · ${esc(D.meta.updatedBy)}</span></footer>`;
 
-  renderScreens(); renderTime(); renderQA(); renderDecisions(); bindControls(); drawGantt();
+  renderScreens(); renderTime(); renderQA(); renderDecisions(); bindControls(); drawGantt(); renderAI(); renderSync();
 }
 function bval(b) {
   if (b.type === 'fixed') return `$${b.amount} / ${b.period}`;
@@ -408,17 +438,18 @@ function bval(b) {
 }
 
 /* screens */
-let scrFilter = 'all';
+let scrFilter = 'all', scrSel = null;
 function renderScreens() {
   const stages = [...new Set(D.screens.map((s) => s.stage))].sort((a, b) => a - b);
   $('#scrf').innerHTML = [`<button class="chip ${scrFilter === 'all' ? 'on' : ''}" data-f="all">Все</button>`]
     .concat(stages.map((s) => `<button class="chip ${scrFilter === String(s) ? 'on' : ''}" data-f="${s}">Этап ${s}</button>`)).join('');
   $('#scr').innerHTML = D.screens.map((s) => `<button class="${s.status} ${scrFilter !== 'all' && String(s.stage) !== scrFilter ? 'dim' : ''}" data-n="${s.n}" aria-label="Экран ${s.n}: ${esc(s.t)} — ${SCR[s.status]}">${s.n}</button>`).join('');
   $('#scrf').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { scrFilter = b.dataset.f; renderScreens(); } };
-  const show = (n) => { const s = D.screens.find((x) => x.n === n); $('#scrd').innerHTML = `<b>${s.n} · ${esc(s.t)}</b> <span class="mono" style="color:var(--mute)">${esc(s.code)}</span><br>${esc(s.b)} · роль: ${esc(s.role)} · этап ${s.stage} · <b>${SCR[s.status]}</b>`; };
+  const show = (n) => { const s = D.screens.find((x) => x.n === n); if (!s) return; scrSel = n; $('#scrd').innerHTML = `<b>${s.n} · ${esc(s.t)}</b> <span class="mono" style="color:var(--mute)">${esc(s.code)}</span><br>${esc(s.b)} · роль: ${esc(s.role)} · этап ${s.stage} · <b>${SCR[s.status]}</b>`; };
   $('#scr').onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) show(b.dataset.n); };
   $('#scr').onmousemove = (e) => { const b = e.target.closest('[data-n]'); if (!b) return hideTip(); const s = D.screens.find((x) => x.n === b.dataset.n); showTip(e, `<b>${s.n} · ${esc(s.t)}</b>${trow('Блок', s.b)}${trow('Этап', s.stage)}${trow('Статус', SCR[s.status])}`); };
   $('#scr').onmouseleave = hideTip;
+  if (scrSel) show(scrSel);
 }
 
 /* time */
@@ -552,11 +583,212 @@ function drawGantt() {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => window.__D && drawGantt(), 150); });
 addEventListener('scroll', hideTip, { passive: true });
 
-/* boot */
-fetch('project-data.json', { cache: 'no-store' })
-  .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then((d) => { D = window.__D = d; loadST(); render(); })
-  .catch((e) => { $('#app').innerHTML = `<div class="err"><b>Не удалось загрузить project-data.json</b><p class="note">${esc(e.message)}. Дашборд читает данные из файла рядом со страницей; при открытии с диска (file://) браузер блокирует загрузку — откройте опубликованную версию на GitHub Pages или запустите локальный сервер: <span class="mono">python3 -m http.server</span>.</p></div>`; });
+/* ---------- ChatGPT ↔ Claude: live GitHub data on demand ----------
+   No timers and no polling: data is loaded once on open and again only by the «Обновить» button.
+   GitHub is read through the public REST API without a token (read-only, never writes to Issues). */
+const GH_API = 'https://api.github.com/repos/';
+const MARK = '<!-- nomad-bot:';
+const STATUSES = ['claude:todo', 'claude:in-progress', 'claude:review', 'approved', 'needs-owner'];
+const STAGE = {
+  'claude:todo': ['claude:todo', 'Очередь', 'var(--warn)', 'Claude — взять задачу ближайшим запуском'],
+  'claude:in-progress': ['claude:in-progress', 'В работе у Claude', 'var(--serious)', 'Claude — работа и отчёт в Issue'],
+  'claude:review': ['claude:review', 'На приёмке', 'var(--warn)', 'ChatGPT — независимая приёмка'],
+  'needs-owner': ['needs-owner', 'Нужно решение владельца', 'var(--crit)', 'Владелец — решение'],
+  approved: ['approved', 'Принято', 'var(--ok)', '— (задача принята)'],
+};
+const VERD = { PASS: 'var(--ok)', FAIL: 'var(--crit)', BLOCKED: 'var(--crit)' };
+let LIVE = null; // { at: Date, model } — last successful live GitHub read in this page session
+const SY = { busy: false, lastOk: null, err: null, dataErr: null, dataTxt: null };
+
+const pad = (n) => String(n).padStart(2, '0');
+/* Asia/Qyzylorda is a fixed UTC+05:00 zone (since 2018), formatted without relying on the browser's tz database */
+function qz(v, secs = true) {
+  const d = v instanceof Date ? v : new Date(v); if (isNaN(d)) return '—';
+  const z = new Date(d.getTime() + 5 * 36e5);
+  return `${pad(z.getUTCDate())}.${pad(z.getUTCMonth() + 1)}.${z.getUTCFullYear()}, ${pad(z.getUTCHours())}:${pad(z.getUTCMinutes())}${secs ? ':' + pad(z.getUTCSeconds()) : ''}`;
+}
+const issueUrl = (n) => `https://github.com/${D.automation.repo}/issues/${Number(n)}`;
+const statusOf = (labels) => STATUSES.find((s) => labels.includes(s)) || null;
+const roundOf = (body) => { const m = /round=(\d+)/.exec(body || ''); return m ? +m[1] : null; };
+const isBot = (c) => (c.body || '').includes(MARK) || ((c.performed_via_github_app || {}).slug === 'claude');
+const isQA = (c) => /\bQA\b|замечани/i.test(((c.body || '').trim().split('\n')[0] || ''));
+const isOK = (c) => /^\s*\/(ok)\b/m.test(c.body || '');
+
+/* current task: the open issue that is actually in the exchange (in-progress → review → todo → needs-owner) */
+function pickCurrent(issues) {
+  const order = ['claude:in-progress', 'claude:review', 'claude:todo', 'needs-owner'];
+  for (const s of order) { const it = issues.filter((i) => i.state === 'open' && i.labels.includes(s)).sort((a, b) => a.number - b.number)[0]; if (it) return it; }
+  return null;
+}
+/* rounds, verdict and events from the comments of one issue (same markers as tools/nomad_bot.py) */
+function analyse(issue, comments) {
+  const ev = []; let reports = 0, round = null, verdict = null, lastReportAt = '';
+  comments.forEach((c) => {
+    const b = c.body || '', r = roundOf(b);
+    if (isBot(c)) {
+      if (b.includes(MARK + 'claim')) { round = r || round; ev.push({ at: c.created_at, t: `Claude взял задачу в работу (раунд ${r || '?'})`, ref: issue.number }); }
+      else if (b.includes(MARK + 'report')) { reports++; round = r || round; lastReportAt = c.created_at; verdict = null; ev.push({ at: c.created_at, t: `Отчёт Claude (раунд ${r || '?'}) → claude:review`, ref: issue.number }); }
+      else if (b.includes(MARK + 'fail')) { reports++; round = r || round; lastReportAt = c.created_at; verdict = 'BLOCKED'; ev.push({ at: c.created_at, t: `Claude: задача не выполнена (раунд ${r || '?'}) → needs-owner`, ref: issue.number }); }
+      return;
+    }
+    if (!['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association)) return;
+    if (c.created_at < lastReportAt) return;
+    if (isOK(c)) { verdict = 'PASS'; ev.push({ at: c.created_at, t: 'ChatGPT: независимая приёмка — PASS (/ok)', ref: issue.number }); }
+    else if (isQA(c)) { verdict = /\bBLOCKED\b/.test(c.body) ? 'BLOCKED' : 'FAIL'; ev.push({ at: c.created_at, t: `ChatGPT: QA-замечания — ${verdict}`, ref: issue.number }); }
+  });
+  if (issue.labels.includes('approved')) verdict = 'PASS';
+  else if (issue.labels.includes('needs-owner')) verdict = 'BLOCKED';
+  const st = statusOf(issue.labels);
+  if (st === 'claude:todo') round = reports + 1;
+  if (st === 'claude:review' && verdict !== 'PASS') verdict = null; // awaiting independent check — never shown as PASS
+  return { current: { number: issue.number, round: round || reports || 1, reports, verdict }, events: ev };
+}
+async function ghJSON(path) {
+  const r = await fetch(GH_API + D.automation.repo + path, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  if (!r.ok) {
+    const lim = r.status === 403 || r.status === 429 ? (r.headers.get('x-ratelimit-remaining') === '0' ? 'лимит запросов GitHub исчерпан' : 'GitHub отклонил запрос') : 'ошибка GitHub';
+    throw new Error(`${lim} (HTTP ${r.status})`);
+  }
+  return r.json();
+}
+async function loadLive() {
+  const raw = await ghJSON('/issues?state=all&per_page=50&sort=updated&direction=desc');
+  if (!Array.isArray(raw)) throw new Error('неожиданный ответ GitHub');
+  const issues = raw.filter((i) => !i.pull_request).map((i) => ({ number: i.number, title: i.title, state: i.state, labels: (i.labels || []).map((l) => (typeof l === 'string' ? l : l.name)), created: i.created_at, closed: i.closed_at }));
+  const cur = pickCurrent(issues);
+  let current = null, events = [];
+  if (cur) { const cm = await ghJSON(`/issues/${cur.number}/comments?per_page=100`); ({ current, events } = analyse(cur, Array.isArray(cm) ? cm : [])); }
+  issues.slice(0, 10).forEach((i) => {
+    events.push({ at: i.created, t: 'Задача создана', ref: i.number });
+    if (i.closed) events.push({ at: i.closed, t: i.labels.includes('approved') ? 'Issue закрыт · approved' : 'Issue закрыт', ref: i.number });
+  });
+  return { issues, current, events };
+}
+
+/* the model shown: live (this session) or the saved snapshot from project-data.json */
+function aiModel() {
+  if (LIVE) return { ...LIVE.model, src: 'live', at: LIVE.at };
+  const s = D.automation.snapshot;
+  return { issues: s.issues, current: s.current, events: s.events, src: 'snapshot', at: new Date(s.at) };
+}
+/* shared mode: BLOCKED > desync > MANUAL/AUTO (schedule facts are shown separately) */
+function sharedMode(A) {
+  if (A.blocker) return ['BLOCKED', 'var(--crit)', A.blocker];
+  const m = A.sides.map((s) => s.mode);
+  if (m.some((x) => !['AUTO', 'MANUAL'].includes(x))) return ['НЕ ПОДТВЕРЖДЁН', 'var(--mute)', 'Режим одной из сторон не зафиксирован'];
+  const bad = A.sides.filter((s) => (s.mode === 'AUTO' && s.schedule === 'disabled') || (s.mode === 'MANUAL' && s.schedule === 'enabled'));
+  if (new Set(m).size > 1 || (A.mode && A.mode.value && A.mode.value !== m[0])) return ['РАССИНХРОНИЗИРОВАНО', 'var(--crit)', A.sides.map((s) => `${s.name}: ${s.mode}`).join(' · ')];
+  if (bad.length) return ['РАССИНХРОНИЗИРОВАНО', 'var(--crit)', bad.map((s) => `${s.name}: режим ${s.mode}, расписание ${s.schedule === 'enabled' ? 'включено' : 'выключено'}`).join(' · ')];
+  const unc = A.sides.filter((s) => !s.confirmed).map((s) => s.name);
+  return [m[0], m[0] === 'AUTO' ? 'var(--ok)' : 'var(--warn)', (m[0] === 'AUTO' ? 'Обе стороны в AUTO: очередь проверяют задания по расписанию' : 'Обе стороны в MANUAL: работа только по команде владельца') + (unc.length ? `. Фактическое расписание не подтверждено: ${unc.join(', ')}` : '')];
+}
+const SCHED = { enabled: ['Включено', 'var(--ok)'], disabled: ['Выключено (MANUAL)', 'var(--warn)'], unconfirmed: ['Не подтверждено', 'var(--mute)'], unknown: ['Неизвестно', 'var(--mute)'], failing: ['Сбой', 'var(--crit)'] };
+
+function renderAI() {
+  const host = $('#ai'); if (!host || !D) return;
+  const A = D.automation;
+  if (!A) { host.innerHTML = card('<span class="eyebrow">Нет данных</span><p class="note">В project-data.json нет блока automation.</p>'); return; }
+  const M = aiModel(), sm = sharedMode(A);
+  const stale = M.src !== 'live' || Date.now() - M.at.getTime() > (A.staleMinutes || 30) * 6e4;
+  const srcLine = M.src === 'live'
+    ? `<span class="tag"><i style="background:${SY.err ? 'var(--warn)' : 'var(--ok)'}"></i>${SY.err ? 'последние живые данные' : 'живые данные GitHub'}</span><span>статусы Issues на ${esc(qz(M.at))} (Кызылорда, UTC+5)</span>`
+    : `<span class="tag"><i style="background:var(--mute)"></i>сохранённый снимок</span><span>снимок от ${esc(qz(M.at, false))} (Кызылорда, UTC+5) из project-data.json — не живые статусы</span>`;
+  const err = SY.err ? `<span style="color:var(--crit)">GitHub недоступен: ${esc(SY.err)}</span>` : '';
+  const cur = M.current && M.issues.find((i) => i.number === M.current.number);
+  const st = cur ? STAGE[statusOf(cur.labels)] || ['—', 'Без статуса', 'var(--mute)', '—'] : null;
+  const mx = A.maxRounds || 3;
+  const sideCard = (s) => { const k = SCHED[s.schedule] || SCHED.unknown;
+    return card(`<span class="eyebrow">Расписание ${esc(s.name)}</span><div class="v" style="color:${s.confirmed ? 'inherit' : 'var(--mute)'}">${k[0]}</div>
+      <div class="row"><span class="tag"><i style="background:${k[1]}"></i>${s.confirmed ? 'подтверждено' : 'не подтверждено'}</span><span>режим: <b>${esc(s.mode)}</b></span></div>
+      <p class="note">${esc(s.evidence)}</p><p class="note">Проверено: ${esc(qz(s.checkedAt, false))}</p>`); };
+  const taskCard = cur
+    ? card(`<span class="eyebrow">Текущая задача</span>
+      <h3><a href="${issueUrl(cur.number)}" target="_blank" rel="noopener">#${cur.number}</a> · ${esc(cur.title)}</h3>
+      <div class="row"><span class="tag"><i style="background:${st[2]}"></i>${esc(st[0])}</span><span>${esc(st[1])}</span></div>
+      <div class="row"><span>Следующий шаг: <b>${esc(st[3])}</b></span></div>
+      <div class="row"><span>Раунд: <b class="mono">${Math.min(M.current.round, mx)} из ${mx}</b></span><span>Отчётов Claude: <b class="mono">${M.current.reports}</b></span>
+        <span>Независимая проверка: ${M.current.verdict ? `<span class="tag"><i style="background:${VERD[M.current.verdict]}"></i>${M.current.verdict}</span>` : '<b>нет результата</b>'}</span></div>
+      ${M.current.round > mx ? '<p class="note" style="color:var(--crit)">Превышен лимит раундов — нужен владелец.</p>' : ''}`)
+    : card(`<span class="eyebrow">Текущая задача</span><div class="v">Нет задач</div><p class="note">Нет открытых Issues со статусом claude:todo, claude:in-progress, claude:review или needs-owner.</p>`);
+  const q = STATUSES.map((s) => { const list = M.issues.filter((i) => i.labels.includes(s) && (s === 'approved' || i.state === 'open'));
+    return `<div class="q"><span><span class="tag"><i style="background:${STAGE[s][2]}"></i>${esc(s)}</span> <span class="ns">${list.slice(0, 6).map((i) => `<a href="${issueUrl(i.number)}" target="_blank" rel="noopener">#${i.number}</a>`).join(' ') || '—'}</span></span><b class="mono">${list.length}</b></div>`; }).join('');
+  const ev = M.events.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
+  host.innerHTML = `
+    <div class="src">${srcLine}${err}</div>
+    <div class="grid g3">
+      ${card(`<span class="eyebrow">Общий режим</span><div class="v" style="color:${sm[1]}">${esc(sm[0])}</div><div class="s">${esc(sm[2])}</div>
+        <p class="note">${A.mode ? `Задан: ${esc(A.mode.source)}, с ${esc(qz(A.mode.since, false))}.` : ''} Режим переключает только владелец командой ассистенту; дашборд режим не меняет.</p>`)}
+      ${A.sides.map(sideCard).join('')}
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      ${taskCard}
+      ${card(`<span class="eyebrow">Очередь по меткам${M.src === 'live' ? '' : ' · снимок'}</span>${q}`)}
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      ${card(`<span class="eyebrow">Последние события</span>${ev.length ? ev.map((e) => `<div class="ev"><time datetime="${esc(e.at)}">${esc(qz(e.at, false))}</time><span>${e.ref ? `<a href="${issueUrl(e.ref)}" target="_blank" rel="noopener">#${Number(e.ref)}</a> · ` : ''}${esc(e.t)}</span></div>`).join('') : '<p class="note">Событий нет.</p>'}`)}
+      ${card(`<span class="eyebrow">Памятка: команды владельца</span>${(A.commands || []).map((c) => `<div class="q"><span><code>${esc(c.cmd)}</code> — ${esc(c.t)}</span></div>`).join('')}
+        <p class="note">Команды отдаются ассистентам в чате; на этой странице кнопок переключения нет.</p>
+        <span class="eyebrow" style="display:block;margin-top:14px">Регламент</span>
+        <div class="row"><a href="https://github.com/${esc(A.repo)}/blob/main/docs/AUTOMATION.md" target="_blank" rel="noopener">AUTOMATION.md</a><a href="https://github.com/${esc(A.repo)}/blob/main/docs/AUTOMATION_STATUS.md" target="_blank" rel="noopener">AUTOMATION_STATUS.md</a><a href="https://github.com/${esc(A.repo)}/issues" target="_blank" rel="noopener">Issues</a></div>
+        <p class="note">${esc(A.rule)}</p>`)}
+    </div>`;
+  host.dataset.src = M.src; host.dataset.stale = stale ? '1' : '0';
+}
+
+/* header: last successful sync, source and state */
+function renderSync() {
+  const el = $('#upd'); if (!el) return;
+  let state, col;
+  const stale = !SY.lastOk || (D && D.automation && Date.now() - SY.lastOk.getTime() > (D.automation.staleMinutes || 30) * 6e4);
+  if (SY.busy) { state = 'обновляется…'; col = 'var(--warn)'; }
+  else if (SY.err || SY.dataErr) { state = 'нет связи'; col = 'var(--crit)'; }
+  else if (stale) { state = 'данные устарели'; col = 'var(--warn)'; }
+  else { state = 'актуально'; col = 'var(--ok)'; }
+  const src = SY.lastOk ? 'живые данные GitHub' : (D && D.automation ? 'сохранённый снимок' : '—');
+  el.innerHTML = `Синхронизация: <b id="sync-at">${SY.lastOk ? esc(qz(SY.lastOk)) : 'ещё не было'}</b><br><span class="st" id="sync-state"><i style="background:${col}"></i>${state}</span> · ${src}`;
+  el.dataset.state = state;
+}
+addEventListener('visibilitychange', () => { if (!document.hidden) renderSync(); });
+
+/* re-render the whole page from new project-data.json without losing view state */
+function rerenderKeepingView() {
+  const y = scrollY, dq = $('#dq') ? $('#dq').value : '', gx = $('#gantt') ? $('#gantt').scrollLeft : 0, fid = document.activeElement && document.activeElement.id;
+  render();
+  if ($('#dq')) { $('#dq').value = dq; $('#dq').oninput(); }
+  if ($('#gantt')) { $('#gantt').scrollLeft = gx; $('#gantt').onscroll && $('#gantt').onscroll(); }
+  if (fid && document.getElementById(fid)) document.getElementById(fid).focus({ preventScroll: true });
+  scrollTo(0, y);
+}
+
+/* one refresh cycle: project-data.json + public GitHub Issues; ignored while one is running */
+async function refresh() {
+  if (SY.busy) return;
+  SY.busy = true; const btn = $('#refresh'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); renderSync();
+  try {
+    try {
+      const r = await fetch('project-data.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      if (txt !== SY.dataTxt) { const d = JSON.parse(txt); const first = !D; D = window.__D = d; SY.dataTxt = txt; if (first) { loadST(); render(); } else rerenderKeepingView(); }
+      SY.dataErr = null;
+    } catch (e) {
+      SY.dataErr = e.message;
+      if (!D) { $('#app').innerHTML = `<div class="err"><b>Не удалось загрузить project-data.json</b><p class="note">${esc(e.message)}. Дашборд читает данные из файла рядом со страницей; при открытии с диска (file://) браузер блокирует загрузку — откройте опубликованную версию на GitHub Pages или запустите локальный сервер: <span class="mono">python3 -m http.server</span>.</p></div>`; return; }
+    }
+    if (D.automation) {
+      renderAI();
+      try { const model = await loadLive(); LIVE = { at: new Date(), model }; SY.lastOk = LIVE.at; SY.err = null; }
+      catch (e) { SY.err = e.message || 'нет связи'; }
+      renderAI();
+    }
+  } finally {
+    SY.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); renderSync();
+  }
+}
+$('#refresh').addEventListener('click', refresh);
+
+/* boot: load once on open */
+refresh();
 </script>
 </body>
 </html>

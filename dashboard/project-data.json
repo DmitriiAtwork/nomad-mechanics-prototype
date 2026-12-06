@@ -4,7 +4,7 @@
   "slogan": "RIDE. REPAIR. ANYWHERE.",
   "roadmapVersion": "MASTER ROADMAP 1.0",
   "dataVersion": 1,
-  "updated": "2026-12-05T15:42:00+05:00",
+  "updated": "2026-12-06T17:55:00+05:00",
   "updatedBy": "Claude",
   "currency": "USD",
   "timezone": "Asia/Qyzylorda (UTC+05:00)",
@@ -560,14 +560,14 @@
  ],
  "nextTasks": [
   {
-   "t": "PM-001 (#1), раунд 3 (AUTO): приёмка отчёта планового запуска",
+   "t": "PM-002 (#2), раунд 1: независимая приёмка блока «ChatGPT ↔ Claude» и кнопки «Обновить»",
    "stage": "PM",
    "owner": "ChatGPT"
   },
   {
-   "t": "Плановый запуск Claude в AUTO — зафиксирован: слот 15:35 UTC+5 взял PM-001 сам (раунд 3)",
+   "t": "Подтвердить фактическое расписание ChatGPT записью о плановом срабатывании (сейчас — не подтверждено)",
    "stage": "PM",
-   "owner": "Claude"
+   "owner": "ChatGPT"
   },
   {
    "t": "Утверждение состава MVP и решение по предложениям P-A, P-B, P-C",
@@ -575,7 +575,7 @@
    "owner": "Владелец"
   },
   {
-   "t": "Старт этапа 5 — задачей ChatGPT после приёмки PM-001 и утверждения MVP",
+   "t": "Старт этапа 5 — задачей ChatGPT после утверждения MVP",
    "stage": "5",
    "owner": "ChatGPT → Claude"
   }
@@ -1121,6 +1121,13 @@
     "who": "Claude",
     "hours": 0.1,
     "note": "PM-001 (#1), раунд 3, плановый запуск задания по расписанию (слот 15:35 UTC+5, AUTO): свидетельство планового запуска, сверка документации, регрессия. Время сессии по часам сессии: 15:35:51–15:42 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
+   },
+   {
+    "date": "2026-12-06",
+    "stage": "PM",
+    "who": "Claude",
+    "hours": 0.23,
+    "note": "PM-002 (#2), раунд 1, плановый запуск (AUTO): блок «ChatGPT ↔ Claude» и кнопка «Обновить» в Project Control Center, тест dev/test_dashboard.py. Время сессии по часам сессии: 17:41:47–17:55 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
    }
   ]
  },
@@ -1274,6 +1281,14 @@
     "passed": 285,
     "total": 285,
     "note": "Код прототипа не менялся; сборка dev/ воспроизводит unified/index.html побайтно; tools/bot_test.py 28/28"
+   },
+   {
+    "release": "PM-002, раунд 1 (AUTO)",
+    "date": "2026-12-06",
+    "suite": "dev/run_tests.py: 6 наборов (добавлен test_dashboard.py)",
+    "passed": 350,
+    "total": 350,
+    "note": "До изменения 285/285 (5 наборов); после — 285/285 + test_dashboard 65/65: состояния MANUAL/AUTO/BLOCKED/рассинхронизация/нет задач, отказ GitHub, обновление по кнопке, 320/390/768/1440 в обеих темах. tools/bot_test.py 28/28. Прогон Claude, не независимый"
    }
   ],
   "priorityNote": "Приоритеты присвоены Claude ретроспективно: P0 — приложение не работает или риск безопасности; P1 — сценарий недоступен; P2 — неверное поведение с обходом; P3 — косметика.",
@@ -1932,5 +1947,102 @@
    "t": "Этап 3.1",
    "u": "https://dmitriiatwork.github.io/nomad-mechanics-prototype/versions/unified-stage31.html"
   }
- ]
+ ],
+ "automation": {
+  "rule": "Блок «ChatGPT ↔ Claude». Статусы расписаний — только по подтверждённым записям; неподтверждённое не показывается как активное. Живые статусы Issues дашборд читает из публичного API GitHub без токена по кнопке «Обновить»; при недоступности GitHub показывается сохранённый снимок (snapshot) с его временем.",
+  "repo": "DmitriiAtwork/nomad-mechanics-prototype",
+  "maxRounds": 3,
+  "staleMinutes": 30,
+  "mode": {
+   "value": "AUTO",
+   "since": "2026-12-05T14:57:00+05:00",
+   "source": "Команда владельца autogitcheck (R-MODE-2)"
+  },
+  "blocker": null,
+  "sides": [
+   {
+    "id": "claude",
+    "name": "Claude",
+    "mode": "AUTO",
+    "schedule": "enabled",
+    "confirmed": true,
+    "checkedAt": "2026-12-06T17:41:35+05:00",
+    "evidence": "Задание по расписанию «NOMAD MECHANICS — задачи ChatGPT из GitHub Issues»: включено, каждый час в :30, 08:30–23:30 (UTC+5). Плановый запуск 06.12 в 17:41:35 сам взял PM-002 (#2). Проверено по данным сервера заданий"
+   },
+   {
+    "id": "chatgpt",
+    "name": "ChatGPT",
+    "mode": "AUTO",
+    "schedule": "unconfirmed",
+    "confirmed": false,
+    "checkedAt": "2026-12-06T17:20:09+05:00",
+    "evidence": "ChatGPT сообщал о создании и срабатывании мониторинга, но при приёмке PM-001 (06.12, 17:20) надёжность фоновых запусков ChatGPT не считается подтверждённой. Подтверждённых записей о плановых срабатываниях нет"
+   }
+  ],
+  "commands": [
+   {
+    "cmd": "gitcheck",
+    "t": "MANUAL: расписание приостановлено (не удалено), немедленная проверка GitHub и текущий разрешённый шаг"
+   },
+   {
+    "cmd": "autogitcheck",
+    "t": "AUTO: включить существующее расписание и продолжать по регламенту"
+   }
+  ],
+  "snapshot": {
+   "at": "2026-12-06T17:55:22+05:00",
+   "issues": [
+    {
+     "number": 2,
+     "title": "PM-002 — Блок взаимодействия ChatGPT ↔ Claude в Project Control Center",
+     "state": "open",
+     "labels": [
+      "enhancement",
+      "claude:in-progress"
+     ],
+     "created": "2026-12-05T09:51:06Z",
+     "closed": null
+    },
+    {
+     "number": 1,
+     "title": "PM-001 — Запуск регламента автоматизации и контрольная проверка документации",
+     "state": "closed",
+     "labels": [
+      "documentation",
+      "approved"
+     ],
+     "created": "2026-12-05T07:02:33Z",
+     "closed": "2026-12-06T12:20:15Z"
+    }
+   ],
+   "current": {
+    "number": 2,
+    "round": 1,
+    "reports": 0,
+    "verdict": null
+   },
+   "events": [
+    {
+     "at": "2026-12-06T12:41:50Z",
+     "t": "Claude взял задачу в работу (раунд 1)",
+     "ref": 2
+    },
+    {
+     "at": "2026-12-06T12:20:09Z",
+     "t": "ChatGPT: независимая приёмка — PASS (/ok)",
+     "ref": 1
+    },
+    {
+     "at": "2026-12-05T10:45:07Z",
+     "t": "Отчёт Claude (раунд 3) → claude:review",
+     "ref": 1
+    },
+    {
+     "at": "2026-12-05T10:35:54Z",
+     "t": "Claude взял задачу в работу (раунд 3)",
+     "ref": 1
+    }
+   ]
+  }
+ }
 }
