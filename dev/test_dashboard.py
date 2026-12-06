@@ -44,7 +44,7 @@ def cm(body, bot=False, at='2030-01-01T11:00:00Z'):
 
 
 GH = {'issues': [], 'comments': {}, 'mode': 'ok', 'hits': 0, 'chits': 0}
-DATA_OVR = {'data': None, 'hits': 0}
+DATA_OVR = {'data': None, 'hits': 0, 'fail': None}
 
 
 def gh_route(route):
@@ -65,6 +65,8 @@ def gh_route(route):
 
 def data_route(route):
     DATA_OVR['hits'] += 1
+    if DATA_OVR['fail']:
+        return route.fulfill(status=DATA_OVR['fail'], headers={'content-type': 'text/plain'}, body='Service Unavailable')
     if DATA_OVR['data'] is None:
         return route.continue_()
     route.fulfill(status=200, headers={'content-type': 'application/json'}, body=json.dumps(DATA_OVR['data'], ensure_ascii=False))
@@ -131,7 +133,9 @@ with sync_playwright() as p:
     ok('docs_links', pg.locator('#ai a[href$="docs/AUTOMATION.md"]').count() == 1 and pg.locator('#ai a[href$="docs/AUTOMATION_STATUS.md"]').count() == 1)
     ok('header_sync_state_actual', pg.get_attribute('#upd', 'data-state') == 'актуально' and 'живые данные GitHub' in pg.inner_text('#upd'))
     ok('header_time_qyzylorda', re.search(r'\d\d\.\d\d\.\d{4}, \d\d:\d\d:\d\d', pg.inner_text('#sync-at')) is not None, pg.inner_text('#upd'))
-    ok('chatgpt_schedule_not_confirmed', 'Не подтверждено' in t and 'не подтверждено' in t)
+    sides = DATA['automation']['sides']  # пометка подтверждения совпадает с данными (не зависит от текущего факта)
+    ok('schedule_confirmed_marks_match_data', all((f'Расписание {s["name"]}' in t) for s in sides)
+       and t.count('не подтверждено') >= sum(1 for s in sides if not s['confirmed']), t[:600])
     # существующие разделы не нарушены
     ok('kpi_cards_8', pg.locator('section[aria-label="Ключевые показатели"] .card').count() == 8)
     ok('screens_55', pg.locator('#scr button').count() == 55)
@@ -180,6 +184,40 @@ with sync_playwright() as p:
     shot_ai(pg, f'{OUT}/1440_dark_section_network_down.png')
     GH['mode'] = 'ok'; refresh(pg)
     ok('network_recovered', pg.get_attribute('#upd', 'data-state') == 'актуально' and pg.inner_text('#sync-at') != at1 and 'GitHub недоступен' not in text(pg))
+
+    # ---------- 4a. частичный сбой: project-data.json 503, GitHub успешен (QA PM-002 р.1, P2) ----------
+    at2 = pg.inner_text('#sync-at'); foot0 = pg.inner_text('footer')
+    pg.wait_for_timeout(1100)
+    DATA_OVR['fail'] = 503
+    GH['issues'] = [issue(7, 'open', ['enhancement', 'claude:todo']), issue(6, 'closed', ['approved'])]
+    refresh(pg)
+    t = text(pg)
+    ok('partial_data503_keeps_success_time', pg.inner_text('#sync-at') == at2, f"{at2} -> {pg.inner_text('#sync-at')}")
+    ok('partial_data503_state', pg.get_attribute('#upd', 'data-state') == 'нет связи', pg.inner_text('#upd'))
+    part = pg.inner_text('#sync-part') if pg.locator('#sync-part').count() else ''
+    ok('partial_data503_sources_marked', 'данные нет связи' in part and 'GitHub ок' in part, part)
+    ok('partial_data503_live_issues_shown', 'claude:todo' in t and 'живые данные GitHub' in t, t[:300])
+    ok('partial_data503_old_data_kept', pg.inner_text('footer') == foot0)
+    shot_ai(pg, f'{OUT}/1440_dark_section_partial_data503.png')
+    pg.screenshot(path=f'{OUT}/1440_dark_header_partial_data503.png', clip={'x': 0, 'y': 0, 'width': 1440, 'height': 120})
+    pg.set_viewport_size({'width': 320, 'height': 860}); pg.wait_for_timeout(200)
+    ok('partial_data503_no_overflow_320', pg.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0 and pg.locator('#sync-part').is_visible())
+    pg.screenshot(path=f'{OUT}/320_dark_header_partial_data503.png', clip={'x': 0, 'y': 0, 'width': 320, 'height': 200})
+    pg.set_viewport_size({'width': 1440, 'height': 900}); pg.wait_for_timeout(200)
+    pg.wait_for_timeout(1100)
+    DATA_OVR['fail'] = None; refresh(pg)
+    ok('partial_data503_recovered', pg.get_attribute('#upd', 'data-state') == 'актуально' and pg.inner_text('#sync-at') != at2 and pg.locator('#sync-part').count() == 0)
+
+    # ---------- 4b. частичный сбой: project-data.json успешен, GitHub недоступен ----------
+    at3 = pg.inner_text('#sync-at')
+    pg.wait_for_timeout(1100)
+    GH['mode'] = 'down'; refresh(pg)
+    part = pg.inner_text('#sync-part') if pg.locator('#sync-part').count() else ''
+    ok('partial_gh_down_keeps_success_time', pg.inner_text('#sync-at') == at3, f"{at3} -> {pg.inner_text('#sync-at')}")
+    ok('partial_gh_down_sources_marked', 'данные ок' in part and 'GitHub нет связи' in part and pg.get_attribute('#upd', 'data-state') == 'нет связи', part)
+    pg.wait_for_timeout(1100)
+    GH['mode'] = 'ok'; refresh(pg)
+    ok('partial_gh_down_recovered', pg.get_attribute('#upd', 'data-state') == 'актуально' and pg.inner_text('#sync-at') != at3 and pg.locator('#sync-part').count() == 0)
     pg.context.close()
 
     # ---------- 5. GitHub недоступен с самого начала: снимок, без ложных статусов ----------
@@ -208,6 +246,9 @@ with sync_playwright() as p:
         pg = new_page(1440, 900)
         v = pg.inner_text('#ai .grid .card .v')
         ok(f'state_{name}', v == want, v)
+        if name == 'desync_schedule':
+            tt = text(pg)
+            ok('chatgpt_schedule_not_confirmed', 'Не подтверждено' in tt and 'не подтверждено' in tt, tt[:400])
         if name in ('manual', 'blocked', 'desync_modes'):
             shot_ai(pg, f'{OUT}/1440_dark_section_{name}.png')
         pg.context.close()

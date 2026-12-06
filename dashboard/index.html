@@ -598,7 +598,9 @@ const STAGE = {
 };
 const VERD = { PASS: 'var(--ok)', FAIL: 'var(--crit)', BLOCKED: 'var(--crit)' };
 let LIVE = null; // { at: Date, model } — last successful live GitHub read in this page session
-const SY = { busy: false, lastOk: null, err: null, dataErr: null, dataTxt: null };
+/* lastOk — последняя ПОЛНАЯ успешная синхронизация (project-data.json и GitHub в одном цикле);
+   dataAt / LIVE.at — время успеха каждого источника отдельно: частичный успех общий timestamp не двигает */
+const SY = { busy: false, lastOk: null, dataAt: null, err: null, dataErr: null, dataTxt: null };
 
 const pad = (n) => String(n).padStart(2, '0');
 /* Asia/Qyzylorda is a fixed UTC+05:00 zone (since 2018), formatted without relying on the browser's tz database */
@@ -744,8 +746,13 @@ function renderSync() {
   else if (SY.err || SY.dataErr) { state = 'нет связи'; col = 'var(--crit)'; }
   else if (stale) { state = 'данные устарели'; col = 'var(--warn)'; }
   else { state = 'актуально'; col = 'var(--ok)'; }
-  const src = SY.lastOk ? 'живые данные GitHub' : (D && D.automation ? 'сохранённый снимок' : '—');
-  el.innerHTML = `Синхронизация: <b id="sync-at">${SY.lastOk ? esc(qz(SY.lastOk)) : 'ещё не было'}</b><br><span class="st" id="sync-state"><i style="background:${col}"></i>${state}</span> · ${src}`;
+  const src = LIVE ? 'живые данные GitHub' : (D && D.automation ? 'сохранённый снимок' : '—');
+  const hm = (d) => (d ? qz(d).slice(-8) : '—');
+  /* частичный сбой: время и состояние каждого источника отдельно, общий timestamp не меняется */
+  const part = !SY.busy && (SY.err || SY.dataErr)
+    ? `<br><span id="sync-part">данные ${SY.dataErr ? 'нет связи' : 'ок'} (${esc(hm(SY.dataAt))}) · GitHub ${SY.err ? 'нет связи' : 'ок'}${D && D.automation ? ` (${esc(hm(LIVE && LIVE.at))})` : ''}</span>` : '';
+  el.innerHTML = `Синхронизация: <b id="sync-at">${SY.lastOk ? esc(qz(SY.lastOk)) : 'ещё не было'}</b><br><span class="st" id="sync-state"><i style="background:${col}"></i>${state}</span> · ${src}${part}`;
+  el.title = `Полная синхронизация: ${SY.lastOk ? qz(SY.lastOk) : 'ещё не было'}; project-data.json: ${SY.dataAt ? qz(SY.dataAt) : '—'}; GitHub: ${LIVE ? qz(LIVE.at) : '—'} (Кызылорда, UTC+5)`;
   el.dataset.state = state;
 }
 addEventListener('visibilitychange', () => { if (!document.hidden) renderSync(); });
@@ -764,23 +771,26 @@ function rerenderKeepingView() {
 async function refresh() {
   if (SY.busy) return;
   SY.busy = true; const btn = $('#refresh'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); renderSync();
+  let dataOk = false, liveOk = false;
   try {
     try {
       const r = await fetch('project-data.json', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const txt = await r.text();
       if (txt !== SY.dataTxt) { const d = JSON.parse(txt); const first = !D; D = window.__D = d; SY.dataTxt = txt; if (first) { loadST(); render(); } else rerenderKeepingView(); }
-      SY.dataErr = null;
+      SY.dataErr = null; SY.dataAt = new Date(); dataOk = true;
     } catch (e) {
       SY.dataErr = e.message;
       if (!D) { $('#app').innerHTML = `<div class="err"><b>Не удалось загрузить project-data.json</b><p class="note">${esc(e.message)}. Дашборд читает данные из файла рядом со страницей; при открытии с диска (file://) браузер блокирует загрузку — откройте опубликованную версию на GitHub Pages или запустите локальный сервер: <span class="mono">python3 -m http.server</span>.</p></div>`; return; }
     }
     if (D.automation) {
       renderAI();
-      try { const model = await loadLive(); LIVE = { at: new Date(), model }; SY.lastOk = LIVE.at; SY.err = null; }
+      try { const model = await loadLive(); LIVE = { at: new Date(), model }; SY.err = null; liveOk = true; }
       catch (e) { SY.err = e.message || 'нет связи'; }
       renderAI();
     }
+    /* общий timestamp — только если в этом цикле успешны ВСЕ источники */
+    if (dataOk && (liveOk || !D.automation)) SY.lastOk = liveOk ? LIVE.at : SY.dataAt;
   } finally {
     SY.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); renderSync();
   }
