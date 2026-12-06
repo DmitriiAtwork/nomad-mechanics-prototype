@@ -12,7 +12,9 @@ MapLibre GL JS + OpenFreeMap, нужен интернет.
 
 - **Project Control Center:** https://dmitriiatwork.github.io/nomad-mechanics-prototype/dashboard/
 - **Документация** (единый источник для владельца, ChatGPT и Claude):
-  - [MASTER_ROADMAP](docs/MASTER_ROADMAP.md)
+  - [MASTER_ROADMAP](docs/MASTER_ROADMAP.md) — версия 1.1 на приёмке, план 1.0 сохранён
+  - [MVP_SCOPE](docs/MVP_SCOPE.md) — состав MVP 1.0, карта экранов, оценка
+  - [PRODUCT_VISION_2030](docs/PRODUCT_VISION_2030.md) — стратегический backlog, не обязательство
   - [PROJECT_STATUS](docs/PROJECT_STATUS.md)
   - [DECISIONS](docs/DECISIONS.md)
   - [BACKLOG](docs/BACKLOG.md)

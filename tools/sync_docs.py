@@ -15,7 +15,7 @@ DATA = ROOT / 'dashboard' / 'project-data.json'
 DOCS = ROOT / 'docs'
 D = json.loads(DATA.read_text(encoding='utf-8'))
 
-ST_RU = {'accepted': 'принят', 'planned': 'план', 'active': 'в работе', 'qa': 'на QA', 'blocked': 'заблокирован'}
+ST_RU = {'accepted': 'принят', 'planned': 'план', 'active': 'в работе', 'qa': 'на QA', 'blocked': 'заблокирован', 'deferred': 'отложен (после MVP)'}
 SCR_RU = {'ds': 'на DS 1.0.2', 'partial': 'частично', 'stub': 'заглушка'}
 LVL_RU = {'high': 'высокий', 'medium': 'средний', 'low': 'низкий'}
 GRP_RU = {'prototype': 'Прототип', 'mvp': 'MVP и архитектура', 'build': 'Разработка', 'release': 'Выпуск'}
@@ -42,7 +42,20 @@ def calc():
     act = [e['hours'] for e in D['time']['entries'] if isinstance(e.get('hours'), (int, float))]
     return dict(plan=plan, amin=amin, amax=amax, rmin=round(amin * (1 + r)), rmax=round(amax * (1 + r)),
                 imin=imin, imax=imax, irmin=round(imin * (1 + r)), irmax=round(imax * (1 + r)),
-                scr=cnt, actual=sum(act))
+                scr=cnt, actual=sum(act), p11=calc11())
+
+
+def calc11():
+    """MASTER ROADMAP 1.1 (PM-003): предложение по MVP; план 1.0 не меняется."""
+    P = D.get('plan11')
+    if not P:
+        return None
+    r = P['reserve']
+    a = sum(x['h'][0] for x in P['stages']); b = sum(x['h'][1] for x in P['stages'])
+    grp = {g: (sum(x['h'][0] for x in P['stages'] if x['grp'] == g), sum(x['h'][1] for x in P['stages'] if x['grp'] == g)) for g in P['groups']}
+    add = [x for x in P['stages'] if x['id'] in ('A-P', 'A1', 'A2', 'A3', 'A4')]
+    return dict(a=a, b=b, ra=round(a * (1 + r)), rb=round(b * (1 + r)), resa=round(a * r), resb=round(b * r), grp=grp,
+                adda=sum(x['h'][0] for x in add), addb=sum(x['h'][1] for x in add))
 
 
 def validate(C):
@@ -72,6 +85,43 @@ def validate(C):
         h = e.get('hours')
         if h is not None and (not isinstance(h, (int, float)) or h < 0):
             err.append(f'время {e}: часы должны быть числом ≥ 0 или null')
+    P = D.get('plan11')
+    if P:  # MASTER ROADMAP 1.1 (PM-003): непротиворечивость и отсутствие двойного учёта
+        pid = [x['id'] for x in P['stages']]
+        if len(pid) != len(set(pid)):
+            err.append('plan11: повторяющиеся id этапов')
+        done = {s['id'] for s in D['stages'] if s['status'] == 'accepted'}
+        for x in P['stages']:
+            if x['h'][0] > x['h'][1]:
+                err.append(f'plan11 {x["id"]}: min > max')
+            for d in x['deps']:
+                if d not in pid and d not in done:
+                    err.append(f'plan11 {x["id"]}: неизвестная зависимость {d}')
+            if x['grp'] not in P['groups']:
+                err.append(f'plan11 {x["id"]}: неизвестная группа')
+        defer = [x['id'] for x in P['deferred']]
+        if set(pid) & set(defer):
+            err.append(f'plan11: этапы и в MVP, и в отложенных: {set(pid) & set(defer)}')
+        for s in D['stages']:  # каждый этап 1.0 — либо принят, либо в MVP 1.1, либо отложен
+            if s['status'] == 'deferred' and s['id'] not in defer:
+                err.append(f'этап {s["id"]} отложен, но нет в plan11.deferred')
+            if s['status'] not in ('accepted', 'deferred') and s['id'] not in pid:
+                err.append(f'этап {s["id"]} не учтён в plan11')
+        rel = {}
+        for x in D['screens']:
+            rel.setdefault(x.get('release'), []).append(x['n'])
+        if set(rel) - {'MVP', 'V1.1', 'V1.2', 'V2.0'}:
+            err.append(f'экраны: неизвестный релиз {set(rel) - {"MVP", "V1.1", "V1.2", "V2.0"}}')
+        if len(rel.get('MVP', [])) != 44:
+            err.append(f'экранов MVP {len(rel.get("MVP", []))}, ожидается 44 (01–22, 32–52, 54)')
+        s12 = next((x for x in P['stages'] if x['id'] == '12'), None)
+        d12 = next((x for x in P['deferred'] if x['id'] == '12-L'), None)
+        if s12 and d12 and (s12['h'][0] + d12['h'][0], s12['h'][1] + d12['h'][1]) != tuple(s12['plan10']):
+            err.append('plan11: этап 12 MVP + отложенная часть ≠ оценке плана 1.0')
+        if (P['compare']['plan10'][0], P['compare']['plan10'][1]) != (D['estimate']['approvedTotal']['min'], D['estimate']['approvedTotal']['max']):
+            err.append('plan11: сравнение с планом 1.0 не совпадает с утверждённым итогом')
+        if (P['compare']['independent10'][0], P['compare']['independent10'][1]) != (C['irmin'], C['irmax']):
+            err.append('plan11: сравнение с независимой оценкой 1.0 не совпадает с расчётом')
     A = D.get('automation')
     if A:  # блок «ChatGPT ↔ Claude» (PM-002): неподтверждённое не выдаётся за активное
         for s in A.get('sides', []):
@@ -123,6 +173,57 @@ def b_proposed(C):
     return '\n'.join(f"- **{p['id']} · {p['title']}** — {rng(*p['hours'])} ч, после этапа {p['after']}. {p['why']}." for p in D['proposedStages'])
 
 
+def b_plan11(C):
+    P, K = D['plan11'], C['p11']
+    rows = ['| Этап | Содержание | План 1.0, ч | MVP 1.1, ч | Группа | Зависит от | Обоснование |', '|---|---|---:|---:|---|---|---|']
+    for x in P['stages']:
+        b = x.get('plan10')
+        rows.append(f"| {x['id']} | {esc(x['t'])} | {rng(*b) if b else 'нет (новое)'} | {rng(*x['h'])} | {P['groups'][x['grp']]} | {', '.join(x['deps'])} | {esc(x['why'])} |")
+    rows.append(f"| | **Итого MVP без резерва** | | **{K['a']}–{K['b']}** | | | |")
+    rows.append(f"| | Резерв {int(P['reserve']*100)}% (один раз, на итог) | | {K['resa']}–{K['resb']} | | | |")
+    rows.append(f"| | **Итого MVP с резервом** | | **{K['ra']}–{K['rb']}** | | | |")
+    rows.append('')
+    rows.append('По группам (без резерва): ' + '; '.join(f"{P['groups'][g]} — {rng(*v)} ч" for g, v in K['grp'].items()) + '.')
+    rows.append('')
+    rows.append(f"Четыре дополнения MVP вместе (прототип A-P + разработка A1–A4): {K['adda']}–{K['addb']} ч без резерва. В строки этапов 5–9, 16 и 17 они не входят; их интеграционная проверка входит в этап 22.")
+    return '\n'.join(rows)
+
+
+def b_plan11_compare(C):
+    P, K = D['plan11'], C['p11']
+    a0, b0 = P['compare']['plan10']; a1, b1 = P['compare']['independent10']
+    return '\n'.join([
+        '| Оценка | Состав | Без резерва, ч | С резервом 20%, ч | Статус |', '|---|---|---:|---:|---|',
+        f"| План 1.0 | этапы 5–24 (прототип 01–55, без P-A/B/C) | {C['amin']}–{C['amax']} | {a0}–{b0} | утверждён 02.12.2026, сохранён как история |",
+        f"| Независимая оценка 1.0 | этапы 5–24 + P-A, P-B, P-C | {C['imin']}–{C['imax']} | {a1}–{b1} | оценка Claude 02.12.2026, не утверждена |",
+        f"| **MVP 1.1** | MVP-этапы, P-A/B/C, 4 дополнения; без 10, 11, 53, 55 | **{K['a']}–{K['b']}** | **{K['ra']}–{K['rb']}** | предложение к приёмке PM-003, не факт |",
+        '',
+        f"Разница MVP 1.1 к плану 1.0: {(K['ra']/a0-1)*100:+.0f}% / {(K['rb']/b0-1)*100:+.0f}%; к независимой оценке 1.0: {(K['ra']/a1-1)*100:+.0f}% / {(K['rb']/b1-1)*100:+.0f}% (нижняя / верхняя граница)."])
+
+
+def b_plan11_deferred(C):
+    rows = ['| ID | Блок | Релиз | Оценка, ч |', '|---|---|---|---:|']
+    for x in D['plan11']['deferred']:
+        rows.append(f"| {x['id']} | {esc(x['t'])} | {x['release']} | {rng(*x['h']) if x['h'] else 'не оценивается'} |")
+    return '\n'.join(rows) + '\n\n' + D['plan11']['deferredNote'] + '.'
+
+
+def b_plan11_calendar(C):
+    return '\n'.join(f'- {x}' for x in D['plan11']['calendar'])
+
+
+def b_scope_screens(C):
+    rows = ['| Экран | Название | Блок | Этап прототипа | Релиз | Статус в прототипе |', '|---|---|---|---:|---|---|']
+    for x in D['screens']:
+        rows.append(f"| {x['n']} | {esc(x['t'])} | {esc(x['b'])} | {x['stage']} | {x.get('release', '—')} | {SCR_RU[x['status']]} |")
+    cnt = {}
+    for x in D['screens']:
+        cnt[x.get('release')] = cnt.get(x.get('release'), 0) + 1
+    rows.append('')
+    rows.append('Итого: ' + ' · '.join(f"{k} — {v}" for k, v in cnt.items()) + ' (всего 55; ни один экран не удалён, не объединён и не перенумерован).')
+    return '\n'.join(rows)
+
+
 def b_risks(C):
     rows = ['| ID | Уровень | Риск | Описание | Что делать |', '|---|---|---|---|---|']
     for r in D['risks']:
@@ -143,6 +244,7 @@ def b_status(C):
             f"| Текущий этап | {st['currentStage']} — {cur['title'] if cur else ''} ({st['currentState']}) |\n"
             f"| Экраны на DS 1.0.2 | {C['scr']['ds']} из 55 (частично — {C['scr']['partial']}, заглушки — {C['scr']['stub']}) |\n"
             f"| Осталось до релиза (утверждённый план) | {C['rmin']}–{C['rmax']} ч с резервом |\n"
+            + (f"| План MVP 1.1 (предложение, на приёмке) | {C['p11']['ra']}–{C['p11']['rb']} ч с резервом |\n" if C['p11'] else '') +
             f"| Последний прогон QA | {D['qa']['runs'][-1]['release']}: {D['qa']['runs'][-1]['passed']}/{D['qa']['runs'][-1]['total']} |\n"
             f"| Открытых дефектов | {sum(1 for d in D['qa']['defects'] if d['status'] != 'closed')} |\n"
             f"| Обновлено | {D['meta']['updated']} ({D['meta']['updatedBy']}) |\n\n{st['summary']} {st['gate']}.")

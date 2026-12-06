@@ -192,7 +192,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
     <button class="icobtn" id="theme" aria-label="Сменить тему"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Тема</span></button>
   </div>
   <nav class="jump" aria-label="Разделы">
-    <a href="#s-status">Статус</a><a href="#s-ai">ChatGPT ↔ Claude</a><a href="#s-screens">Экраны</a><a href="#s-gantt">Дорожная карта</a><a href="#s-time">Трудозатраты</a><a href="#s-next">Задачи</a><a href="#s-budget">Расходы</a><a href="#s-qa">QA</a><a href="#s-risks">Риски</a><a href="#s-dec">Решения</a><a href="#s-links">Ссылки</a>
+    <a href="#s-status">Статус</a><a href="#s-ai">ChatGPT ↔ Claude</a><a href="#s-screens">Экраны</a><a href="#s-mvp">План MVP 1.1</a><a href="#s-gantt">Дорожная карта</a><a href="#s-time">Трудозатраты</a><a href="#s-next">Задачи</a><a href="#s-budget">Расходы</a><a href="#s-qa">QA</a><a href="#s-risks">Риски</a><a href="#s-dec">Решения</a><a href="#s-links">Ссылки</a>
   </nav>
 </header>
 <main class="wrap" id="app"><p class="note" style="padding:40px 0">Загрузка данных проекта…</p></main>
@@ -248,7 +248,7 @@ function totals() {
 /* stage list for a scenario: approved (min/mid/max) or independent (mid of independent + proposed) */
 function scenarioStages(scen) {
   const indep = scen === 'indep';
-  const list = remaining().map((s) => {
+  const list = remaining().filter((s) => s.status !== 'deferred').map((s) => {
     const h = indep ? (s.independent || s.hours) : s.hours;
     const v = scen === 'min' ? h.min : scen === 'max' ? h.max : (h.min + h.max) / 2;
     return { id: s.id, title: s.title, group: s.group, hours: v, range: [h.min, h.max], deps: s.deps.slice(), note: s.note, screens: s.screens, proposed: false, appr: s.hours };
@@ -290,10 +290,37 @@ function schedule(scen, o) {
   return { items: out, endDays, hours: out.reduce((x, s) => x + s.h, 0), byId };
 }
 
+/* MASTER ROADMAP 1.1 (PM-003): proposal; plan 1.0 stays the approved history */
+function plan11() {
+  const P = D.plan11; if (!P) return null;
+  const a = P.stages.reduce((x, s) => x + s.h[0], 0), b = P.stages.reduce((x, s) => x + s.h[1], 0), r = 1 + P.reserve;
+  return { a, b, ra: Math.round(a * r), rb: Math.round(b * r) };
+}
+function renderMVP() {
+  const P = D.plan11, host = $('#mvp'); if (!host) return;
+  if (!P) { host.innerHTML = card('<p class="note">В project-data.json нет блока plan11.</p>'); return; }
+  const k = plan11(), rel = {}; D.screens.forEach((s) => { (rel[s.release || '—'] = rel[s.release || '—'] || []).push(s.n); });
+  const span = (ns) => { const out = []; let a = null, p = null; ns.map(Number).forEach((n) => { if (a === null) { a = p = n; } else if (n === p + 1) { p = n; } else { out.push(a === p ? a : a + '–' + p); a = p = n; } }); if (a !== null) out.push(a === p ? a : a + '–' + p); return out.map((x) => String(x).replace(/\b(\d)\b/g, '0$1')).join(', '); };
+  const grp = Object.keys(P.groups).map((g) => { const it = P.stages.filter((s) => s.grp === g); return [P.groups[g], it.reduce((x, s) => x + s.h[0], 0), it.reduce((x, s) => x + s.h[1], 0)]; });
+  host.innerHTML = `<div class="grid g4">
+      ${card(`<span class="eyebrow">MVP 1.1 · с резервом ${Math.round(P.reserve * 100)}%</span><div class="v">${rng(k.ra, k.rb)}<small>ч</small></div><div class="s">без резерва ${rng(k.a, k.b)} ч · предложение, не факт и не утверждено</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">План 1.0 · утверждён</span><div class="v">${rng(P.compare.plan10[0], P.compare.plan10[1])}<small>ч</small></div><div class="s">сохранён как история · независимая оценка 1.0 ${rng(P.compare.independent10[0], P.compare.independent10[1])} ч</div>`, 'kpi')}
+      ${['MVP', 'V1.1', 'V1.2'].map((r) => card(`<span class="eyebrow">Экраны · ${r}</span><div class="v">${(rel[r] || []).length}<small>/ 55</small></div><div class="s mono">${esc(span(rel[r] || []))}</div>`, 'kpi')).slice(0, 2).join('')}
+    </div>
+    <div class="grid g2" style="grid-template-columns:1.6fr 1fr;margin-top:16px">
+      <div class="card tw"><span class="eyebrow">Этапы MVP 1.1 в порядке выполнения · часы (план 1.0 → 1.1)</span><table id="mvptab"><thead><tr><th>Этап</th><th class="n">1.0, ч</th><th class="n">1.1, ч</th><th>Зависит от</th></tr></thead><tbody>${P.stages.map((s) => `<tr><td><span class="mono" style="color:var(--mute)">${esc(s.id)}</span> ${esc(s.t)}${s.why ? `<small style="display:block;color:var(--mute)">${esc(s.why)}</small>` : ''}</td><td class="n">${s.plan10 ? rng(s.plan10[0], s.plan10[1]) : 'новое'}</td><td class="n">${rng(s.h[0], s.h[1])}</td><td class="mono">${esc(s.deps.join(', '))}</td></tr>`).join('')}
+        <tr><td><b>Итого без резерва / с резервом</b></td><td></td><td class="n"><b>${rng(k.a, k.b)}</b></td><td class="mono"><b>${rng(k.ra, k.rb)}</b></td></tr></tbody></table></div>
+      <div class="card"><span class="eyebrow">По группам, без резерва</span>${grp.map((g) => `<div class="task"><div>${esc(g[0])} — <b class="mono">${rng(g[1], g[2])} ч</b></div></div>`).join('')}
+        <span class="eyebrow" style="display:block;margin-top:16px">После MVP (не в сумме)</span>${P.deferred.map((d) => `<div class="task"><div>${esc(d.t)}<small>${esc(d.release)} · ${d.h ? rng(d.h[0], d.h[1]) + ' ч (прототип)' : 'не оценивается'}</small></div></div>`).join('')}
+        <span class="eyebrow" style="display:block;margin-top:16px">Экраны V1.2</span><p class="mono" style="margin:6px 0 0">${esc(span(rel['V1.2'] || []))}</p>
+        <p class="note">${esc(P.scopeApproved)}. Ни один из 55 экранов не удалён и не перенумерован. Подробно — <a href="https://github.com/${esc(D.automation ? D.automation.repo : '')}/blob/main/docs/MVP_SCOPE.md" target="_blank" rel="noopener">MVP_SCOPE</a>.</p></div>
+    </div>`;
+}
+
 /* ---------- render ---------- */
 function card(inner, cls = '') { return `<div class="card ${cls}">${inner}</div>`; }
 function render() {
-  const t = totals(), st = D.status, cur = D.stages.find((s) => s.id === st.currentStage), last = D.stages.find((s) => s.id === st.lastAccepted);
+  const t = totals(), p11 = plan11(), st = D.status, cur = D.stages.find((s) => s.id === st.currentStage), last = D.stages.find((s) => s.id === st.lastAccepted);
   const sc = D.screens, cnt = { ds: 0, partial: 0, stub: 0 }; sc.forEach((s) => cnt[s.status]++);
   const runs = D.qa.runs, lr = runs[runs.length - 1], open = D.qa.defects.filter((d) => d.status !== 'closed');
   const hc = { green: ['В графике', 'var(--ok)'], amber: ['Есть риски', 'var(--warn)'], red: ['Блокер', 'var(--crit)'] }[st.health] || ['—', 'var(--mute)'];
@@ -316,7 +343,7 @@ function render() {
       ${card(`<span class="eyebrow">Принят последним</span><div class="v">${esc(last.id)}</div><div class="s">${esc(last.title)}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Экраны на DS 1.0.2</span><div class="v">${cnt.ds}<small>/ 55</small></div><div class="s">${pctR(cnt.ds)}% · частично ${cnt.partial} · заглушки ${cnt.stub}</div>
         <div class="meter" role="img" aria-label="${cnt.ds} на DS, ${cnt.partial} частично, ${cnt.stub} заглушки"><span style="width:${pct(cnt.ds)}%;background:var(--bar-hi)"></span><span style="width:${pct(cnt.partial)}%;background:var(--bar-2)"></span></div>`, 'kpi')}
-      ${card(`<span class="eyebrow">До релиза, часов</span><div class="v">${rng(t.ra, t.rb)}</div><div class="s">утверждённый план с резервом 20% · независимая оценка ${rng(t.ira, t.irb)}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">До релиза, часов</span><div class="v">${rng(t.ra, t.rb)}</div><div class="s">план 1.0 (утверждён) с резервом 20% · независимая оценка 1.0 ${rng(t.ira, t.irb)}${p11 ? ` · <b>MVP 1.1: ${rng(p11.ra, p11.rb)}</b> — предложение на приёмке` : ''}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Последний прогон QA</span><div class="v">${lr.passed}<small>/ ${lr.total}</small></div><div class="s">${esc(lr.release)} · ${esc(lr.suite)}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Открытые дефекты</span><div class="v">${open.length}</div><div class="s">${['P0', 'P1', 'P2', 'P3'].map((p) => `${p}: ${open.filter((d) => d.p === p).length}`).join(' · ')} · всего зарегистрировано ${D.qa.defects.length}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Фактические часы</span><div class="v">${D.time.entries.some((e) => typeof e.hours === 'number') ? nf(D.time.entries.reduce((x, e) => x + (typeof e.hours === 'number' ? e.hours : 0), 0), 1) : '—'}</div><div class="s">зафиксировано записей: ${D.time.entries.filter((e) => typeof e.hours === 'number').length} из ${D.time.entries.length}</div>`, 'kpi')}
@@ -339,6 +366,11 @@ function render() {
     </div>
   </section>
 
+  <section id="s-mvp">
+    <div class="sh"><h2>План MVP 1.1</h2><span class="eyebrow">${p11 ? esc(D.plan11.status) : 'нет данных'}</span></div>
+    <div id="mvp"></div>
+  </section>
+
   <section id="s-gantt">
     <div class="sh"><h2>Дорожная карта · диаграмма Ганта</h2><span class="eyebrow">24 этапа · зависимости · калькулятор сроков</span></div>
     <div class="ctl">
@@ -358,7 +390,7 @@ function render() {
       <span><svg width="22" height="10" aria-hidden="true"><path d="M1 5h16" stroke="var(--line-3)" stroke-width="1.2"/><path d="M15 2l4 3-4 3" fill="none" stroke="var(--line-3)" stroke-width="1.2"/></svg>Зависимость</span>
       <span><svg width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>Контрольная точка</span>
     </div>
-    <p class="note">Расчёт: длительность = часы × резерв ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 не входят в расчёт. Утверждённые оценки не меняются: независимая оценка — отдельный сценарий.</p>
+    <p class="note">Расчёт: длительность = часы × резерв ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 и отложенные после MVP этапы 10–11 не входят в расчёт; часы — план 1.0 (MVP 1.1 — в разделе выше). Утверждённые оценки не меняются: независимая оценка — отдельный сценарий.</p>
   </section>
 
   <section id="s-time">
@@ -428,7 +460,7 @@ function render() {
 
   <footer><span>Источник данных: <a href="project-data.json">project-data.json</a> (версия данных ${esc(D.meta.dataVersion)}) · документация синхронизируется скриптом tools/sync_docs.py</span><span>Обновлено ${esc(fmtD(upd))} · ${esc(D.meta.updatedBy)}</span></footer>`;
 
-  renderScreens(); renderTime(); renderQA(); renderDecisions(); bindControls(); drawGantt(); renderAI(); renderSync();
+  renderScreens(); renderMVP(); renderTime(); renderQA(); renderDecisions(); bindControls(); drawGantt(); renderAI(); renderSync();
 }
 function bval(b) {
   if (b.type === 'fixed') return `$${b.amount} / ${b.period}`;
@@ -445,7 +477,7 @@ function renderScreens() {
     .concat(stages.map((s) => `<button class="chip ${scrFilter === String(s) ? 'on' : ''}" data-f="${s}">Этап ${s}</button>`)).join('');
   $('#scr').innerHTML = D.screens.map((s) => `<button class="${s.status} ${scrFilter !== 'all' && String(s.stage) !== scrFilter ? 'dim' : ''}" data-n="${s.n}" aria-label="Экран ${s.n}: ${esc(s.t)} — ${SCR[s.status]}">${s.n}</button>`).join('');
   $('#scrf').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { scrFilter = b.dataset.f; renderScreens(); } };
-  const show = (n) => { const s = D.screens.find((x) => x.n === n); if (!s) return; scrSel = n; $('#scrd').innerHTML = `<b>${s.n} · ${esc(s.t)}</b> <span class="mono" style="color:var(--mute)">${esc(s.code)}</span><br>${esc(s.b)} · роль: ${esc(s.role)} · этап ${s.stage} · <b>${SCR[s.status]}</b>`; };
+  const show = (n) => { const s = D.screens.find((x) => x.n === n); if (!s) return; scrSel = n; $('#scrd').innerHTML = `<b>${s.n} · ${esc(s.t)}</b> <span class="mono" style="color:var(--mute)">${esc(s.code)}</span><br>${esc(s.b)} · роль: ${esc(s.role)} · этап ${s.stage}${s.release ? ` · релиз <b>${esc(s.release)}</b>` : ''} · <b>${SCR[s.status]}</b>`; };
   $('#scr').onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) show(b.dataset.n); };
   $('#scr').onmousemove = (e) => { const b = e.target.closest('[data-n]'); if (!b) return hideTip(); const s = D.screens.find((x) => x.n === b.dataset.n); showTip(e, `<b>${s.n} · ${esc(s.t)}</b>${trow('Блок', s.b)}${trow('Этап', s.stage)}${trow('Статус', SCR[s.status])}`); };
   $('#scr').onmouseleave = hideTip;

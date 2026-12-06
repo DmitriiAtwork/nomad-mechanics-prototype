@@ -279,6 +279,33 @@ with sync_playwright() as p:
             shot_ai(pg, f'{OUT}/{w}_{theme}_section.png')
             pg.context.close()
 
+    # ---------- 8. PM-003: план MVP 1.1 (данные — реальный project-data.json, только чтение) ----------
+    P11 = DATA.get('plan11')
+    ok('plan11_in_data', bool(P11))
+    if P11:
+        a = sum(x['h'][0] for x in P11['stages']); bb = sum(x['h'][1] for x in P11['stages']); r = 1 + P11['reserve']
+        ok('plan11_mvp_screens_44', sum(1 for s in DATA['screens'] if s.get('release') == 'MVP') == 44)
+        ok('plan11_no_double_count', not ({x['id'] for x in P11['stages']} & {x['id'] for x in P11['deferred']}))
+        ok('plan10_hours_kept', (DATA['estimate']['approvedTotal']['min'], DATA['estimate']['approvedTotal']['max']) == (460, 748))
+        for w in (320, 1440):
+            pg = new_page(w, 860)
+            t = text(pg, '#mvp')
+            def hn(v):  # число в формате страницы (ru-RU, неразрывный пробел в тысячах)
+                return pg.evaluate(f"rng({v[0]}, {v[1]})").replace("\xa0", " ").replace("\u202f", " ")
+            ok(f'plan11_totals_shown_{w}', hn((round(a * r), round(bb * r))) in t and hn((a, bb)) in t, t[:300])
+            ok(f'plan11_status_not_approved_{w}', 'не утверждено' in pg.inner_text('#s-mvp .sh').lower())
+            rows = pg.eval_on_selector_all('#mvptab tbody tr', 'r => r.length')
+            ok(f'plan11_rows_{w}', rows == len(P11['stages']) + 1, rows)
+            ids = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
+            ok(f'gantt_no_deferred_{w}', '10' not in ids and '11' not in ids and '14' in ids, ids)
+            ok(f'gantt_14_before_5_{w}', pg.evaluate("(() => { const s = schedule('mid', ST); const f = (i) => s.items.find((x) => x.id === i); return f('14').end <= f('5').start && f('14').end <= f('7').start; })()"))
+            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            ok(f'plan11_no_overflow_{w}', over <= 0, over)
+            if w == 1440:
+                bx = pg.evaluate("(() => { const r = document.querySelector('#s-mvp').getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height}; })()")
+                pg.screenshot(path=f'{OUT}/plan11_{w}.png', full_page=True, clip={'x': max(0, bx['x'] - 8), 'y': max(0, bx['y'] - 8), 'width': bx['width'] + 16, 'height': bx['height'] + 16})
+            pg.context.close()
+
     ok('no_js_errors', not errors, errors[:5])
     b.close()
 srv.shutdown()

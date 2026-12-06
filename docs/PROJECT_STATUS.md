@@ -11,14 +11,15 @@
 |---|---|
 | Фаза | Интерактивный прототип |
 | Последний принятый этап | 4 |
-| Текущий этап | 5 — Поиск, фильтры, выбор механика (ожидает старта) |
+| Текущий этап | 14 — Определение состава MVP (план MVP 1.1 передан на независимую приёмку) |
 | Экраны на DS 1.0.2 | 17 из 55 (частично — 2, заглушки — 36) |
 | Осталось до релиза (утверждённый план) | 460–748 ч с резервом |
-| Последний прогон QA | PM-002, раунд 2 (AUTO): 361/361 |
+| План MVP 1.1 (предложение, на приёмке) | 672–1104 ч с резервом |
+| Последний прогон QA | PM-003, раунд 1 (AUTO): 377/377 |
 | Открытых дефектов | 0 |
-| Обновлено | 2026-12-06T19:07:00+05:00 (Claude) |
+| Обновлено | 2026-12-06T21:01:11+05:00 (Claude) |
 
-Этап 4 принят по независимому QA. Этап 5 не начат: старт после команды владельца. Следующий этап — только после независимого QA и приёмки владельцем.
+PM-001 и PM-002 приняты. Состав MVP утверждён владельцем 06.12.2026; план MVP 1.1 (PM-003) передан на независимую приёмку. Этап 5 не начат. Этап 5 — только после приёмки PM-003 и задачи ChatGPT; дальше — по-прежнему после независимого QA и приёмки.
 <!-- /AUTO:status -->
 
 ## Завершённые этапы
@@ -36,10 +37,10 @@
 ## Ближайшие задачи
 
 <!-- AUTO:next -->
-- [ ] PM-002 (#2), раунд 2: независимая приёмка исправления D-020 (частичный сбой обновления) — этап PM, отвечает: ChatGPT
-- [ ] Расписание ChatGPT: срабатывания 17:21 и 18:18 подтверждены, постоянная надёжность — накопить записи плановых запусков — этап PM, отвечает: ChatGPT
-- [ ] Утверждение состава MVP и решение по предложениям P-A, P-B, P-C — этап PM, отвечает: Владелец
-- [ ] Старт этапа 5 — задачей ChatGPT после утверждения MVP — этап 5, отвечает: ChatGPT → Claude
+- [ ] PM-003 (#3): независимая приёмка MASTER ROADMAP 1.1 и MVP_SCOPE — этап 14, отвечает: ChatGPT
+- [ ] Решение по модели классификации техники (класс + силовая установка) до этапов 5/7 — этап 14, отвечает: Владелец
+- [ ] Утверждение часов плана 1.1, стека (этап 15), типа аккаунтов разработчика и юридических вопросов — отдельно — этап 14–15, отвечает: Владелец
+- [ ] Старт этапа 5 — задачей ChatGPT после приёмки PM-003 — этап 5, отвечает: ChatGPT → Claude
 <!-- /AUTO:next -->
 
 ## Экраны 01–55
@@ -129,6 +130,8 @@
 - [MASTER_ROADMAP](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/MASTER_ROADMAP.md)
 - [PROJECT_STATUS](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/PROJECT_STATUS.md)
 - [DECISIONS](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/DECISIONS.md)
+- [MVP_SCOPE — состав MVP 1.0 и версии](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/MVP_SCOPE.md)
+- [PRODUCT_VISION_2030 — стратегический backlog](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/PRODUCT_VISION_2030.md)
 - [BACKLOG](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/BACKLOG.md)
 - [TIME_TRACKING](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/TIME_TRACKING.md)
 - [QA_REGISTRY](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/QA_REGISTRY.md)
