@@ -31,7 +31,7 @@ def esc(s):
 # ---------- вычисления ----------
 
 def calc():
-    plan = [s for s in D['stages'] if s['status'] != 'accepted']
+    plan = [s for s in D['stages'] if s.get('hours')]  # архив плана 1.0: этапы 5–24 с утверждёнными часами, независимо от приёмки (B-022)
     r = D['estimate']['reserve']
     amin = sum(s['hours']['min'] for s in plan)
     amax = sum(s['hours']['max'] for s in plan)

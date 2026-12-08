@@ -317,12 +317,12 @@ with sync_playwright() as p:
     if P11:
         ids11 = [x['id'] for x in P11['stages']]
         a11 = sum(x['h'][0] for x in P11['stages']); b11 = sum(x['h'][1] for x in P11['stages']); r11 = 1 + P11['reserve']
-        rem10 = [s for s in DATA['stages'] if s['status'] != 'accepted']
+        rem10 = [s for s in DATA['stages'] if s.get('hours')]  # архив 1.0 — фиксированный набор этапов 5–24 (B-022)
         a10 = sum(s['hours']['min'] for s in rem10); b10 = sum(s['hours']['max'] for s in rem10)
         for w in (320, 390, 768, 1440):
             pg = new_page(w, 900)
             ok(f'plan_switch_default_11_{w}', pg.evaluate('planKey()') == '11' and pg.get_attribute('#c-pl [data-v="11"]', 'aria-pressed') == 'true')
-            ok(f'plan_switch_labels_{w}', 'предложение, не утверждено' in pg.inner_text('#c-pl [data-v="11"]') and 'архив' in pg.inner_text('#c-pl [data-v="10"]'))
+            ok(f'plan_switch_labels_{w}', 'утверждён' in pg.inner_text('#c-pl [data-v="11"]') and 'архив' in pg.inner_text('#c-pl [data-v="10"]'))
             bars = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
             ok(f'gantt11_stages_from_plan11_{w}', sorted(bars) == sorted(ids11) and all(i in bars for i in ('A-P', 'A1', 'A4', 'P-A', 'P-B', 'P-C')), bars)
             if w == 1440:
@@ -335,8 +335,8 @@ with sync_playwright() as p:
                 ok('calc11_reserve_lengthens', pg.evaluate("schedule('mid', { ...ST, reserve: true }, '11').endDays > schedule('mid', { ...ST, reserve: false }, '11').endDays"))
                 ok('calc11_indep_hidden', pg.evaluate("document.querySelector('#c-sc [value=\"indep\"]').disabled && document.querySelector('#c-sc [value=\"indep\"]').hidden"))
                 c = text(pg, '#calc')
-                ok('calc11_cards_labeled', 'MVP 1.1' in c and 'предложение' in c and 'План 1.0' in c and pg.locator('#calc [data-pl="11"]').count() == 3, c)
-                ok('gantt11_note_not_approved', 'не утверждён' in pg.inner_text('#g-note') and 'MVP 1.1' in pg.inner_text('#g-sub'))
+                ok('calc11_cards_labeled', 'MVP 1.1' in c and 'утверждён' in c and 'План 1.0' in c and pg.locator('#calc [data-pl="11"]').count() == 3, c)
+                ok('gantt11_note_approved_estimate', 'утверждён владельцем 08.12.2026' in pg.inner_text('#g-note') and 'B-022' in pg.inner_text('#g-note') and 'MVP 1.1' in pg.inner_text('#g-sub'))
             pg.click('#c-pl [data-v="10"]')
             bars = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
             ok(f'gantt10_archive_{w}', pg.evaluate('planKey()') == '10' and sorted(bars) == sorted(s['id'] for s in rem10) and 'архив' in pg.inner_text('#g-sub').lower(), bars)

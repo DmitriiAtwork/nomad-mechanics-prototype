@@ -245,7 +245,8 @@ const trow = (k, v) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</sp
 let D, ST = { hpw: 20, scen: 'mid', reserve: true, qa: 2, people: 1, start: null, plan: '11' };
 /* which plan the Gantt/calculator shows: '11' — MASTER ROADMAP 1.1 (proposal), '10' — plan 1.0 (approved archive) */
 function planKey() { return ST.plan === '10' || !D.plan11 ? '10' : '11'; }
-function remaining() { return D.stages.filter((s) => s.status !== 'accepted'); }
+/* plan 1.0 archive: the fixed set of stages 5–24 with approved hours, independent of later acceptance (B-022) */
+function remaining() { return D.stages.filter((s) => s.hours); }
 function totals() {
   const p = remaining(), r = 1 + D.estimate.reserve;
   const a = p.reduce((x, s) => x + s.hours.min, 0), b = p.reduce((x, s) => x + s.hours.max, 0);
@@ -281,7 +282,7 @@ function scenarioStages(scen, plan = planKey()) {
 function schedule(scen, o, plan = planKey()) {
   const list = scenarioStages(scen, plan), mult = o.reserve ? 1 + (plan === '11' ? D.plan11.reserve : D.estimate.reserve) : 1;
   const byId = Object.fromEntries(list.map((s) => [s.id, s]));
-  const done = new Set(D.stages.filter((s) => s.status === 'accepted').map((s) => s.id));
+  const done = new Set(D.stages.filter((s) => s.status === 'accepted' && !byId[s.id]).map((s) => s.id)); // принятые этапы вне списка расчёта
   const lanes = Array(Math.max(1, o.people)).fill(0); // free time (days from start)
   const fin = {}; const out = []; const left = new Set(list.map((s) => s.id));
   const daysOf = (h) => (h * mult) / o.hpw * 7;
@@ -358,7 +359,7 @@ function render() {
       ${card(`<span class="eyebrow">Принят последним</span><div class="v">${esc(last.id)}</div><div class="s">${esc(last.title)}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Экраны на DS 1.0.2</span><div class="v">${cnt.ds}<small>/ 55</small></div><div class="s">${pctR(cnt.ds)}% · частично ${cnt.partial} · заглушки ${cnt.stub}</div>
         <div class="meter" role="img" aria-label="${cnt.ds} на DS, ${cnt.partial} частично, ${cnt.stub} заглушки"><span style="width:${pct(cnt.ds)}%;background:var(--bar-hi)"></span><span style="width:${pct(cnt.partial)}%;background:var(--bar-2)"></span></div>`, 'kpi')}
-      ${card(`<span class="eyebrow">До релиза, часов</span><div class="v">${rng(t.ra, t.rb)}</div><div class="s">план 1.0 (утверждён) с резервом 20% · независимая оценка 1.0 ${rng(t.ira, t.irb)}${p11 ? ` · <b>MVP 1.1: ${rng(p11.ra, p11.rb)}</b> — предложение на приёмке` : ''}</div>`, 'kpi')}
+      ${card(`<span class="eyebrow">До релиза, часов</span><div class="v">${rng(t.ra, t.rb)}</div><div class="s">план 1.0 (утверждён) с резервом 20% · независимая оценка 1.0 ${rng(t.ira, t.irb)}${p11 ? ` · <b>MVP 1.1: ${rng(p11.ra, p11.rb)}</b> — утверждён владельцем 08.12` : ''}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Последний прогон QA</span><div class="v">${lr.passed}<small>/ ${lr.total}</small></div><div class="s">${esc(lr.release)} · ${esc(lr.suite)}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Открытые дефекты</span><div class="v">${open.length}</div><div class="s">${['P0', 'P1', 'P2', 'P3'].map((p) => `${p}: ${open.filter((d) => d.p === p).length}`).join(' · ')} · всего зарегистрировано ${D.qa.defects.length}</div>`, 'kpi')}
       ${card(`<span class="eyebrow">Фактические часы</span><div class="v">${D.time.entries.some((e) => typeof e.hours === 'number') ? nf(D.time.entries.reduce((x, e) => x + (typeof e.hours === 'number' ? e.hours : 0), 0), 1) : '—'}</div><div class="s">зафиксировано записей: ${D.time.entries.filter((e) => typeof e.hours === 'number').length} из ${D.time.entries.length}</div>`, 'kpi')}
@@ -389,7 +390,7 @@ function render() {
   <section id="s-gantt">
     <div class="sh"><h2>Дорожная карта · диаграмма Ганта</h2><span class="eyebrow" id="g-sub">зависимости · калькулятор сроков</span></div>
     <div class="ctl">
-      <label class="wide">План для расчёта<div class="seg plan" id="c-pl" role="group" aria-label="План для диаграммы и калькулятора"><button type="button" data-v="11">MVP 1.1 · предложение, не утверждено</button><button type="button" data-v="10">План 1.0 · архив, утверждён 02.12.2026</button></div></label>
+      <label class="wide">План для расчёта<div class="seg plan" id="c-pl" role="group" aria-label="План для диаграммы и калькулятора"><button type="button" data-v="11">MVP 1.1 · утверждён 08.12</button><button type="button" data-v="10">План 1.0 · архив, утверждён 02.12.2026</button></div></label>
       <label>Часов в неделю<input id="c-h" type="number" min="1" max="80" step="1" inputmode="numeric"></label>
       <label>Исполнителей<select id="c-p"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
       <label>QA и приёмка, раб. дней<input id="c-q" type="number" min="0" max="20" step="1" inputmode="numeric"></label>
@@ -555,11 +556,11 @@ function syncPlanUI() {
   ['min', 'mid', 'max'].forEach((k) => { $('#c-sc').querySelector(`[value="${k}"]`).textContent = (pk === '11' ? 'MVP 1.1 · ' : 'План 1.0 · ') + { min: 'минимум', mid: 'середина', max: 'максимум' }[k]; });
   $('#c-sc').value = ST.scen;
   const n = scenarioStages('mid', pk).length, rp = Math.round((pk === '11' ? D.plan11.reserve : D.estimate.reserve) * 100);
-  $('#g-sub').textContent = pk === '11' ? `MVP 1.1 · предложение · ${n} этапов · зависимости · калькулятор сроков` : `план 1.0 · архив · ${n} этапов · зависимости · калькулятор сроков`;
+  $('#g-sub').textContent = pk === '11' ? `MVP 1.1 · утверждён владельцем 08.12 · ${n} этапов · зависимости · калькулятор сроков` : `план 1.0 · архив · ${n} этапов · зависимости · калькулятор сроков`;
   $('#lg-a').textContent = pk === '11' ? 'Этап плана 1.1 (оценка не утверждена)' : 'Утверждённый этап';
   $('#lg-p').textContent = pk === '11' ? 'Новая работа 1.1 — нет в плане 1.0' : 'Предложение, не утверждено';
   $('#g-note').textContent = pk === '11'
-    ? `Расчёт MVP 1.1: этапы и зависимости строго из plan11 (${n} этапов, без отложенных 10, 11 и 12-L); длительность = часы × резерв ${rp}% (если включён) ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 не входят. План 1.1 — предложение на приёмке, не утверждён; утверждённый план 1.0 доступен переключателем «План 1.0 · архив».`
+    ? `Расчёт MVP 1.1: этапы и зависимости строго из plan11 (${n} этапов, без отложенных 10, 11 и 12-L); длительность = часы × резерв ${rp}% (если включён) ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку; этап стартует после завершения зависимостей. Принятые этапы 1–4 не входят; принятые позже этапы 14 и 5 пока считаются в полном объёме оценки (B-022). План 1.1 утверждён владельцем 08.12.2026 для планирования — это оценка, не календарь; план 1.0 — архив, переключатель «План 1.0 · архив».`
     : `Расчёт плана 1.0 (архив, утверждён 02.12.2026): часы и зависимости плана 1.0, этапы 5–24 включая 10–11 (в 1.1 отложены); длительность = часы × резерв ${rp}% (если включён) ÷ часов в неделю; после каждого этапа — пауза на QA и приёмку. Принятые этапы 1–4 не входят. Независимая оценка 1.0 — отдельный сценарий.`;
 }
 function drawCalc(start) {
@@ -568,7 +569,7 @@ function drawCalc(start) {
     ? [['11', 'min', 'MVP 1.1 · минимум'], ['11', 'mid', 'MVP 1.1 · середина'], ['11', 'max', 'MVP 1.1 · максимум'], ['10', 'mid', 'План 1.0 · архив · середина']]
     : [['10', 'min', 'План 1.0 · минимум'], ['10', 'mid', 'План 1.0 · середина'], ['10', 'max', 'План 1.0 · максимум'], ['10', 'indep', 'Независимая оценка 1.0']];
   $('#calc').innerHTML = cards.map(([pl, k, name]) => { const s = schedule(k, ST, pl); const end = new Date(start.getTime() + s.endDays * DAY);
-    const sel = pl === pk && k === ST.scen, tag = pl === '11' ? 'предложение' : pl !== pk ? 'для сравнения' : '';
+    const sel = pl === pk && k === ST.scen, tag = pl === '11' ? 'утверждён' : pl !== pk ? 'для сравнения' : '';
     return `<button class="card ${sel ? 'sel' : ''}" data-pl="${pl}" data-sc="${k}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="eyebrow">${name}</span><div class="v">${fmtD(end)}</div><div class="s">${nf(s.hours)} ч${ST.reserve ? ' с резервом' : ' без резерва'} · ${nf(s.endDays / 7, 1)} нед. · ${nf(s.endDays / 30.44, 1)} мес.${tag ? ' · ' + tag : ''}</div></button>`; }).join('');
   $('#calc').onclick = (e) => { const b = e.target.closest('[data-sc]'); if (b) { ST.plan = b.dataset.pl; ST.scen = b.dataset.sc; saveST(); drawGantt(); } };
 }
@@ -635,13 +636,13 @@ function drawGantt() {
     ${lbl}
     <text class="ax" x="12" y="${TOP - 14}">ЭТАП</text>
   </svg>`;
-  $('#ms').innerHTML = msl.join('') + `<p class="note">Даты — расчёт по сценарию «${esc($('#c-sc').selectedOptions[0].text)}»${pk === '11' ? ' (предложение, не утверждено)' : ' (архив)'}, резерв ${ST.reserve ? 'включён' : 'выключен'}, ${ST.hpw} ч/нед., исполнителей: ${ST.people}.</p>`;
+  $('#ms').innerHTML = msl.join('') + `<p class="note">Даты — расчёт по сценарию «${esc($('#c-sc').selectedOptions[0].text)}»${pk === '11' ? ' (утверждён 08.12, оценка)' : ' (архив)'}, резерв ${ST.reserve ? 'включён' : 'выключен'}, ${ST.hpw} ч/нед., исполнителей: ${ST.people}.</p>`;
   // sticky label column on horizontal scroll
   const svg = host.querySelector('svg'); const lblEls = [...svg.querySelectorAll('.lblbg, .lblbg ~ *')];
   host.onscroll = () => { const sx = host.scrollLeft; lblEls.forEach((el) => el.setAttribute('transform', `translate(${sx} 0)`)); };
   host.onscroll();
   const tipFor = (g) => { const r = pos[g.dataset.id]; const s0 = new Date(start.getTime() + r.start * DAY), s1 = new Date(start.getTime() + r.end * DAY);
-    return `<b>${esc(r.id)} · ${esc(r.title)}</b>${r.p11 ? trow('MVP 1.1 (предложение)', rng(r.range[0], r.range[1]) + ' ч') + trow('План 1.0', r.plan10 ? rng(r.plan10[0], r.plan10[1]) + ' ч' : 'нет (новое)') : trow(r.proposed ? 'Оценка (не утверждена)' : ST.scen === 'indep' ? 'Независимая оценка' : 'Утверждено', rng(r.range[0], r.range[1]) + ' ч')}${trow('В расчёте', nf(r.h, 1) + ' ч')}${trow('Сроки', fmtDs(s0) + ' — ' + fmtDs(s1))}${trow('Зависит от', r.deps.join(', ') || '—')}${r.screens && r.screens.length ? trow('Экраны', r.screens.join(', ')) : ''}${r.note ? `<div style="margin-top:6px;color:var(--mute)">${esc(r.note)}</div>` : ''}`; };
+    return `<b>${esc(r.id)} · ${esc(r.title)}</b>${r.p11 ? trow('MVP 1.1 (утверждён)', rng(r.range[0], r.range[1]) + ' ч') + trow('План 1.0', r.plan10 ? rng(r.plan10[0], r.plan10[1]) + ' ч' : 'нет (новое)') : trow(r.proposed ? 'Оценка (не утверждена)' : ST.scen === 'indep' ? 'Независимая оценка' : 'Утверждено', rng(r.range[0], r.range[1]) + ' ч')}${trow('В расчёте', nf(r.h, 1) + ' ч')}${trow('Сроки', fmtDs(s0) + ' — ' + fmtDs(s1))}${trow('Зависит от', r.deps.join(', ') || '—')}${r.screens && r.screens.length ? trow('Экраны', r.screens.join(', ')) : ''}${r.note ? `<div style="margin-top:6px;color:var(--mute)">${esc(r.note)}</div>` : ''}`; };
   host.querySelectorAll('.bar').forEach((g) => {
     g.addEventListener('mousemove', (e) => showTip(e, tipFor(g)));
     g.addEventListener('mouseleave', hideTip);
