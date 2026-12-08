@@ -65,7 +65,7 @@ section{margin-top:28px}
 .sh .eyebrow{flex:0 1 auto}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .grid{display:grid;gap:12px}
-.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.g2w{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .kpi .v{font:600 clamp(24px,3vw,32px)/1.05 var(--m);letter-spacing:-.02em;margin:8px 0 4px}
 .kpi .v small{font-size:.5em;color:var(--mute);font-weight:500;margin-left:4px}
 .kpi .s{color:var(--mute);font-size:12.5px}
@@ -158,6 +158,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 
 /* sync (refresh on demand) + ChatGPT ↔ Claude */
 .sync{display:flex;align-items:center;gap:10px}
+.sync .upd{flex:1 1 auto;overflow-wrap:anywhere}.sync .icobtn{flex:none}/* D-026: кнопка не сжимается, длинная строка статуса переносится */
 .sync .upd b{color:var(--ink);font-weight:500}
 .sync .st{display:inline-flex;align-items:center;gap:5px}
 .sync .st i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--mute)}
@@ -180,7 +181,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 .ai .ev time{font:12px var(--m);color:var(--mute);white-space:nowrap}
 
 @media (max-width:1020px){.g4{grid-template-columns:repeat(2,1fr)}.ctl{grid-template-columns:repeat(3,1fr)}.calc{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}}
-@media (max-width:680px){.g3,.g2{grid-template-columns:1fr}header.top .in{flex-wrap:wrap;row-gap:8px}.sync{order:3;flex:1 0 100%;justify-content:space-between}.sync .upd{text-align:left}.ctl{grid-template-columns:repeat(2,1fr)}.brand small{letter-spacing:.1em}.risk{grid-template-columns:1fr;gap:6px}.icobtn span{display:none}.sync .icobtn span{display:inline}}
+@media (max-width:680px){.g3,.g2,.g2.g2w{grid-template-columns:minmax(0,1fr)}header.top .in{flex-wrap:wrap;row-gap:8px}.sync{order:3;flex:1 0 100%;justify-content:space-between}.sync .upd{text-align:left}.ctl{grid-template-columns:repeat(2,1fr)}.brand small{letter-spacing:.1em}.risk{grid-template-columns:1fr;gap:6px}.icobtn span{display:none}.sync .icobtn span{display:inline}}
 @media (max-width:360px){.g4{grid-template-columns:1fr}.calc{grid-template-columns:1fr}}
 @media (forced-colors:active){.scr button.ds{forced-color-adjust:none}}
 </style>
@@ -236,7 +237,8 @@ function showTip(e, html) {
   if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
   tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
 }
-const hideTip = () => { tip.style.opacity = 0; };
+// D-026: скрытая подсказка уезжает в угол, чтобы после сужения окна не давать горизонтальную прокрутку
+const hideTip = () => { tip.style.opacity = 0; tip.style.left = '0px'; tip.style.top = '0px'; };
 const trow = (k, v) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
 
 /* ---------- calculations from data ---------- */
@@ -320,7 +322,7 @@ function renderMVP() {
       ${card(`<span class="eyebrow">План 1.0 · утверждён</span><div class="v">${rng(P.compare.plan10[0], P.compare.plan10[1])}<small>ч</small></div><div class="s">сохранён как история · независимая оценка 1.0 ${rng(P.compare.independent10[0], P.compare.independent10[1])} ч</div>`, 'kpi')}
       ${['MVP', 'V1.1', 'V1.2'].map((r) => card(`<span class="eyebrow">Экраны · ${r}</span><div class="v">${(rel[r] || []).length}<small>/ 55</small></div><div class="s mono">${esc(span(rel[r] || []))}</div>`, 'kpi')).slice(0, 2).join('')}
     </div>
-    <div class="grid g2" style="grid-template-columns:1.6fr 1fr;margin-top:16px">
+    <div class="grid g2 g2w" style="margin-top:16px">
       <div class="card tw"><span class="eyebrow">Этапы MVP 1.1 в порядке выполнения · часы (план 1.0 → 1.1)</span><table id="mvptab"><thead><tr><th>Этап</th><th class="n">1.0, ч</th><th class="n">1.1, ч</th><th>Зависит от</th></tr></thead><tbody>${P.stages.map((s) => `<tr><td><span class="mono" style="color:var(--mute)">${esc(s.id)}</span> ${esc(s.t)}${s.why ? `<small style="display:block;color:var(--mute)">${esc(s.why)}</small>` : ''}</td><td class="n">${s.plan10 ? rng(s.plan10[0], s.plan10[1]) : 'новое'}</td><td class="n">${rng(s.h[0], s.h[1])}${s.cond ? `<small style="display:block;color:var(--mute)">условно ${rng(s.cond[0], s.cond[1])}</small>` : ''}</td><td class="mono">${esc(s.deps.join(', '))}${s.acc ? `<small style="display:block;color:var(--mute)">приёмка: ${esc(s.acc.join(', '))}</small>` : ''}</td></tr>`).join('')}
         <tr><td><b>Итого без резерва / с резервом</b></td><td></td><td class="n"><b>${rng(k.a, k.b)}</b></td><td class="mono"><b>${rng(k.ra, k.rb)}</b></td></tr></tbody></table></div>
       <div class="card"><span class="eyebrow">По группам, без резерва</span>${grp.map((g) => `<div class="task"><div>${esc(g[0])} — <b class="mono">${rng(g[1], g[2])} ч</b></div></div>`).join('')}
@@ -409,7 +411,7 @@ function render() {
 
   <section id="s-time">
     <div class="sh"><h2>Трудозатраты: план и факт</h2><span class="eyebrow">часы · факт вносится после каждого этапа</span></div>
-    <div class="grid g2" style="grid-template-columns:1.6fr 1fr">
+    <div class="grid g2 g2w">
       <div class="card tw"><table id="tplan"></table></div>
       <div class="card">
         <span class="eyebrow">Записи учёта</span>
@@ -429,7 +431,7 @@ function render() {
 
   <section id="s-budget">
     <div class="sh"><h2>Расходы: план и факт</h2><span class="eyebrow">USD · публичные цены · проверено ${esc(fmtD(upd))}</span></div>
-    <div class="grid g2" style="grid-template-columns:1.6fr 1fr">
+    <div class="grid g2 g2w">
       <div class="card tw"><table>
         <thead><tr><th>Статья</th><th>Плановая цена</th><th>Этап</th></tr></thead>
         <tbody>${D.budget.planned.map((b) => `<tr><td>${b.source ? `<a href="${esc(b.source)}" target="_blank" rel="noopener">${esc(b.item)}</a>` : esc(b.item)}</td><td class="mono">${esc(bval(b))}</td><td class="mono">${esc(b.stage)}</td></tr>`).join('')}</tbody>
@@ -648,7 +650,7 @@ function drawGantt() {
     g.addEventListener('click', (e) => showTip(e, tipFor(g)));
   });
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => window.__D && drawGantt(), 150); });
+let rz; addEventListener('resize', () => { hideTip(); clearTimeout(rz); rz = setTimeout(() => window.__D && drawGantt(), 150); });
 addEventListener('scroll', hideTip, { passive: true });
 
 /* ---------- ChatGPT ↔ Claude: live GitHub data on demand ----------

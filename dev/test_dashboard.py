@@ -12,6 +12,8 @@ DATA = json.load(open(os.path.join(ROOT, 'dashboard', 'project-data.json'), enco
 SRC = open(os.path.join(ROOT, 'dashboard', 'index.html'), encoding='utf-8').read()
 REPO = DATA['automation']['repo']
 fails = 0
+# элементы, выходящие за clientWidth вне контейнеров с собственной прокруткой — для диагностики переполнения
+WIDE = """(()=>{const cw=document.documentElement.clientWidth;return [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(r.right<=cw+0.5)return false;let q=e.parentElement;while(q&&q!==document.body){if(getComputedStyle(q).overflowX!=='visible')return false;q=q.parentElement}return true}).slice(0,6).map(e=>e.tagName+'#'+e.id+'.'+(e.className.baseVal??e.className)+' r='+e.getBoundingClientRect().right.toFixed(1)+' cw='+cw)})()"""
 
 
 def ok(name, cond, info=''):
@@ -85,7 +87,9 @@ def with_auto(**kw):
 
 errors = []
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    # PM-003 r3 (D-026): обычные (не наложенные) полосы прокрутки, как в браузере ChatGPT и на десктопе:
+    # переполнение считается против clientWidth, с учётом видимой вертикальной полосы
+    b = p.chromium.launch(ignore_default_args=['--hide-scrollbars'])
 
     def new_page(w=1440, h=900, theme='dark'):
         ctx = b.new_context(viewport={'width': w, 'height': h})
@@ -201,7 +205,8 @@ with sync_playwright() as p:
     shot_ai(pg, f'{OUT}/1440_dark_section_partial_data503.png')
     pg.screenshot(path=f'{OUT}/1440_dark_header_partial_data503.png', clip={'x': 0, 'y': 0, 'width': 1440, 'height': 120})
     pg.set_viewport_size({'width': 320, 'height': 860}); pg.wait_for_timeout(200)
-    ok('partial_data503_no_overflow_320', pg.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0 and pg.locator('#sync-part').is_visible())
+    pg.wait_for_timeout(300)
+    ok('partial_data503_no_overflow_320', pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth') <= 0 and pg.locator('#sync-part').is_visible(), [pg.evaluate('[document.documentElement.scrollWidth, document.documentElement.clientWidth]'), pg.locator('#sync-part').is_visible(), pg.evaluate(WIDE), pg.evaluate("""[...document.querySelectorAll('*')].filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+0.5&&getComputedStyle(e).overflowX==='visible').slice(0,12).map(e=>e.tagName+'#'+e.id+'.'+(e.className.baseVal??e.className)+' sw='+e.scrollWidth+' cw='+e.clientWidth)""")])
     pg.screenshot(path=f'{OUT}/320_dark_header_partial_data503.png', clip={'x': 0, 'y': 0, 'width': 320, 'height': 200})
     pg.set_viewport_size({'width': 1440, 'height': 900}); pg.wait_for_timeout(200)
     pg.wait_for_timeout(1100)
@@ -271,7 +276,7 @@ with sync_playwright() as p:
     for theme in ('dark', 'light'):
         for w in (320, 390, 768, 1440):
             pg = new_page(w, 860, theme)
-            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            over = pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
             ok(f'no_overflow_{w}_{theme}', over <= 0, over)
             ok(f'refresh_visible_{w}_{theme}', pg.locator('#refresh').is_visible() and pg.locator('#upd').is_visible())
             ok(f'theme_{w}_{theme}', pg.evaluate("document.documentElement.classList.contains('light')") == (theme == 'light'))
@@ -301,7 +306,7 @@ with sync_playwright() as p:
             ids = pg.eval_on_selector_all('#gantt .bar', 'g => g.map((x) => x.dataset.id)')
             ok(f'gantt_no_deferred_{w}', '10' not in ids and '11' not in ids and '14' in ids, ids)
             ok(f'gantt_14_before_5_{w}', pg.evaluate("(() => { const s = schedule('mid', ST); const f = (i) => s.items.find((x) => x.id === i); return f('14').end <= f('5').start && f('14').end <= f('7').start; })()"))
-            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            over = pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
             ok(f'plan11_no_overflow_{w}', over <= 0, over)
             if w == 1440:
                 bx = pg.evaluate("(() => { const r = document.querySelector('#s-mvp').getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height}; })()")
@@ -345,7 +350,7 @@ with sync_playwright() as p:
                 pg.click('#c-pl [data-v="11"]')
                 ok('switch_back_indep_to_mid', pg.evaluate("planKey() === '11' && ST.scen === 'mid'"))
                 pg.click('#c-pl [data-v="10"]')
-            over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+            over = pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
             ok(f'plan_switch_no_overflow_{w}', over <= 0, over)
             pg.click('#c-pl [data-v="11"]')
             pg.locator('#s-gantt').scroll_into_view_if_needed()
