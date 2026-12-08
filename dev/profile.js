@@ -59,7 +59,7 @@ const rerenderP = () => render();
 function render32() {
   const u = me(), g = ensureBikes(u), orders = myOrders(), act = orders.filter((x) => isActiveOrder(x.o)).length;
   const ms = u.id === APP.user ? (S.mechVerified ? 'verified' : u.mechStatus) : u.mechStatus;
-  const mechLabel = { verified: 'Верифицирован', pending: 'Анкета на проверке', none: 'Не активирована' }[ms] || 'Не активирована';
+  const mechLabel = { verified: 'Верифицирован', pending: 'Анкета на проверке', draft: 'Анкета: черновик', returned: 'Анкета возвращена на исправление', none: 'Не активирована' }[ms] || 'Не активирована';
   const st = u.demoStats;
   return pHead('Профиль', `ЭКРАН 32 · ЕДИНЫЙ АККАУНТ · ${S.role === 'mechanic' ? 'MECHANIC' : 'RIDER'}`, 's32') + `<div class="pbody aform">
     <div class="pprof"><span class="avatar" style="width:64px;height:64px;font-size:18px">${esc(u.ini)}</span><div>
@@ -68,10 +68,10 @@ function render32() {
     </div></div>${pErr()}
     <div class="pcard"><span class="eyebrow">Роли · один аккаунт</span>
       <div class="arole on">${svg('Bike', 18)}<span><b>RIDER</b> — помощь, гараж, заказы</span><span class="tagx ok">активна</span></div>
-      <div class="arole ${ms === 'verified' ? 'on' : ''}">${svg(ms === 'verified' ? 'Wrench' : 'Lock', 18)}<span><b>MECHANIC</b> — ${mechLabel}</span><span class="tagx ${ms === 'verified' ? 'ok' : ''}">${ms === 'verified' ? 'доступна' : ms === 'pending' ? 'проверка' : 'нет'}</span></div>
+      <div class="arole ${ms === 'verified' ? 'on' : ''}">${svg(ms === 'verified' ? 'Wrench' : 'Lock', 18)}<span><b>MECHANIC</b> — ${mechLabel}</span><span class="tagx ${ms === 'verified' ? 'ok' : ''}">${ms === 'verified' ? 'доступна' : ms === 'pending' ? 'проверка' : ms === 'returned' ? 'исправить' : ms === 'draft' ? 'черновик' : 'нет'}</span></div>
       <span class="eyebrow" style="margin-top:6px">Активная роль</span>
       <div class="seg"><button class="${S.role === 'rider' ? 'on' : ''}" data-role="rider">${svg('Bike', 18)}RIDER</button><button class="${S.role === 'mechanic' ? 'on' : ''}" data-role="mechanic">${svg(ms === 'verified' ? 'Wrench' : 'Lock', 18)}MECHANIC</button></div>
-      ${ms === 'verified' ? '' : `<button class="btn secondary" data-go="s37">Стать механиком: анкета и верификация (37)</button>`}
+      ${ms === 'verified' ? `<button class="alink" data-go="s40">Статус проверки механика (40)</button>` : `<button class="btn secondary" data-go="s37">${ms === 'none' ? 'Стать механиком: анкета и верификация (37)' : `Анкета механика: ${mechLabel.toLowerCase()} (37)`}</button>`}
       <div class="note">${svg('Info', 14)}Гараж, заказы и история общие для обеих ролей. Роль меняет нижнюю навигацию, маркеры и действия.</div></div>
     <div class="pstats"><div><b>${orders.length}</b><small>заявок ${tagK('real')}</small></div><div><b>${g.length}</b><small>мотоциклов ${tagK('real')}</small></div>
       ${st ? `<div><b>${st.km.toLocaleString('ru-RU')}</b><small>км в пути ${tagK('demo')}</small></div><div><b>${st.countries}</b><small>стран ${tagK('demo')}</small></div>` : ''}</div>
@@ -172,7 +172,7 @@ function render35() {
     <div class="grp"><span class="eyebrow">Верификация</span>
       <div class="rowx"><span>${svg('Phone', 20)}</span><span><b>Телефон</b><small>${u.cc ? `Подтверждён кодом в демо-режиме · ${esc(fullPhone(u.cc, '•• ••• ' + u.phone.slice(-4)))}` : 'Не указан'}</small></span>${tagK('demo')}</div>
       <div class="rowx"><span>${svg('ShieldCheck', 20)}</span><span><b>Документ личности</b><small>Проверка документов</small></span>${tagK('na')}</div>
-      ${prow(ms === 'verified' ? 'data-go="s40"' : 'data-go="s37"', 'BadgeCheck', 'Квалификация механика', ms === 'verified' ? 'Верифицирован (демо) · экран 40' : 'Не активирована · анкета и верификация 37–40', `<span class="tagx">${ms === 'verified' ? 'есть' : 'нет'}</span>`)}</div>
+      ${prow(ms === 'verified' ? 'data-go="s40"' : 'data-go="s37"', 'BadgeCheck', 'Квалификация механика', ms === 'verified' ? 'Верифицирован (демо) · экран 40' : ms === 'none' ? 'Не активирована · анкета и верификация 37–40' : `${(typeof MST !== 'undefined' && MST[ms]) || ms} · 37–40`, `<span class="tagx">${ms === 'verified' ? 'есть' : 'нет'}</span>`)}</div>
     <div class="grp"><span class="eyebrow">Приватность ${tagK('real')}</span>
       <span class="eyebrow" style="font-size:10px">Видимость местоположения</span>
       <div class="seg pseg4">${[['all', 'Всем'], ['contacts', 'Контактам'], ['order', 'Во время заказа'], ['none', 'Скрыто']].map(([k, l]) => `<button class="${APP.privacy.loc === k ? 'on' : ''}" data-p="loc" data-v="${k}">${l}</button>`).join('')}</div>
