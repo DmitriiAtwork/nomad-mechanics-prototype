@@ -125,7 +125,9 @@ with sync_playwright() as p:
                             cm('<!-- nomad-bot:claim issue=7 round=2 -->', at='2030-01-01T10:40:00Z')]})
     pg = new_page()
     t = text(pg)
-    ok('auto_mode_shown', DATA['automation']['mode']['value'] in pg.inner_text('#ai .grid .card .v'), pg.inner_text('#ai .grid .card .v'))
+    _A=DATA['automation']; _m={s['mode'] for s in _A['sides']}
+    _exp=DATA['automation']['mode']['value'] if len(_m)==1 and _A['mode']['value'] in _m else 'РАССИНХРОНИЗИРОВАНО'
+    ok('auto_mode_shown', _exp in pg.inner_text('#ai .grid .card .v'), pg.inner_text('#ai .grid .card .v'))
     ok('auto_live_source', 'живые данные GitHub' in t and pg.get_attribute('#ai', 'data-src') == 'live', t[:200])
     ok('task_number_link', pg.get_attribute('#ai h3 a', 'href') == f'https://github.com/{REPO}/issues/7')
     ok('task_stage_label', 'claude:in-progress' in t and 'Claude — работа и отчёт в Issue' in t)

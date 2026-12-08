@@ -4,7 +4,7 @@
     "slogan": "RIDE. REPAIR. ANYWHERE.",
     "roadmapVersion": "MASTER ROADMAP 1.1 — утверждён владельцем 08.12.2026 для планирования (560–920 ч, 672–1104 ч с резервом) · план 1.0 в архиве",
     "dataVersion": 1,
-    "updated": "2026-12-08T21:35:00+05:00",
+    "updated": "2026-12-08T21:50:00+05:00",
     "updatedBy": "Claude",
     "currency": "USD",
     "timezone": "Asia/Qyzylorda (UTC+05:00)",
@@ -2437,20 +2437,20 @@
     "maxRounds": 3,
     "staleMinutes": 30,
     "mode": {
-      "value": "MANUAL",
-      "since": "2026-12-08T10:21:00+05:00",
-      "source": "Команда владельца gitcheck"
+      "value": "AUTO",
+      "since": "2026-12-08T21:49:00+05:00",
+      "source": "Команда владельца «autogitcheck с 22:30»"
     },
     "blocker": null,
     "sides": [
       {
         "id": "claude",
         "name": "Claude",
-        "mode": "MANUAL",
-        "schedule": "disabled",
+        "mode": "AUTO",
+        "schedule": "enabled",
         "confirmed": true,
-        "checkedAt": "2026-12-08T10:21:00+05:00",
-        "evidence": "По команде владельца gitcheck 08.12 10:21 (UTC+5) задание по расписанию отключено (не удалено); последний плановый запуск — 08.12 около 09:41. Источник: сервер заданий Claude"
+        "checkedAt": "2026-12-08T21:49:30+05:00",
+        "evidence": "Задание по расписанию включено 08.12 21:49 (UTC+5), cron 30 8-23 Asia/Qyzylorda, первый запуск — слот 22:30. Лимит 08.12 исчерпан: до 09.12 08:30 запуски ответят CAP. Источник: сервер заданий Claude"
       },
       {
         "id": "chatgpt",
@@ -2556,6 +2556,11 @@
         "verdict": null
       },
       "events": [
+        {
+          "at": "2026-12-08T16:49:27Z",
+          "t": "Claude: режим AUTO по команде владельца (autogitcheck с 22:30), расписание включено",
+          "ref": 7
+        },
         {
           "at": "2026-12-08T16:35:00Z",
           "t": "Отчёт Claude (раунд 1) → claude:review · сверх суточного лимита по решению владельца",
