@@ -286,3 +286,9 @@
 .mchk{display:flex;flex-direction:column;gap:6px;font-size:13.5px}.mchk span{display:flex;gap:8px;align-items:flex-start;color:var(--mute)}.mchk span.ok{color:var(--ok)}.mchk .ic{flex:none;margin-top:2px}
 .msum span:nth-child(even){white-space:normal;overflow-wrap:anywhere}.msum{grid-template-columns:auto minmax(0,1fr)}
 .mok{box-shadow:inset 0 0 0 1px rgba(95,180,124,.5)}
+/* ---------- этап 8: рабочий кабинет механика ---------- */
+.w8 .grp{display:flex;flex-direction:column;gap:10px}
+.w8row small{display:block;overflow-wrap:anywhere}.w8row .w8desc{color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.w8calc{grid-template-columns:auto minmax(0,1fr)}.w8calc span:nth-child(even){white-space:normal;overflow-wrap:anywhere;text-align:right}
+.w8text{margin:8px 0 0;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.w8chk{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.w8chk>span{font-size:14px}.w8chk .sxchip{min-height:36px}
