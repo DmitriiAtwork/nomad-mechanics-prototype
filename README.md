@@ -2,7 +2,7 @@
 
 Актуальная версия: **DS 1.0.2** — https://dmitriiatwork.github.io/nomad-mechanics-prototype/
 
-Тестовый адрес единого прототипа (этап 6: чат, смета, заказ-наряд, демо-оплата и оценка — экраны 17–22, на независимой приёмке; предыдущие: `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
+Тестовый адрес единого прототипа (этап 6: чат, смета, заказ-наряд, демо-оплата и оценка — экраны 17–22, принят по независимому QA; предыдущие: `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
 
 Предыдущие версии: [`versions/ds-1.0.1.html`](versions/ds-1.0.1.html). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
