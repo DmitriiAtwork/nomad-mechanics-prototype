@@ -298,7 +298,7 @@ with sync_playwright() as p:
             def hn(v):  # число в формате страницы (ru-RU, неразрывный пробел в тысячах)
                 return pg.evaluate(f"rng({v[0]}, {v[1]})").replace("\xa0", " ").replace("\u202f", " ")
             ok(f'plan11_totals_shown_{w}', hn((round(a * r), round(bb * r))) in t and hn((a, bb)) in t, t[:300])
-            ok(f'plan11_status_not_approved_{w}', 'не утверждено' in pg.inner_text('#s-mvp .sh').lower())
+            ok(f'plan11_status_from_data_{w}', DATA['plan11']['status'].lower() in pg.inner_text('#s-mvp .sh').lower())
             rows = pg.eval_on_selector_all('#mvptab tbody tr', 'r => r.length')
             ok(f'plan11_rows_{w}', rows == len(P11['stages']) + 1, rows)
             ok(f'plan11_cond_and_acc_shown_{w}', all(('приёмка: ' + ', '.join(x['acc'])) in t for x in P11['stages'] if x.get('acc'))

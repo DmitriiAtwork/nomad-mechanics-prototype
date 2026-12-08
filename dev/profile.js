@@ -9,7 +9,7 @@ const tagK = (k) => `<span class="pk ${k}">${PK[k]}</span>`;
 let BIKE_SEQ = 100;
 function ensureBikes(u) { (u.garage || (u.garage = [])).forEach((b) => { if (!b.id) { BIKE_SEQ += 1; b.id = `B${BIKE_SEQ}`; } }); return u.garage; }
 /* демо-данные основного аккаунта (помечены) */
-Object.assign(USERS.ilya.garage[0], { id: 'B1', plate: 'GE 7781 TB', vin: 'JH2SD1013NK200481', demoHistory: [
+Object.assign(USERS.ilya.garage[0], { cls: 'adv', pwr: 'ice', id: 'B1', plate: 'GE 7781 TB', vin: 'JH2SD1013NK200481', demoHistory: [
   { date: '2026-10-02', title: 'ТО-40 000: масло, фильтры, свечи', by: 'Moto Centre Tbilisi', amount: '€310' },
   { date: '2026-06-14', title: 'Замена передних колодок', by: 'Biker Nest, Ош', amount: '18 000 ₸' }] });
 Object.assign(USERS.ilya.garage[1], { id: 'B2', plate: '—', vin: 'VBKTU7400MM731122', note: 'хранится дома', demoHistory: [{ date: '2026-04-03', title: 'ТО-30 000', by: 'KTM Riga', amount: '€240' }] });
@@ -94,7 +94,9 @@ const bikeForm = (b, idp) => `<div class="pform">
   <div class="arow2"><div class="afield"><label for="${idp}-year">Год</label><input id="${idp}-year" data-pf="year" inputmode="numeric" maxlength="4" value="${esc(b.year || '')}"></div>
     <div class="afield"><label for="${idp}-km">Пробег, км</label><input id="${idp}-km" data-pf="km" inputmode="numeric" maxlength="6" value="${esc(b.km ?? '')}"></div></div>
   <div class="arow2"><div class="afield"><label for="${idp}-plate">Госномер</label><input id="${idp}-plate" data-pf="plate" maxlength="12" value="${esc(b.plate && b.plate !== '—' ? b.plate : '')}"></div>
-    <div class="afield"><label for="${idp}-vin">VIN</label><input id="${idp}-vin" data-pf="vin" maxlength="17" value="${esc(b.vin || '')}"></div></div></div>`;
+    <div class="afield"><label for="${idp}-vin">VIN</label><input id="${idp}-vin" data-pf="vin" maxlength="17" value="${esc(b.vin || '')}"></div></div>
+  <div class="arow2"><div class="afield"><label for="${idp}-cls">Класс · необязательно</label><select id="${idp}-cls" data-pf="cls"><option value="">Не указан</option>${CLS.map(([k, l]) => `<option value="${k}" ${b.cls === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="afield"><label for="${idp}-pwr">Силовая установка · необязательно</label><select id="${idp}-pwr" data-pf="pwr"><option value="">Не указана</option>${PWR.map(([k, l]) => `<option value="${k}" ${b.pwr === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>`;
 let FORM = {};
 function render33() {
   const u = me(), g = ensureBikes(u);
@@ -134,7 +136,7 @@ function render34() {
   const hist = bikeHistory(b), demo = b.demoHistory || [];
   return pHead(bikeName(b), `ЭКРАН 34 · ${b.year || '—'} · ${b.id === u.primary ? 'ОСНОВНОЙ' : 'ГАРАЖ'}`, 's34') + `<div class="pbody aform">
     ${P_EDIT === 'bike' ? `<div class="pcard"><span class="eyebrow">Редактирование</span>${bikeForm(FORM, 'eb')}${pErr()}<div class="sxrow"><button class="btn primary" data-p="editsave">Сохранить</button><button class="btn secondary" data-p="canceledit">Отмена</button></div></div>`
-      : `<div class="pcard"><div class="calc"><span>Марка</span><span>${esc(b.brand)}</span><span>Модель</span><span>${esc(b.model)}</span><span>Год</span><span>${b.year || '—'}</span><span>Пробег</span><span>${fmtKmP(b.km)}</span><span>Госномер</span><span>${esc(b.plate || '—')}</span><span>VIN</span><span>${esc(b.vin || '—')}</span></div>
+      : `<div class="pcard"><div class="calc"><span>Марка</span><span>${esc(b.brand)}</span><span>Модель</span><span>${esc(b.model)}</span><span>Год</span><span>${b.year || '—'}</span><span>Пробег</span><span>${fmtKmP(b.km)}</span><span>Госномер</span><span>${esc(b.plate || '—')}</span><span>VIN</span><span>${esc(b.vin || '—')}</span><span>Класс</span><span>${b.cls ? esc(CLS_L[b.cls]) : 'не указан'}</span><span>Силовая установка</span><span>${b.pwr ? esc(PWR_L[b.pwr]) : 'не указана'}</span></div>
         <div class="sxrow3"><button class="btn secondary" data-p="editbike">Изменить</button>${b.id === u.primary ? '' : `<button class="btn secondary" data-p="primary" data-v="${b.id}">Сделать основным</button>`}<button class="btn secondary" data-p="askdel">Удалить</button></div></div>`}
     <button class="btn primary" data-p="sosbike" data-v="${b.id}">${svg('Siren', 18)}Запросить помощь для этого мотоцикла</button>
     <div class="grp"><span class="eyebrow">Сервисная история · заказы в прототипе ${tagK('real')}</span>
@@ -143,7 +145,7 @@ function render34() {
     ${demo.length ? `<div class="grp"><span class="eyebrow">Ранее · ${tagK('demo')}</span><div class="golist">${demo.map((h) => `<div class="go"><span class="nb">ДЕМО</span><span><b>${esc(h.title)}</b><small>${dmy(h.date)} · ${esc(h.by)}</small></span><span class="lk">${esc(h.amount)}</span></div>`).join('')}</div></div>` : ''}
     <div class="grp"><span class="eyebrow">Регламент обслуживания · ${tagK('demo')}</span>${REGS.map(([n, every, done]) => { const p = Math.min(100, Math.round(done / every * 100)); return `<div class="preg"><span>${n}</span><small>каждые ${fmtKmP(every)} · ${done.toLocaleString('ru-RU')} / ${every.toLocaleString('ru-RU')}</small><i><b style="width:${p}%" class="${p >= 100 ? 'over' : ''}"></b></i></div>`; }).join('')}
       <div class="note">${svg('Info', 14)}<span>Регламент производителя и напоминания о ТО ${tagK('na')} — показаны демо-значения.</span></div></div>
-    <button class="btn secondary" data-go="s07">Записаться на обслуживание (экран 07 · этап 5)</button>
+    <button class="btn secondary" data-p="svcbike" data-v="${b.id}">${svg('Search', 18)}Найти сервис для этого мотоцикла (08)</button>
   </div>${pModal()}`;
 }
 
@@ -238,7 +240,7 @@ function bikeError(f) {
   if (f.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(f.vin)) return 'VIN — 17 символов, без I, O, Q.';
   return '';
 }
-const normBike = (f) => ({ brand: f.brand, model: f.model.trim(), year: +f.year, km: f.km ? +f.km : null, plate: (f.plate || '').trim().toUpperCase() || '—', vin: (f.vin || '').trim().toUpperCase() });
+const normBike = (f) => ({ brand: f.brand, model: f.model.trim(), year: +f.year, km: f.km ? +f.km : null, plate: (f.plate || '').trim().toUpperCase() || '—', vin: (f.vin || '').trim().toUpperCase(), cls: CLS_L[f.cls] && f.cls !== UNK ? f.cls : null, pwr: PWR_L[f.pwr] && f.pwr !== UNK ? f.pwr : null });
 const bikeInActive = (id) => { const x = myOrders().find((y) => isActiveOrder(y.o)); return !!(x && x.o.req && x.o.req.bike && x.o.req.bike.id === id); };
 page.addEventListener('input', (e) => { const k = e.target.dataset.pf; if (!k) return; FORM[k] = e.target.value; if ((k === 'year' || k === 'km') && /\D/.test(e.target.value)) { e.target.value = e.target.value.replace(/\D/g, ''); FORM[k] = e.target.value; } });
 page.addEventListener('change', (e) => { const k = e.target.dataset.pf; if (k) FORM[k] = e.target.value; });
@@ -258,6 +260,7 @@ page.addEventListener('click', (e) => {
   else if (a === 'askdel') { const bk = g.find((x) => x.id === APP.bikeSel); P_MODAL = bikeInActive(bk.id) ? `<h3>Нельзя удалить</h3><p class="sxlead">${esc(bikeName(bk))} указан в активной SOS-заявке. Удалить можно после её завершения или отмены.</p><button class="btn secondary" data-p="closemodal">Понятно</button>`
     : `<h3>Удалить ${esc(bikeName(bk))}?</h3><p class="sxlead">Мотоцикл исчезнет из гаража. Заказы по нему останутся в истории.</p><button class="btn danger" data-p="dodel">Удалить</button><button class="btn secondary" data-p="closemodal">Отмена</button>`; rerenderP(); }
   else if (a === 'dodel') { const i = g.findIndex((x) => x.id === APP.bikeSel); const bk = g[i]; g.splice(i, 1); if (DRAFT.bikeIdx === i) DRAFT.bikeIdx = null; else if (DRAFT.bikeIdx > i) DRAFT.bikeIdx -= 1; if (u.primary === bk.id) u.primary = g[0] ? g[0].id : null; P_MODAL = null; APP.bikeSel = null; toast(`Удалён: ${bikeName(bk)}`); go('s33', { replace: true }); }
+  else if (a === 'svcbike') { setBike(v); SF_INIT = true; go('s08'); }
   else if (a === 'closemodal') { P_MODAL = null; rerenderP(); }
   else if (a === 'toggle') { const [grp, key] = v.split('.'); APP[grp][key] = !APP[grp][key]; rerenderP(); }
   else if (a === 'loc') { APP.privacy.loc = v; rerenderP(); }
