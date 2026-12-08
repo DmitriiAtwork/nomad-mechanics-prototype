@@ -277,7 +277,9 @@
 /* ---------- этап 7: анкета и верификация механика ---------- */
 .mech .grp{display:flex;flex-direction:column;gap:10px}
 .mech.ro .sxchip{opacity:.6;pointer-events:none}
-.msteps{display:flex;gap:6px;margin:0;padding:0;list-style:none}.msteps li{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);padding:6px 8px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2);overflow-wrap:anywhere}
+.msteps{display:flex;gap:6px;margin:0;padding:0;list-style:none}.msteps li{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);padding:6px 8px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap;word-break:keep-all;hyphens:none}
+@media (max-width:400px){.msteps li{flex-direction:column;gap:3px;padding:6px 4px;text-align:center}}
+.mrole{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);padding-left:30px}.mrole b{color:var(--ink);font-weight:500}
 .msteps li span{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:500 11px var(--m);box-shadow:inset 0 0 0 1px var(--line-2)}
 .msteps li.on{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .mlist{margin:0;padding-left:20px;font-size:14px;line-height:1.6}

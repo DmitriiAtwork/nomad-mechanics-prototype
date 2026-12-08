@@ -11,7 +11,7 @@ const MSVC = SVC5.filter(([k]) => !['mobile', 'tow', 'evhv'].includes(k));
 const MEXP = [['lt1', 'до 1 года'], ['1-3', '1–3 года'], ['3-5', '3–5 лет'], ['5-10', '5–10 лет'], ['10+', 'более 10 лет']];
 const MLANG = ['RU', 'KZ', 'EN', 'UZ', 'KG', 'TR'];
 const MEQ = ['Диагностический сканер', 'Подъёмник', 'Шиномонтаж', 'Балансировка', 'Набор для цепей', 'Сварка', 'Зарядка EV (Type 2)', 'Компрессор'];
-const MST = { none: 'Не начата', draft: 'Анкета: черновик', pending: 'На проверке', returned: 'Возвращена на исправление', verified: 'Проверка пройдена' };
+const MST = { none: 'Не начата', draft: 'Анкета: черновик', pending: 'На проверке', returned: 'Возвращена на исправление', verified: 'Проверка пройдена · ДЕМО' };
 const MRET = 'Цены указаны не для всех заявленных услуг; уточните опыт работы с электро (тестовая причина)';
 /* демо-пользователь без роли механика — для проверки подключения роли с нуля */
 if (!USERS.dana) { USERS.dana = { id: 'dana', name: 'Dana Seitkali', ini: 'DS', test: true, note: 'Тестовый райдер без роли механика (этап 7)', role: 'rider', mechVerified: false, mechStatus: 'none', avail: false, pro: false, cc: 'KZ', phone: '7071112233', garage: [{ brand: 'Yamaha', model: 'MT-07', year: 2021, km: 21400, cls: 'naked', pwr: 'ice' }] }; ensureBikes(USERS.dana); USERS.dana.primary = USERS.dana.garage[0].id; }
@@ -29,7 +29,7 @@ function mErr38(a) {
 }
 const priced = (a) => [...a.svc, ...(a.fmt.includes('tow') ? ['tow'] : [])];
 function mErr39(a) {
-  for (const k of priced(a)) { const v = a.prices[k]; if (!/^\d{3,7}$/.test(String(v || '')) || +v < 1000 || +v > 1000000) return `Цена «${SVC5_L[k]}»: от 1 000 до 1 000 000 ₸, целым числом.`; }
+  for (const k of priced(a)) { const v = a.prices[k]; if (!/^\d{3,7}$/.test(String(v || '')) || +v < 1000 || +v > 1000000) return `Цена «${SVC5_L[k]}»: от 1\u00a0000 до 1\u00a0000\u00a0000\u00a0₸, целым числом.`; }
   if (a.fmt.includes('mobile') && (!/^\d{1,3}$/.test(String(a.radius)) || +a.radius < 1 || +a.radius > 100)) return 'Радиус выезда: от 1 до 100 км.';
   return '';
 }
@@ -49,7 +49,7 @@ function render37() {
     : st === 'pending' ? `<button class="btn primary" data-go="s40">Анкета на проверке — статус (40)</button>`
       : st === 'returned' ? `<button class="btn primary" data-go="s38">Исправить анкету (38)</button><button class="btn secondary" data-go="s40">Причина возврата (40)</button>`
         : st === 'draft' ? `<button class="btn primary" data-go="s${a.step}">Продолжить черновик · шаг ${a.step - 37} из 3</button>` : `<button class="btn primary" data-go="s38" data-m="start">Начать анкету</button>`;
-  return pageHead('Стать механиком', `ЭКРАН 37 · M01 · ${esc(MST[st]).toUpperCase()}`, 's37') + `<div class="pbody aform mech">
+  return pageHead('Стать механиком', `ЭКРАН 37 · ${st === 'verified' ? 'ДЕМО · ПРОВЕРКА ПРОЙДЕНА' : esc(MST[st]).toUpperCase()}`, 's37') + `<div class="pbody aform mech">
     <div class="pcard"><span class="eyebrow">Как подключить роль</span><ol class="mlist"><li><b>Специализация</b> — формат, услуги, опыт, техника (38)</li><li><b>Оборудование и цены</b> — ориентиры цен, радиус выезда (39)</li><li><b>Проверка</b> — отправка анкеты и решение (40)</li></ol></div>
     <div class="pcard"><span class="eyebrow">Что откроется после проверки</span><ul><li>Роль MECHANIC в том же аккаунте и переключение ролей</li><li>Заявки помощи рядом, предложения и сметы — этапы 8–9</li><li>Кабинет механика (41) — этап 8</li></ul></div>
     <div class="pcard"><span class="eyebrow">Условия</span><div class="calc"><span>Комиссия платформы с работ</span><span>${pct(RATES.mechCommission)}</span><span>Сбор с клиента (не с вас)</span><span>${pct(RATES.riderFee)}</span></div>
@@ -63,7 +63,7 @@ function render37() {
 function render38() {
   const u = me(), st = mStatus(u), a = mApp(u), ed = mEditable(st), dis = ed ? '' : 'disabled';
   const grp = (title, body, note = '') => `<div class="grp"><span class="eyebrow">${title}</span><div class="sxchips" ${ed ? '' : 'aria-disabled="true"'}>${body}</div>${note}</div>`;
-  return pageHead('Анкета: специализация', `ЭКРАН 38 · M02 · ШАГ 1 ИЗ 3`, 's38') + `<div class="pbody aform mech ${ed ? '' : 'ro'}">${mSteps('s38')}${mLocked(st)}${mOffline()}
+  return pageHead('Специализация', 'ЭКРАН 38 · АНКЕТА · ШАГ 1 ИЗ 3', 's38') + `<div class="pbody aform mech ${ed ? '' : 'ro'}">${mSteps('s38')}${mLocked(st)}${mOffline()}
     ${grp('Формат работы', MF.map(([k, l]) => chipM('fmt', k, a.fmt.includes(k), l)).join(''))}
     ${grp('Услуги', MSVC.map(([k, l]) => chipM('svc', k, a.svc.includes(k), l)).join(''))}
     <div class="afield"><label for="m-exp">Опыт</label><select id="m-exp" data-mf="exp" ${dis}><option value="">—</option>${MEXP.map(([k, l]) => `<option value="${k}" ${a.exp === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -83,7 +83,7 @@ function render38() {
 function render39() {
   const u = me(), st = mStatus(u), a = mApp(u), ed = mEditable(st), dis = ed ? '' : 'disabled';
   const ps = priced(a);
-  return pageHead('Анкета: оборудование и цены', 'ЭКРАН 39 · M03 · ШАГ 2 ИЗ 3', 's39') + `<div class="pbody aform mech ${ed ? '' : 'ro'}">${mSteps('s39')}${mLocked(st)}${mOffline()}
+  return pageHead('Цены и оснащение', 'ЭКРАН 39 · АНКЕТА · ШАГ 2 ИЗ 3', 's39') + `<div class="pbody aform mech ${ed ? '' : 'ro'}">${mSteps('s39')}${mLocked(st)}${mOffline()}
     <div class="grp"><span class="eyebrow">Цены — ориентир, ₸</span>${ps.length ? ps.map((k) => `<div class="afield mprice"><label for="m-p-${k}">${esc(SVC5_L[k])}</label><input id="m-p-${k}" data-mf="price" data-k="${k}" inputmode="numeric" maxlength="7" placeholder="например, 10000" value="${esc(a.prices[k] || '')}" ${dis}></div>`).join('') : `<p class="note">${svg('Info', 14)}<span>Сначала выберите услуги на шаге 1.</span></p>`}
       <p class="note">${svg('Info', 14)}<span>Ориентир для клиента. Итоговая цена — по согласованной смете (этап 6).</span></p></div>
     <div class="grp"><span class="eyebrow">Оборудование</span><div class="sxchips">${MEQ.map((e) => chipM('equip', e, a.equip.includes(e), e)).join('')}</div></div>
@@ -115,7 +115,7 @@ function render40() {
     ${!online() ? '<small class="d6why">Нет сети — отправка недоступна и не уйдёт автоматически.</small>' : ''}`;
   const test = st === 'pending' ? `<details class="sxtest mtest" open><summary>${svg('Users', 14)}ТЕСТ · решение проверяющего</summary><div class="note">Только для демонстрации. Настоящей проверки документов нет.</div>
     <div class="oact"><button data-m="approve" ${online() ? '' : 'disabled'}><span>Одобрить (демо)<small>${online() ? 'откроет роль MECHANIC' : 'нет сети'}</small></span></button><button data-m="return" ${online() ? '' : 'disabled'}><span>Вернуть на исправление (демо)<small>с причиной</small></span></button></div></details>` : '';
-  return pageHead('Верификация механика', `ЭКРАН 40 · M04 · ${esc(MST[st]).toUpperCase()}`, 's40') + `<div class="pbody aform mech">${demoVer ? '' : mSteps('s40')}${mOffline()}${body}${test}
+  return pageHead('Верификация', `ЭКРАН 40 · ${st === 'verified' ? 'ДЕМО · ПРОВЕРКА ПРОЙДЕНА' : esc(MST[st]).toUpperCase()}`, 's40') + `<div class="pbody aform mech">${demoVer ? '' : mSteps('s40')}${mOffline()}${body}${test}
     <div class="pcard"><span class="eyebrow">Анкета · заявлено исполнителем</span>${mSummary(a)}
       <p class="note">${svg('ShieldAlert', 14)}<span>Проверено: ${st === 'verified' && !demoVer ? 'анкета одобрена тестовым решением; документы, сертификаты и EV-квалификация не проверялись' : 'ничего'}. Заявленные сведения не делают аккаунт проверенным исполнителем и не добавляют его в выдачу поиска (05–08).</span></p></div>
     <div class="note">${svg('Info', 14)}<span>Загрузка документов, удостоверений и сертификатов, серверное хранение и проверка ${tagK('na')}. Реальные документы не запрашиваются.</span></div>

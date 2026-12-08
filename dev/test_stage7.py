@@ -86,8 +86,15 @@ async def m():
     await hs(pg,'s41',150); ok('B_41_open_after_approval', not await ev(pg,"!!document.querySelector('.page .guard')"))
     await pg.evaluate(F+".setRole('rider')")
     ok('B_not_in_search_results', 'Dana' not in json.dumps(await ev(pg,F+".results()")) and not await ev(pg,"window.__frame.COMP && Object.values(window.__frame.COMP).some(c=>c.prov==='dana')"))
+    # ---------- R2 (QA раунд 1): метка ДЕМО у статуса роли; подписи шагов на узком экране ----------
+    await hs(pg,'s03',80); await hs(pg,'s32',200); card=await ev(pg,"[...document.querySelectorAll('.page .pcard')].find(c=>c.innerText.includes('MECHANIC —'))?.innerText||''")
+    ok('R2_32_role_demo_label_dana', 'MECHANIC — Верифицирован · ДЕМО' in card and 'Роль: доступна' in card and 'документы, сертификаты и квалификация не проверялись' in card and 'ДЕМО' in card.split('Роль: доступна')[1], card)
+    await hs(pg,'s37',150); ok('R2_37_status_demo', 'ДЕМО' in await pg.inner_text('.page .phead') and 'проверка пройдена · ДЕМО' in await txt(pg))
+    await hs(pg,'s35',150); ok('R2_35_status_demo', 'Верифицирован (демо)' in await txt(pg))
     # ---------- C. Черновик и статус — свои у каждого аккаунта ----------
     await pg.evaluate(F+".switchParticipant('ilya')"); await pg.wait_for_timeout(200)
+    await hs(pg,'s32',200); card=await ev(pg,"[...document.querySelectorAll('.page .pcard')].find(c=>c.innerText.includes('MECHANIC —'))?.innerText||''")
+    ok('R2_32_role_demo_label_ilya', 'Верифицирован · ДЕМО' in card and 'не проверялись' in card)
     ok('C_per_account', (await app(pg,'ilya'))['fmt']==[] and sorted((await app(pg,'dana'))['fmt'])==['mobile','workshop'] and await mst(pg,'ilya')=='verified', json.dumps(await app(pg,'dana'))[:200])
     # ---------- D. Без контекста, гость, роль MECHANIC ----------
     await pg.evaluate(F+".setRole('mechanic')"); await hs(pg,'s37',150)
@@ -116,6 +123,13 @@ async def m():
           if r=='s40': vis['err']=await ev(pg,"(()=>{const e=document.querySelector('.page .aerr');if(!e)return false;const r=e.getBoundingClientRect(),n=document.querySelector('.nav'),nb=n&&getComputedStyle(n).display!=='none'?n.getBoundingClientRect().top:innerHeight;return r.height>0&&r.top>=0&&r.bottom<=Math.min(innerHeight,nb)})()")
           if r=='s40e': vis['cta']=await ev(pg,"(()=>{const e=document.querySelector('[data-m=submit]');e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return r.height>=44&&r.bottom<=innerHeight})()")
           await pg.screenshot(path=f'{OUT}/{w}_{theme}_{r}.png')
+        await hs(pg,'s03',80); await hs(pg,'s40',150)
+        steps=await ev(pg,"""[...document.querySelectorAll('.msteps li')].map(li=>{const tn=[...li.childNodes].find(n=>n.nodeType===3);const r=document.createRange();r.selectNodeContents(tn);const lines=new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size;return [tn.textContent,lines,li.scrollWidth<=li.clientWidth]})""")
+        ok(f'R2_steps_labels_whole_{w}_{theme}', len(steps)==3 and all(x[1]==1 and x[2] for x in steps), json.dumps(steps,ensure_ascii=False))
+        heads={}
+        for r in ['s37','s38','s39','s40']:
+          await hs(pg,'s03',60); await hs(pg,r,120); heads[r]=await ev(pg,"(()=>{const h=document.querySelector('.page .phead h2');return h.scrollWidth<=h.clientWidth})()")
+        ok(f'R2_titles_whole_{w}_{theme}', all(heads.values()), json.dumps(heads))
         ok(f'no_overflow_{w}_{theme}', not bad, json.dumps(bad))
         ok(f'error_and_cta_visible_{w}_{theme}', all(vis.values()) and len(vis)==2, json.dumps(vis))
         ok(f'no_errors_{w}_{theme}', not pg.errs, str(pg.errs[:2]))
