@@ -124,7 +124,9 @@ async def m():
     for r in ['s15','s16','s17','s18','s22']:
       await hs(pg,r); res[r]=not await ev(pg,"!!document.querySelector('.page .guard')")
     await hs(pg,'s21'); links=await ev(pg,"[...document.querySelectorAll('.page [data-go]')].map(e=>e.dataset.go)")
-    ok('requester_access_any_role', all(res.values()) and links==['s48','s22'], json.dumps(res)+str(links))
+    own=await ev(pg,"[...document.querySelectorAll('.page .d6row')].map(e=>e.dataset.deal)")
+    cur_sos=await ev(pg,F+".ORDER_RAW.sos")
+    ok('requester_access_any_role', all(res.values()) and links[0]=='s48' and set(links[1:])=={'s22'} and len(own)==len(links)-1 and any(k.startswith(f'sos:{cur_sos}:') for k in own), json.dumps(res)+str(links)+str(own))
     await pg.evaluate(F+".setRole('rider')")
     # ---------- безопасность SOS ----------
     await pg.evaluate(F+".S.country='TJ'"); await hs(pg,'s09'); t=await txt(pg)

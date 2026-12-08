@@ -242,12 +242,13 @@ function render07() {
   const places = Object.keys(PLACE5).filter((k) => (k === 'workshop' ? c.workshop : c.svc.includes(k)));
   if (q.status === 'sent') {
     return pageHead('Запрос стоимости', 'ЭКРАН 07 · R07 · ЖДЁМ ОТВЕТ · ДЕМО', 's07') + `<div class="pbody aform sf">
-      <div class="pstat sfsent" role="status">${svg('Hourglass', 18)}<div><b>Запрос отправлен, ждём ответ.</b> ${tagK('demo')} ${esc(p.name)} ответит ценой или уточняющим вопросом.</div></div>
+      <div class="pstat sfsent" role="status">${svg('Hourglass', 18)}<div>${q.dst && q.dst !== 'sent' ? `<b>Исполнитель ответил.</b> ${tagK('demo')} Статус: ${esc((typeof D6_ST !== 'undefined' && D6_ST[q.dst]) || q.dst)} — продолжение в чате (22) и смете (17).` : `<b>Запрос отправлен, ждём ответ.</b> ${tagK('demo')} ${esc(p.name)} ответит ценой или уточняющим вопросом.`}</div></div>
       <div class="pcard"><div class="calc"><span>Исполнитель</span><span>${esc(p.name)}</span><span>Услуги</span><span>${esc(q.svc.map((s) => SVC5_L[s]).join(', '))}</span><span>Где</span><span>${PLACE5[q.place]}</span><span>Когда</span><span>${TIME5.find((t) => t[0] === q.time)[1]}</span><span>Отправлено</span><span>${esc(q.at)}</span></div>${q.comment ? `<p>${esc(q.comment)}</p>` : ''}</div>
       ${critCard(p, q, true)}
       <div class="note">${svg('Info', 14)}<span>Это демонстрация: исполнителю ничего не отправлено, ответ не придёт ${tagK('demo')}. Ответ с ценой, смета и чат — этап 6; оплата в этом сценарии не выполняется.</span></div>
+      ${q.deal ? `<button class="btn primary" data-go="s22" data-deal="req:${q.deal}">${svg('MessageCircle', 18)}Открыть чат по запросу ${q.deal} (22)</button>` : ''}
       <button class="btn secondary" data-sf="backsearch">${svg('ArrowLeft', 18)}К результатам поиска</button>
-      <button class="btn secondary" data-sf="withdraw">Отозвать запрос (ДЕМО)</button>
+      ${!q.dst || q.dst === 'sent' ? '<button class="btn secondary" data-sf="withdraw">Отозвать запрос (ДЕМО)</button>' : '<p class="note">Исполнитель уже ответил — запрос нельзя отозвать, обсудите в чате.</p>'}
     </div>`;
   }
   return pageHead('Запрос стоимости', 'ЭКРАН 07 · R07 · RIDER', 's07') + `<div class="pbody aform sf">

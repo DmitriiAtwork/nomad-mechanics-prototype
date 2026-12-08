@@ -127,8 +127,9 @@ async def m():
     await pg.evaluate(F+".setRole('rider')"); await pg.wait_for_timeout(150)
     await pg.click('.nav button >> nth=2'); await pg.wait_for_timeout(200)
     links=await pg.evaluate("[...document.querySelectorAll('.page [data-go]')].map(e=>e.dataset.go)")
-    await pg.click('.page [data-go=s22]'); await pg.wait_for_timeout(200); st=await pg.evaluate(OPENED)
-    ok('P2_rider_21_to_22', links==['s22'] and st['route']=='s22' and not st['guard'] and await pg.evaluate("document.querySelector('.app').classList.contains('pagenonav')"), str(links)+json.dumps(st,ensure_ascii=False))
+    # этап 6: 21 — реальный список диалогов; без заказов — пустое состояние, 22 без контекста не подменяет заказ
+    await pg.evaluate("location.hash='s22'"); await pg.wait_for_timeout(200); st=await pg.evaluate(OPENED); t22=await pg.inner_text('.page')
+    ok('P2_rider_21_to_22', links==['s08','s09'] and st['route']=='s22' and not st['guard'] and 'Заказ не выбран' in t22 and await pg.evaluate("!!document.querySelector('.page [data-go=s21]') && document.querySelector('.app').classList.contains('pagenonav')"), str(links)+json.dumps(st,ensure_ascii=False))
     # матрица фактического доступа ко всем 55 экранам для обеих ролей (верифицированный аккаунт)
     acc={}
     for role in ('rider','mechanic'):

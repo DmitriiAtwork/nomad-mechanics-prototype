@@ -43,7 +43,7 @@ const bikeName = (b) => (b ? `${b.brand} ${b.model}` : '—');
 const dmy = (iso) => (iso ? new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—');
 const fmtKmP = (n) => (n || n === 0 ? `${Number(n).toLocaleString('ru-RU').replace(/ /g, ' ')} км` : '—');
 const svcStatusRu = (k) => (XT.ru.st[k] || k);
-const svcCur = (s) => (s.estimate && ['approved', 'inwork', 'done'].includes(s.status) ? s.estimate.amount : s.accepted ? s.accepted.price : 0);
+const svcCur = (s) => svcPrice(s);                            // одна функция цены для 16, 18, 19 и 36
 
 /* ---------- общие элементы ---------- */
 let P_ERR = '', P_MODAL = null, P_TAB36 = 'active', P_EDIT = null, P_OPEN = {};
@@ -195,10 +195,11 @@ function orderCard(o, live) {
   return `<div class="porder"><button class="porderh" data-p="toggleorder" data-v="${o.sos}" aria-expanded="${!!open}">
       <span><b>#${o.sos}</b><small>${dmy(o.sentAt)} · ${combined ? 'Комбинированная' : 'Одиночная'} · ${esc(XT.ru.cats ? '' : '')}${esc((ST.ru.cats || {})[(o.req || {}).cat] || '')} · ${esc(bikeName((o.req || {}).bike))}</small></span>
       <span class="tagx ${state === 'Активна' ? 'warn' : state === 'Завершена' ? 'ok' : ''}">${state}</span></button>
-    <div class="porders">${sv.map((s) => `<div class="psvc"><span>${esc(XT.ru.svc[s.kind])}</span><span>${s.executor ? esc(exName(s.executor)) : '—'}</span><span>${esc(XT.ru.st[s.cancelled ? 'cancelled' : s.status])}</span><span>${s.executor ? tg(svcCur(s)) : '—'}</span></div>`).join('')}</div>
+    <div class="porders">${sv.map((s) => `<div class="psvc"><span>${esc(XT.ru.svc[s.kind])}</span><span>${s.executor ? esc(exName(s.executor)) : '—'}</span><span>${esc(XT.ru.st[s.cancelled ? 'cancelled' : s.status])}${s.pay ? ' · оплачено' : ''}</span><span>${s.executor ? tg(svcCur(s)) : '—'}</span></div>`).join('')}</div>
     ${open ? `<div class="pdet">${sv.map((s) => `<div class="pdets"><b>${esc(XT.ru.svc[s.kind])}</b>
         ${s.accepted ? `<small>Предложение ${esc(exName(s.accepted.by))}: ${tg(s.accepted.price)}</small>` : ''}
-        ${s.estimate ? `<small>Смета: ${tg(s.estimate.amount)} · ${['approved', 'inwork', 'done'].includes(s.status) ? 'согласована' : 'на согласовании'}</small>` : ''}
+        ${s.estimate ? `<small>Смета: ${tg(s.estimate.amount)}${s.estimate.v ? ` · версия ${s.estimate.v}` : ''} · ${['approved', 'inwork', 'done'].includes(s.status) ? 'согласована' : 'на согласовании'}${s.estApproved ? ` · действует согласованная ${tg(s.estApproved.amount)}` : ''}</small>` : ''}
+        ${s.wo ? `<small>Заказ-наряд ${esc(s.wo.id)}</small>` : ''}${s.confirmed ? '<small>Выполнение подтверждено</small>' : ''}${s.pay ? `<small>Оплачено · ДЕМО · ${esc(s.pay.id)} · ${tg(s.pay.total)}</small>` : ''}${s.review ? `<small>Отзыв: ★ ${s.review.stars}</small>` : ''}
         ${s.history.map((h) => `<small>Заменён: ${esc(exName(h.by))}</small>`).join('')}
         <small>Статусы: ${s.log.map((l) => XT.ru.st[l.status] || l.status).filter((v, i, a) => a.indexOf(v) === i).join(' → ') || XT.ru.st[s.status]}</small></div>`).join('')}</div>` : ''}
     <div class="calc"><span>Стоимость услуг</span><span>${tg(t.sum)}</span><span>Сбор ${pct(RATES.riderFee)}</span><span>${tg(t.fee)}</span><span class="tot">Итого</span><span class="tot">${tg(t.total)}</span></div>
@@ -212,13 +213,22 @@ function demoOrderCard(d) {
     <div class="porders">${d.services.map((s) => `<div class="psvc"><span>${esc(XT.ru.svc[s.kind])}</span><span>${esc(s.by)}</span><span>${esc(XT.ru.st[s.status])}</span><span>${tg(s.estimate || s.offer)}</span></div>${s.estimate ? `<small class="sxmuted">оценка ${tg(s.offer)} → смета ${tg(s.estimate)}</small>` : ''}`).join('')}</div>
     <div class="calc"><span class="tot">Итого со сбором</span><span class="tot">${tg(c.client)}</span></div></div>`;
 }
+function payments36() {
+  const ps = (typeof d6All === 'function' ? d6All() : []).filter((d) => d6Req(d) === APP.user && d.obj.pay);
+  return ps.length ? `<span class="eyebrow">Демо-оплаты в прототипе · ${tagK('demo')}</span><div class="golist">${ps.map((d) => `<button class="go" data-go="s19" data-deal="${d.key}"><span class="nb">${esc(d.obj.pay.id.slice(-3))}</span><span><b>${esc(d6ExecName(d))} · ${esc(d6Title(d))}</b><small>${esc(d.obj.pay.id)} · смета ${tg(d.obj.pay.base)} + сбор ${tg(d.obj.pay.fee)}</small></span><span class="lk">${tg(d.obj.pay.total)}</span></button>`).join('')}</div>` : '';
+}
+function reqDeals36() {
+  const rs = (typeof d6All === 'function' ? d6All() : []).filter((d) => d.t === 'req' && d6Req(d) === APP.user && !d.arch);
+  return rs.length ? `<span class="eyebrow">Запросы стоимости (07)</span><div class="golist">${rs.map((d) => `<button class="go" data-go="s22" data-deal="${d.key}"><span class="nb">RQ</span><span><b>${esc(d6ExecName(d))}</b><small>${esc(d.q.deal)} · ${esc(d6StName(d))}${d.obj.wo ? ` · ${esc(d.obj.wo.id)}` : ''}</small></span><span class="lk">${d6Price(d) ? tg(d6Price(d)) : '—'}</span></button>`).join('')}</div>` : '';
+}
 function render36() {
   const u = me(), list = myOrders(), act = list.filter((x) => isActiveOrder(x.o)), hist = list.filter((x) => !isActiveOrder(x.o)), demo = DEMO_ORDERS[u.id] || [];
   const tab = P_TAB36;
   let body = '';
-  if (tab === 'active') body = act.length ? act.map((x) => orderCard(x.o, x.live)).join('') : `<div class="pstat">${svg('ClipboardList', 18)}<div>Активных заявок нет.</div></div><button class="btn secondary" data-go="s09">SOS: запросить помощь</button>`;
+  if (tab === 'active') body = (act.length ? act.map((x) => orderCard(x.o, x.live)).join('') : `<div class="pstat">${svg('ClipboardList', 18)}<div>Активных заявок нет.</div></div><button class="btn secondary" data-go="s09">SOS: запросить помощь</button>`) + reqDeals36();
   else if (tab === 'history') body = (hist.length ? hist.map((x) => orderCard(x.o, x.live)).join('') : `<p class="note">${svg('Info', 14)}Завершённых и отменённых заявок в прототипе пока нет.</p>`) + (demo.length ? `<span class="eyebrow">Ранее · ${tagK('demo')}</span>${demo.map(demoOrderCard).join('')}` : '');
-  else body = `<div class="pstat">${svg('Info', 18)}<div><b>Оплата не подключена.</b> Платёжная система ${tagK('na')} — подтверждение и оплата появятся на экранах 19–20 (этап 6). Реальных списаний нет.</div></div>
+  else body = `<div class="pstat">${svg('Info', 18)}<div><b>Оплата не подключена.</b> Платёжная система ${tagK('na')}. Подтверждение и демо-оплата — экран 19. Реальных списаний нет.</div></div>
+    ${payments36()}
     ${(DEMO_PAYMENTS[u.id] || []).length ? `<span class="eyebrow">История платежей · ${tagK('demo')}</span><div class="golist">${DEMO_PAYMENTS[u.id].map(([d, t, id, a]) => `<div class="go"><span class="nb">ДЕМО</span><span><b>${esc(t)}</b><small>${d.split('-').reverse().join('.')} · ${id}</small></span><span class="lk">${esc(a)}</span></div>`).join('')}</div>` : `<p class="note">${svg('Info', 14)}Платежей нет.</p>`}`;
   return pHead('Заказы и платежи', `ЭКРАН 36 · АКТИВНЫХ: ${act.length} · ВСЕГО: ${list.length}`, 's36') + `<div class="pbody aform">
     <div class="seg" role="tablist">${[['active', `Активные · ${act.length}`], ['history', `История · ${hist.length + demo.length}`], ['pay', 'Платежи']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-p="tab36" data-v="${k}" role="tab" aria-selected="${tab === k}">${l}</button>`).join('')}</div>

@@ -244,8 +244,9 @@ function needTowAgain() { const ws = wsSvc(); return ORDER.scenario === 'tow_wor
 function sosRoute() { const sv = ORDER.services || []; return sv.some((s) => s.executor) ? 's16' : 's15'; }
 const svcTitle = (s) => xto('svc', s.kind);
 /* актуальная стоимость услуги: согласованная смета, иначе — предложение исполнителя */
-const svcPrice = (s) => (s.estimate && ['approved', 'inwork', 'done'].includes(s.status) ? s.estimate.amount : s.accepted ? s.accepted.price : 0);
-const svcIsEstimated = (s) => !!(s.estimate && ['approved', 'inwork', 'done'].includes(s.status));
+/* при обновлённой смете на согласовании действует последняя согласованная версия (этап 6) */
+const svcPrice = (s) => (s.status === 'estimate' && s.estApproved ? s.estApproved.amount : s.estimate && ['approved', 'inwork', 'done'].includes(s.status) ? s.estimate.amount : s.accepted ? s.accepted.price : 0);
+const svcIsEstimated = (s) => !!((s.status === 'estimate' && s.estApproved) || (s.estimate && ['approved', 'inwork', 'done'].includes(s.status)));
 const offerTotal = (o) => { const c = calcOrder([{ kind: 'work', price: o.price }]); return { fee: c.fee, total: c.client }; };
 const orderTotals = () => {
   const act = (ORDER.services || []).filter((s) => !s.cancelled && s.accepted);
@@ -368,7 +369,7 @@ function svcStatusBlock(s) {
     ${s.kind === 'workshop' && towSvc() ? `<div class="note">${svg('Info', 14)}${xt('gateRepair')}${s.status === 'accepted' ? ` ${xt('needDelivery')}` : ''}</div>` : ''}
     ${s.status === 'estimate' && s.estimate ? `<div class="pstat">${svg('ClipboardList', 18)}<div><b>${esc(xt('estFrom', exName(s.estimate.by)))}:</b> ${tg(s.estimate.amount)} + ${tg(calcOrder([{ kind: 'work', price: s.estimate.amount }]).fee)}</div></div><button class="btn primary" data-x="approve" data-svc="${s.id}" ${can('approve') ? '' : 'disabled'}>${esc(xt('approveEst', tg(s.estimate.amount)))}</button>` : ''}
     ${hist}
-    <div class="sxrow3">${s.executor ? `<button class="btn secondary" data-s="go" data-v="s22">${svg('MessageCircle', 16)}${xt('write')}</button>` : ''}
+    <div class="sxrow3">${s.executor ? `<button class="btn secondary" data-s="go" data-v="s22" data-deal="sos:${ORDER.sos}:${s.id}">${svg('MessageCircle', 16)}${xt('write')}</button>` : ''}${s.executor && s.kind !== 'tow' ? `<button class="btn secondary" data-s="go" data-v="${s.wo ? 's18' : 's17'}" data-deal="sos:${ORDER.sos}:${s.id}">${svg('ClipboardList', 16)}${s.wo ? `Заказ-наряд ${s.wo.id}` : 'Смета (17)'}</button>` : ''}${s.executor && TERMINAL(s) && !s.cancelled ? `<button class="btn secondary" data-s="go" data-v="s19" data-deal="sos:${ORDER.sos}:${s.id}">${s.pay ? 'Оплачено · ДЕМО' : 'Подтвердить и оплатить (19)'}</button>` : ''}
       ${can('replace') ? `<button class="btn secondary" data-x="askreplace" data-svc="${s.id}">${xt('replace')}</button>` : ''}
       ${!TERMINAL(s) && ['waiting', 'searching', 'offered', 'accepted', 'enroute', 'onsite', 'estimate', 'received', 'approved'].includes(s.status) ? `<button class="btn secondary" data-x="askcancel" data-svc="${s.id}" ${can('cancel') ? '' : 'disabled'} title="${esc(svcCan(s, 'cancel').why || '')}">${xt('cancelSvc')}</button>` : ''}
       ${!s.executor && !s.cancelled && s.status !== 'waiting' ? `<button class="btn secondary" data-s="go" data-v="s15">${sx('openOffers')}</button>` : ''}</div>

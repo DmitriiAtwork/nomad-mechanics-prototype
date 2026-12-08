@@ -249,3 +249,28 @@
 .sfcrit .warnbox{margin-top:4px}
 .sfnotice{box-shadow:inset 0 0 0 1px rgba(210,169,78,.55)}
 .sfbar .btn.primary{height:auto;min-height:52px;flex-direction:column;gap:0;line-height:1.2}.sfbar .btn.primary small{font-size:11.5px;font-weight:400;opacity:.8}
+/* ---------- этап 6: сообщения, чат, смета, заказ-наряд, оплата, оценка ---------- */
+.d6 .grp{display:flex;flex-direction:column;gap:10px}
+.d6head .calc{grid-template-columns:auto minmax(0,1fr)}.d6head .calc span:nth-child(even){overflow-wrap:anywhere;white-space:normal;text-align:right}
+.d6head summary{list-style:none;cursor:pointer}.d6head summary::-webkit-details-marker{display:none}.d6head details[open] summary{margin-bottom:8px}.d6head .d6more{color:var(--mute);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.d6who{display:flex;align-items:center;gap:10px;min-width:0}.d6who b{font-weight:500;display:block}.d6who small{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.d6nav{flex-wrap:nowrap}.d6nav .btn{flex:1 1 0;min-width:0;height:42px;font-size:13px;padding:0 6px;gap:4px}.d6nav .btn .ic{flex:none}
+.d6row small{display:block;overflow-wrap:anywhere}.d6row .d6last{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.d6row.unread b{font-weight:600}.d6meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:var(--mute);font-size:11.5px}
+.d6badge{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font:500 11px/20px var(--m);text-align:center}
+.d6log{display:flex;flex-direction:column;gap:8px}
+.d6msg{max-width:86%;align-self:flex-start;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:14px 14px 14px 4px;padding:8px 12px}
+.d6msg.mine{align-self:flex-end;background:var(--ink);color:var(--on-ink);box-shadow:none;border-radius:14px 14px 4px 14px}
+.d6msg p{margin:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}.d6msg small{display:block;text-align:right;font-size:11px;opacity:.7;margin-top:2px}
+.d6t{display:block;font:500 9.5px var(--m);letter-spacing:.08em;color:var(--busy);margin-bottom:2px}
+.d6sys{align-self:center;max-width:94%;text-align:center;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.d6sys small{margin-left:6px;opacity:.8}
+.d6in{position:sticky;bottom:-28px;margin:0 -16px -28px;padding:10px 16px 28px;background:var(--bg);box-shadow:0 -1px 0 var(--line);display:flex;flex-direction:column;gap:6px}
+.d6in textarea{border-radius:var(--r-m);border:0;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink);font:400 16px/1.45 var(--f);padding:10px 12px;width:100%;resize:none;min-height:48px;max-height:140px}
+.d6inrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.d6inrow small{color:var(--mute);font-size:12px}.d6inrow .btn{flex:none;height:44px;padding:0 16px}
+.sr6{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.d6why{color:var(--mute);font-size:12.5px}
+.d6lines span small{display:block;color:var(--mute);font-size:11.5px}
+.d6est.pending{box-shadow:inset 0 0 0 1px rgba(210,169,78,.55)}
+.d6hist{display:flex;flex-direction:column;gap:4px}.d6hist small{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.d6paid{box-shadow:inset 0 0 0 1px rgba(95,180,124,.5)}
+.d6stars{display:flex;gap:6px}.d6stars button{width:48px;height:48px;font-size:26px;color:var(--mute);border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2)}.d6stars button.on{color:var(--busy)}
