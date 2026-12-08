@@ -201,6 +201,7 @@ function orderCard(o, live) {
         ${s.estimate ? `<small>Смета: ${tg(s.estimate.amount)}${s.estimate.v ? ` · версия ${s.estimate.v}` : ''} · ${['approved', 'inwork', 'done'].includes(s.status) ? 'согласована' : 'на согласовании'}${s.estApproved ? ` · действует согласованная ${tg(s.estApproved.amount)}` : ''}</small>` : ''}
         ${s.wo ? `<small>Заказ-наряд ${esc(s.wo.id)}</small>` : ''}${s.confirmed ? '<small>Выполнение подтверждено</small>' : ''}${s.pay ? `<small>Оплачено · ДЕМО · ${esc(s.pay.id)} · ${tg(s.pay.total)}</small>` : ''}${s.review ? `<small>Отзыв: ★ ${s.review.stars}</small>` : ''}
         ${s.history.map((h) => `<small>Заменён: ${esc(exName(h.by))}</small>`).join('')}
+        ${(s.archive || []).map((x) => `<small>Архив назначения ${x.n}: ${esc(exName(x.executor))} · ${x.estV ? `смета v${x.estV.length} ${tg(x.estV[x.estV.length - 1].amount)} — ${x.estOk ? 'согласовывалась' : 'не согласована'}` : 'без сметы'} · сообщений ${(x.msgs || []).length}</small>`).join('')}
         <small>Статусы: ${s.log.map((l) => XT.ru.st[l.status] || l.status).filter((v, i, a) => a.indexOf(v) === i).join(' → ') || XT.ru.st[s.status]}</small></div>`).join('')}</div>` : ''}
     <div class="calc"><span>Стоимость услуг</span><span>${tg(t.sum)}</span><span>Сбор ${pct(RATES.riderFee)}</span><span>${tg(t.fee)}</span><span class="tot">Итого</span><span class="tot">${tg(t.total)}</span></div>
     ${live && isActiveOrder(o) ? `<button class="btn primary" data-go="${sosRoute()}">Открыть статус заявки</button>` : ''}

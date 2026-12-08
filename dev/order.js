@@ -16,7 +16,10 @@ const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-
 function d6Orders() { return [ORDER, ...HISTORY].filter((o) => o.requester && o.status !== 'draft'); }
 function d6All() {
   const out = [];
-  d6Orders().forEach((o) => (o.services || []).forEach((s, i) => { if (s.executor) out.push({ t: 'sos', key: `sos:${o.sos}:${s.id}`, o, s, obj: s, idx: i }); }));
+  d6Orders().forEach((o) => (o.services || []).forEach((s, i) => {
+    if (s.executor) out.push({ t: 'sos', key: `sos:${o.sos}:${s.id}`, o, s, obj: s, idx: i });
+    (s.archive || []).forEach((a) => out.push({ t: 'sos', key: `sos:${o.sos}:${s.id}:old${a.n}`, o, s: a, obj: a, idx: i, arch: true }));   // прежние назначения после замены
+  }));
   Object.entries(REQ5).forEach(([id, q]) => { if (q.deal) out.push({ t: 'req', key: `req:${q.deal}`, id: +id, q, obj: q }); });
   REQ_ARCH.forEach((q) => out.push({ t: 'req', key: `req:${q.deal}`, id: q.placeId, q, obj: q, arch: true }));
   return out;
@@ -28,14 +31,14 @@ function d6Req(d) { return d.t === 'sos' ? d.o.requester : d.q.requester; }
 function d6ExecName(d) { const e = d6Exec(d); if (PROV[e]) return PROV[e].name; const p = PLACES.find((x) => `place${x.id}` === e); return p ? p.name : uname(e); }
 function d6Ini(d) { const e = d6Exec(d); if (PROV[e]) return PROV[e].ini; const p = PLACES.find((x) => `place${x.id}` === e); return p ? p.ini : '—'; }
 function d6Kind(d) { if (d.t === 'sos') return d.s.kind; return d.q.place === 'tow' ? 'tow' : d.q.place === 'mobile' ? 'mobile' : 'workshop'; }
-function d6Status(d) { return d.t === 'sos' ? (d.s.cancelled ? 'cancelled' : d.s.status) : d.arch ? 'withdrawn' : d.q.dst || 'sent'; }
-const D6_ST = { sent: 'Запрос отправлен', quoted: 'Предварительная цена', estimate: 'Смета на согласовании', approved: 'Смета согласована', inwork: 'Работы выполняются', done: 'Работы завершены', delivered: 'Доставлен', withdrawn: 'Запрос отозван', cancelled: 'Отменена' };
-const d6StName = (d) => { const st = d6Status(d); return d.t === 'sos' ? XT.ru.st[st] || D6_ST[st] || st : D6_ST[st] || st; };
+function d6Status(d) { return d.t === 'sos' ? (d.arch ? 'replaced' : d.s.cancelled ? 'cancelled' : d.s.status) : d.arch ? 'withdrawn' : d.q.dst || 'sent'; }
+const D6_ST = { replaced: 'Исполнитель заменён · архив', sent: 'Запрос отправлен', quoted: 'Предварительная цена', estimate: 'Смета на согласовании', approved: 'Смета согласована', inwork: 'Работы выполняются', done: 'Работы завершены', delivered: 'Доставлен', withdrawn: 'Запрос отозван', cancelled: 'Отменена' };
+const d6StName = (d) => { const st = d6Status(d); return d.t === 'sos' && st !== 'replaced' ? XT.ru.st[st] || D6_ST[st] || st : D6_ST[st] || st; };
 function d6Ids(d) {
   if (d.t === 'req') return { id: d.q.deal, est: `EST-${d.q.deal}`, wo: d.obj.wo ? d.obj.wo.id : null };
   return { id: `#${d.o.sos}`, est: `${d.o.est.replace(/-\d+$/, '')}-${d.idx + 1}`, wo: d.s.wo ? d.s.wo.id : null };
 }
-function d6Title(d) { return d.t === 'sos' ? `${XT.ru.svc[d.s.kind]} · #${d.o.sos}` : `Запрос стоимости · ${d.q.deal}`; }
+function d6Title(d) { return d.t === 'sos' ? `${XT.ru.svc[d.s.kind]} · #${d.o.sos}${d.arch ? ' · архив' : ''}` : `Запрос стоимости · ${d.q.deal}`; }
 /* актуальная цена: согласованная смета (последняя согласованная версия), иначе предложение / предварительная цена */
 function d6Price(d) {
   if (d.t === 'sos') return svcPrice(d.s);
@@ -53,7 +56,7 @@ function d6Msg(d, by, text) { (d.obj.msgs || (d.obj.msgs = [])).push({ by, text,
 function d6Init(d) {                                                // первая системная запись — при первом обращении к сделке
   if (d.obj.msgs) return;
   d.obj.msgs = []; d.obj.readN = 0;
-  if (d.t === 'sos') d6Msg(d, 'sys', `Исполнитель выбран: ${d6ExecName(d)} · предложение ${tg(d.s.accepted.price)}`);
+  if (d.t === 'sos') d6Msg(d, 'sys', `Исполнитель выбран: ${d6ExecName(d)}${d.s.accepted ? ` · предложение ${tg(d.s.accepted.price)}` : ''}`);
   else d6Msg(d, 'sys', `Запрос отправлен ${d.q.at}: ${d.q.svc.map((s) => SVC5_L[s]).join(', ')}`);
 }
 
@@ -88,7 +91,9 @@ svcDo = function (svc, key, as = APP.user, p = {}) {
   if (key === 'estimate' && d) { const lines = d6Lines(d, (svc.estV || []).length + 1); p = { ...p, amount: lines.reduce((a, l) => a + l.price, 0) }; }
   if (key === 'approve' && p.v && svc.estimate && p.v !== svc.estimate.v) { if (as === APP.user) toast(`Смета обновлена до версии ${svc.estimate.v} — проверьте актуальную`); return false; }
   const resume = svc.resumeTo;
-  const ok = _svcDo6(svc, key, as, p); if (!ok || !d) return ok;
+  if (key === 'replace' && svcCan(svc, 'replace', as).ok) d6Archive(svc);
+  const ok = _svcDo6(svc, key, as, p); if (!ok || !svc.executor) return ok;   // после замены — ждём выбора нового исполнителя
+  if (!d) { const d2 = d6All().find((x) => x.t === 'sos' && x.s === svc); if (d2) d6Init(d2); return ok; }   // выбор исполнителя: первая запись нового диалога
   d6Init(d);
   if (key === 'estimate') { const ver = d6PushVersion(d, as); Object.assign(svc.estimate, { v: ver.v, lines: ver.lines }); d6Msg(d, 'sys', `Смета ${d6Ids(d).est}, версия ${ver.v}: ${tg(ver.amount)}`); }
   else if (key === 'approve') {
@@ -101,9 +106,20 @@ svcDo = function (svc, key, as = APP.user, p = {}) {
   else if (key === 'deliver') d6Msg(d, 'sys', 'Мотоцикл доставлен');
   return ok;
 };
+/* замена исполнителя: данные этапа 6 прежнего назначения уходят в архивный контекст услуги; новый исполнитель начинает с чистого диалога и сметы */
+const D6_FIELDS = ['msgs', 'readN', 'draft', 'estV', 'estOk', 'wo', 'confirmed', 'pay', 'review', 'estApproved', 'resumeTo'];
+function d6Archive(svc) {
+  const A = svc.archive || (svc.archive = []);
+  const rec = { n: A.length + 1, id: svc.id, kind: svc.kind, executor: svc.executor, accepted: svc.accepted ? { ...svc.accepted } : null, estimate: svc.estimate ? { ...svc.estimate } : null,
+    status: 'replaced', at: svc.status, cancelled: false, history: [], log: [], replacedAt: nowIso() };
+  D6_FIELDS.forEach((k) => { if (svc[k] !== undefined) { rec[k] = svc[k]; delete svc[k]; } });
+  (rec.msgs || (rec.msgs = [])).push({ by: 'sys', text: `Исполнитель заменён заказчиком. Диалог и смета этого назначения сохранены в архиве`, at: rec.replacedAt });
+  A.push(rec);
+}
 /* проверки действий по сделке; сторона берётся из участника заказа, а не из активной роли */
 function d6Can(d, key, as = APP.user) {
   if (!d) return { ok: false, why: 'Заказ не найден' };
+  if (d.arch && d.t === 'sos') return { ok: false, why: `Архив: исполнитель ${d6ExecName(d)} заменён — действия по этому назначению недоступны` };
   const st = d6Status(d), exe = d6Exec(d), req = d6Req(d), o = d.obj;
   if (st === 'cancelled' || st === 'withdrawn') return { ok: false, why: st === 'cancelled' ? 'Услуга отменена' : 'Запрос отозван' };
   const reqSide = ['msg', 'approve', 'confirm', 'pay', 'review'].includes(key);
@@ -165,6 +181,7 @@ function d6Gate(route) {
 }
 const isExecView = (d) => d6Exec(d) === APP.user && d6Req(d) !== APP.user;
 function dealHead(d, compact) {
+  if (d.arch && d.t === 'sos') return `<div class="pstat d6arch">${svg('RefreshCw', 18)}<div><b>Архив прежнего назначения.</b> ${esc(d6ExecName(d))} заменён ${dmy(d.s.replacedAt)} ${hm(d.s.replacedAt)}. Переписка и сметы этого назначения только для чтения и не влияют на суммы и статусы нового исполнителя.</div></div>` + dealHead({ ...d, arch: false }, compact);
   const ids = d6Ids(d), sn = d6Snap(d);
   const top = `<div class="sfhead"><div class="d6who"><span class="avatar" style="width:40px;height:40px">${esc(d6Ini(d))}</span><span><b>${esc(d6ExecName(d))}</b><small>${esc(d6Title(d))}</small></span></div>${d6Tag(d)}</div>`;
   const calc = `<div class="calc"><span>Заказ</span><span>${esc(ids.id)}</span><span>Мотоцикл</span><span>${esc(sn.bike)}</span><span>Класс · установка</span><span>${esc(sn.cls)} · ${esc(sn.pwr)}${sn.manual ? ' (изменено в поиске)' : ''}</span>${ids.wo ? `<span>Заказ-наряд</span><span>${esc(ids.wo)}</span>` : ''}</div>`;
