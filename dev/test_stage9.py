@@ -216,6 +216,28 @@ async def m():
     await as_(pg,'ilya','rider'); await go(pg,'s21'); ok('F_rider_21_lists', await ev(pg,"document.querySelectorAll('.page .d6row').length")>=4)
     await as_(pg,'askar','mechanic'); await go(pg,'s21'); t=await txt(pg)
     ok('F_mech_21_exec_section', 'работа исполнителя' in t.lower() and await ev(pg,"[...document.querySelectorAll('.page [data-go]')].map(e=>e.dataset.go)[0]")=='s48')
+    # ---------- H. Запрос стоимости (07): тот же путь со стороны исполнителя ----------
+    await as_(pg,'ilya','rider'); await hs(pg,'s03'); await hs(pg,'s08',200); await click(pg,'.page .sfrow >> nth=0',200); await click(pg,'.page [data-go=s07]',200)
+    if not await ev(pg,"!!document.querySelector('[data-sf=rsvc].on')"): await click(pg,'[data-sf=rsvc] >> nth=0')
+    await click(pg,'[data-sf=send]',300); rq=await ev(pg,F+".REQ5["+F+".mech()].deal"); rk=f'req:{rq}'; exe=(await dl(pg,rk))['exe']
+    ok('H_req_exec_is_participant', exe in ('askar','ruslan','steppe','alatau'), exe)
+    await as_(pg,exe,'mechanic'); await go(pg,'s21'); await click(pg,f'.page .d6row[data-deal="{rk}"]',200)
+    ok('H_req_48', await cur(pg)=='s48' and rq in await txt(pg))
+    await click(pg,'.page [data-go=s47]',200); ok('H_req_47_quote_first', 'ответ на запрос стоимости' in (await txt(pg)).lower())
+    await pg.fill('#f9-q','500'); await click(pg,'[data-f9=quote]',150); ok('H_req_quote_validation', 'Цена: целое число' in await txt(pg))
+    await pg.fill('#f9-q','14000'); await click(pg,'[data-f9=quote]',200); d=await dl(pg,rk)
+    ok('H_req_quoted', d['st']=='quoted' and await ev(pg,"!!document.querySelector('.f9line')"))
+    await lines(pg,[('work','Диагностика','6000'),('work','Замена цепи и звёзд','15000'),('part','Комплект цепи','60000')]); await click(pg,'[data-f9=esend]',200)
+    d=await dl(pg,rk); ok('H_req_estimate_v1', d['st']=='estimate' and d['ver'][0]['amount']==81000)
+    await as_(pg,'ilya','rider'); await dsel(pg,rk); await go(pg,'s17'); t=await txt(pg)
+    ok('H_req_17_same', 'Комплект цепи' in t and '85 050 ₸' in t); await click(pg,'[data-d6=approve]',200)
+    await as_(pg,exe,'mechanic'); await dsel(pg,rk); await go(pg,'s49'); t=await txt(pg); d=await dl(pg,rk)
+    ok('H_req_49_wo', d['wo']==f'WO-{rq}' and d['wo'] in t); await click(pg,'[data-f9=start]',200)
+    await go(pg,'s50'); await pg.fill('#f9-rt','Заменены цепь и звёзды, натяжение по норме'); await pg.fill('#f9-km','31000'); await click(pg,'[data-f9=done]',200)
+    await as_(pg,'ilya','rider'); await dsel(pg,rk); await go(pg,'s19'); t=await txt(pg); ok('H_req_19_result', '31 000 км' in t)
+    await click(pg,'[data-d6=confirm]',150); await click(pg,'[data-d6=pay]',200); p9=(await dl(pg,rk))['pay']
+    await as_(pg,exe,'mechanic'); await dsel(pg,rk); await go(pg,'s51'); t=await txt(pg)
+    ok('H_req_51_same_payment', p9['id'] in t and '85 050 ₸' in t and '72 900 ₸' in t, json.dumps(p9))
     ok('no_page_errors', not pg.errs, str(pg.errs[:3])); await pg.close()
     # ---------- G. Ширины × темы ----------
     b2=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader'],ignore_default_args=['--hide-scrollbars'])
