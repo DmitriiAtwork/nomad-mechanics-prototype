@@ -5,7 +5,15 @@
    Действует только назначенный исполнитель; заказчик согласует и платит на 17/19. Реальных платежей, выплат и отправки нет.
    ===================================================================== */
 const F9 = { err: '', stars: 0, text: '' };
-const F9_TITLE = (r) => SCR[r.slice(1)].t;
+const F9_TITLE = (r) => (r === 's51' ? 'Оплата по заказу' : SCR[r.slice(1)].t);   // 51: «Оплата получена» — только после зарегистрированной демо-оплаты (D-034)
+/* фактическая стадия оплаты для заголовка 51 */
+function f9PayStage(d) {
+  const o = d.obj;
+  if (!D6_DONE(d6Status(d))) return ['Ожидание завершения работ', 'РАБОТЫ НЕ ЗАВЕРШЕНЫ'];
+  if (!o.confirmed) return ['Ожидание подтверждения', 'ЖДЁМ ПОДТВЕРЖДЕНИЯ ЗАКАЗЧИКА'];
+  if (!o.pay) return ['Ожидание демо-оплаты', 'ЖДЁМ ДЕМО-ОПЛАТУ'];
+  return ['Оплата получена', 'ОПЛАЧЕНО'];
+}
 const F9_PAIR = { s47: ['s17', 'Предложение и смета (17)'], s48: ['s22', 'Чат с исполнителем (22)'], s49: ['s18', 'Заказ-наряд (18)'], s50: ['s18', 'Заказ-наряд (18)'], s51: ['s19', 'Подтверждение и оплата (19)'] };
 const F9_MAX = 1000000;
 const f9Key = (svc) => `sos:${ORDER.sos}:${svc.id}`;                 // ключ сделки SOS-услуги — тот же, что в 21/22 (этап 6)
@@ -196,7 +204,7 @@ function render51() {
   const g = f9Gate('s51'); if (g) return g;
   const d = f9Ctx(); d6Init(d);
   const st = d6Status(d), o = d.obj, p = o.pay;
-  const head = pageHead('Оплата получена', `ЭКРАН 51 · ${esc(d6Ids(d).id)}${p ? ` · ${esc(p.id)}` : ''} · ДЕМО`, 's51');
+  const [ttl, stg] = f9PayStage(d), head = pageHead(ttl, `ЭКРАН 51 · ${esc(d6Ids(d).id)} · ${stg}${p ? ` · ${esc(p.id)}` : ''} · ДЕМО`, 's51');
   if (!D6_DONE(st)) return head + `<div class="pbody aform w8">${f9Head(d)}<div class="pstat">${svg('Hourglass', 18)}<div><b>Работы ещё не завершены.</b> Сейчас: ${esc(d6StName(d))}. Оплата появится после ${d6Kind(d) === 'tow' ? 'доставки' : 'завершения (50)'} и действий заказчика на экране 19.</div></div>${f9Nav(d, 's51')}</div>`;
   const steps = [[d6Kind(d) === 'tow' ? 'Мотоцикл доставлен' : 'Работы завершены (вы)', true], ['Заказчик подтвердил результат (19)', !!o.confirmed], ['Демо-оплата заказчика (19)', !!p]];
   const tl = `<div class="otl">${steps.map(([l, x], i) => `<div class="s ${x ? 'done' : steps.findIndex((y) => !y[1]) === i ? 'cur' : ''}"><i></i><span>${esc(l)}</span></div>`).join('')}</div>`;

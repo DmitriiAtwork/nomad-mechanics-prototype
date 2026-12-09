@@ -94,6 +94,7 @@ async def m():
     ok('A_49_v2_blocks_work', 'v2 на согласовании' in t.lower() and 'начать или завершить работы сейчас нельзя' in t and not await ev(pg,"!!document.querySelector('.page [data-go=s50]')"))
     await dsel(pg,key); await go(pg,'s50'); ok('A_50_blocked_while_pending', 'Завершение — после начала работ' in await txt(pg) and not await ev(pg,"!!document.querySelector('[data-f9=done]')"))
     r=await ev(pg,F+f".d6Can('{key}','complete','askar')"); ok('A_complete_refused_unapproved', r['ok'] is False)
+    await go(pg,'s51'); ok('R2_51_title_before_done', await pg.inner_text('.page .phead h2')=='Ожидание завершения работ' and 'Оплата получена' not in await txt(pg))
     await as_(pg,'ilya','rider'); await dsel(pg,key); await go(pg,'s17'); t=await txt(pg)
     ok('A_17_shows_update', 'было 25 500 ₸ (v1), стало 31 500 ₸ (v2)' in t)
     await click(pg,'[data-d6=approve]',200); d=await dl(pg,key)
@@ -111,13 +112,17 @@ async def m():
     await click(pg,'[data-f9=done]',200); d=await dl(pg,key); t=await txt(pg)
     ok('A_50_done_result', d['st']=='done' and d['result']['km']==24650 and d['result']['wo']=='WO-1202-045' and 'Ждём подтверждения результата заказчиком' in t and 'Через 1 000 км' in t)
     await click(pg,'.page [data-go=s51]',200); t=await txt(pg)
+    H51={}; H51['done']=await pg.inner_text('.page .phead h2')
     ok('A_51_waiting', 'Ждём подтверждения результата и демо-оплаты' in t and 'Механик оплату не создаёт' in t and '33 075 ₸' in t and not await ev(pg,"!!document.querySelector('[data-f9=rate]')"))
     r=await ev(pg,F+f".d6Do('{key}','pay','askar')"); ok('A_exec_cannot_pay', r is False and (await dl(pg,key))['pay'] is None)
     await pg.screenshot(path=f'{OUT}/390_51_waiting.png', full_page=True)
     # 18/19: заказчик видит результат, подтверждает и платит
     await as_(pg,'ilya','rider'); await dsel(pg,key); await go(pg,'s18'); t=await txt(pg)
     ok('A_18_result', 'результат работ · wo-1202-045' in t.lower() and '24 650 км' in t and 'Через 1 000 км проверить зарядку' in t)
-    await go(pg,'s19'); await click(pg,'[data-d6=confirm]',200); await click(pg,'[data-d6=pay]',250); d=await dl(pg,key)
+    await go(pg,'s19'); await click(pg,'[data-d6=confirm]',200)
+    await as_(pg,'askar','mechanic'); await dsel(pg,key); await go(pg,'s51'); H51['confirmed']=await pg.inner_text('.page .phead h2'); t=await txt(pg)
+    ok('R2_51_confirmed_waits_payment', 'Ждём демо-оплату заказчиком' in t and 'Оплачено заказчиком' not in t)
+    await as_(pg,'ilya','rider'); await dsel(pg,key); await go(pg,'s19'); await click(pg,'[data-d6=pay]',250); d=await dl(pg,key)
     ok('A_19_paid', d['confirmed'] and d['pay']['total']==33075 and d['pay']['payout']==28350 and d['pay']['commission']==3150, json.dumps(d['pay']))
     pid=d['pay']['id']
     await go(pg,'s20'); await click(pg,'[data-d6=star][data-v="5"]',80); await click(pg,'[data-d6=review]',200)
@@ -126,7 +131,8 @@ async def m():
     await go(pg,'s34'); t=await txt(pg)
     ok('A_34_history_result_once', t.count('Результат: пробег 24 650 км')==1, t[t.lower().find('сервисная история'):][:500])
     # 51: тот же платёж, комиссия, выплата, оценка клиента
-    await as_(pg,'askar','mechanic'); await dsel(pg,key); await go(pg,'s51'); t=await txt(pg)
+    await as_(pg,'askar','mechanic'); await dsel(pg,key); await go(pg,'s51'); t=await txt(pg); H51['paid']=await pg.inner_text('.page .phead h2')
+    ok('R2_51_title_follows_stage', H51=={'done':'Ожидание подтверждения','confirmed':'Ожидание демо-оплаты','paid':'Оплата получена'}, json.dumps(H51,ensure_ascii=False))
     ok('A_51_same_payment', pid in t and '33 075 ₸' in t and '1 575 ₸' in t and '31 500 ₸' in t and '−3 150 ₸' in t and '28 350 ₸' in t and 'деньги не поступают' in t and 'Заказчик оценил вас: ★ 5' in t, t[:900])
     ok('A_51_rate_needs_stars', await ev(pg,"document.querySelector('[data-f9=rate]').disabled") and 'Поставьте оценку от 1 до 5' in await txt(pg))
     await click(pg,'[data-f9=star][data-v="4"]',80); await pg.fill('#f9-rv','Чётко описал проблему'); await click(pg,'[data-f9=rate]',200)
@@ -140,7 +146,7 @@ async def m():
     # ---------- B. Права и прямые ссылки ----------
     for r in ['s47','s48','s49','s50','s51']:
       pg2=await page(b,U+'#'+r,390,844); await pg2.evaluate(F+".setRole('mechanic')"); await go(pg2,r); t=await txt(pg2)
-      ok(f'B_direct_{r}_no_context', 'Заказ не выбран' in t and 'Прямая ссылка не открывает чужие' in t and await pg2.inner_text('.page .phead h2')==await ev(pg2,F+f".SCREENS.find(s=>s.n==='{r[1:]}').t"), t[:200]); await pg2.close()
+      ok(f'B_direct_{r}_no_context', 'Заказ не выбран' in t and 'Прямая ссылка не открывает чужие' in t and await pg2.inner_text('.page .phead h2')==('Оплата по заказу' if r=='s51' else await ev(pg2,F+f".SCREENS.find(s=>s.n==='{r[1:]}').t")), t[:200]); await pg2.close()
     await as_(pg,'ruslan','mechanic'); await dsel(pg,key)
     for r in ['s47','s48','s49','s50','s51']:
       await go(pg,r); ok(f'B_{r}_not_participant', 'Нет доступа к заказу' in await txt(pg))
