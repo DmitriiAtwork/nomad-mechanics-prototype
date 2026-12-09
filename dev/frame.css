@@ -292,3 +292,15 @@
 .w8calc{grid-template-columns:auto minmax(0,1fr)}.w8calc span:nth-child(even){white-space:normal;overflow-wrap:anywhere;text-align:right}
 .w8text{margin:8px 0 0;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
 .w8chk{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.w8chk>span{font-size:14px}.w8chk .sxchip{min-height:36px}
+/* ---------- этап 9: сторона исполнителя в заказе (47–51) ---------- */
+.f9lines{display:flex;flex-direction:column;gap:10px}
+.f9line{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:var(--r-m);box-shadow:inset 0 0 0 1px var(--line-2)}
+.f9top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.f9kind{flex:0 1 240px}.f9kind button{min-height:34px;font-size:13px}
+.f9in{height:48px;border-radius:var(--r-m);border:0;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink);font:400 16px var(--f);padding:0 12px;width:100%;min-width:0}
+.f9in:focus{outline:2px solid var(--ink);outline-offset:1px}
+.f9prow{display:grid;grid-template-columns:auto minmax(0,160px);align-items:center;justify-content:space-between;gap:8px}.f9prow label{font:500 11px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.f9price{font-family:var(--m);text-align:right}
+.f9del{box-shadow:inset 0 0 0 1px var(--line-2)}.f9del[disabled]{opacity:.35}
+.f9chk[disabled]{opacity:.6}.f9chk.on .nb{background:var(--ok);color:#fff}.f9chk small{display:block}
+.f9res .w8text{margin-top:4px}.pres{display:block;color:var(--ink-2);overflow-wrap:anywhere}

@@ -65,7 +65,7 @@ function render41() {
     <div class="grp"><span class="eyebrow">Новые заявки рядом</span>${!inPool() ? `<p class="note">${svg('Info', 14)}<span>Ваш аккаунт не участвует в демо-подборе заявок: подтверждение роли не добавляет его в публичную выдачу.</span></p>` : !avail ? `<p class="note">${svg('Info', 14)}<span>Включите «Принимаю заказы», чтобы видеть новые заявки.</span></p>` : fresh.length ? `<div class="golist">${fresh.map((s) => wRow(s, 's43')).join('')}</div>` : `<p class="note">${svg('Info', 14)}<span>Подходящих заявок сейчас нет.</span></p>`}
       <button class="btn secondary" data-go="s42">${svg('ClipboardList', 18)}Все заявки рядом (42)</button></div>
     ${lost.length ? `<div class="grp"><span class="eyebrow">Сняты с назначения</span>${lost.map((s) => `<div class="go"><span class="nb">—</span><span><b>${esc(W8_KIND[s.kind])} · #${esc(ORDER.sos)}</b><small>${s.cancelled ? 'Услуга отменена' : 'Заказчик выбрал другого исполнителя'} · архив переписки — в сообщениях (21)</small></span></div>`).join('')}</div>` : ''}
-    <div class="grp"><span class="eyebrow">Дальше · другие этапы</span><div class="golist">${fut('s49', 'следующий этап')}${fut('s52', 'в этом этапе не развивается')}${fut('s53', 'в этом этапе не развивается')}</div></div>
+    <div class="grp"><span class="eyebrow">Дальше</span><div class="golist"><button class="go w8fut" data-go="s49" data-f9list><span class="nb">49</span><span><b>${esc(SCR['49'].t)}</b><small>Экран 49 · ваши заказ-наряды · ${mine.filter((s) => s.wo).length}</small></span><span class="lk">${svg('ChevronRight', 18)}</span></button>${fut('s52', 'в этом этапе не развивается')}${fut('s53', 'в этом этапе не развивается')}</div></div>
   </div>`;
 }
 
@@ -94,11 +94,11 @@ function render43() {
       <div class="calc w8calc"><span>Мотоцикл</span><span>${esc(wBike())}</span><span>Проблема</span><span>${esc(wCat())}</span>${(r.tags || []).length ? `<span>Признаки</span><span>${esc(r.tags.map((x) => (ST.ru.tags || {})[x] || x).join(', '))}</span>` : ''}<span>Расстояние</span><span>${d != null ? `~${String(d).replace('.', ',')} км (ориентировочно)` : '—'}</span><span>Место</span><span>${mine ? 'см. «Назначение» (45)' : `район${r.landmark ? `, ориентир: ${esc(r.landmark)}` : ''}`}</span>${svc.kind === 'tow' && svc.dest ? `<span>Куда</span><span>${svc.dest.type === 'workshop' ? (svc.dest.ref ? esc(exName(svc.dest.ref)) : 'сервис ещё не выбран') : esc(r.dest || 'по договорённости')}</span>` : ''}</div>
       ${wDesc() ? `<p class="w8text">${esc(wDesc())}</p>` : '<p class="note">Описание не заполнено.</p>'}
       <p class="note">${svg('ShieldAlert', 14)}<span>Точное место показывается только назначенному исполнителю (правило SOS). Перевод описания ${tagK('na')}; фото ${(r.photos || []).length ? `(${r.photos.length})` : ''} ${tagK('na')}.</span></p></div>
-    <div class="pcard"><span class="eyebrow">Сервисная история</span><p class="note">${svg('Info', 14)}<span>${mine ? 'История обслуживания мотоцикла — этап 9.' : 'Недоступна до назначения: заказчик не делится историей с кандидатами.'}</span></p></div>
+    <div class="pcard"><span class="eyebrow">Сервисная история</span><p class="note">${svg('Info', 14)}<span>${mine ? 'Доступна заказчику в его гараже (34); исполнителю — заключения по этому заказу (50). Полная история мотоцикла для исполнителя ' + tagK('na') + '.' : 'Недоступна до назначения: заказчик не делится историей с кандидатами.'}</span></p></div>
     ${svc.kind !== 'tow' && towSvc() && svc.kind === 'workshop' ? `<p class="note">${svg('Info', 14)}<span>Комбинированная заявка: мотоцикл привезёт эвакуатор, приём — после доставки.</span></p>` : ''}
     ${mine ? `<button class="btn primary" data-go="s45">Моё назначение (45)</button>` : sent ? `<div class="pstat">${svg('Hourglass', 18)}<div><b>Предложение отправлено · ${tg(sent.price)}.</b> Ждём выбора заказчика.</div></div><button class="btn secondary" data-go="s44">Моё предложение (44)</button>`
       : `<button class="btn primary" data-go="s44" ${can.ok || !online() ? '' : 'disabled'}>${svg('Send', 18)}Сделать предложение (44)</button>${!can.ok && online() ? `<small class="d6why">${esc(can.why)}</small>` : ''}<button class="btn secondary" data-w8="skip">Пропустить</button>`}
-    <button class="btn secondary" data-go="s48">${svg('MessageCircle', 18)}Вопрос заказчику (48 · этап 9)</button>
+    ${mine ? `<button class="btn secondary" data-go="s48" data-deal="${f9Key(svc)}">${svg('MessageCircle', 18)}Чат с заказчиком (48)</button>` : `<p class="note">${svg('MessageCircle', 14)}<span>Чат с заказчиком (48) открывается после того, как он выберет ваше предложение. Вопросы до назначения ${tagK('na')}.</span></p>`}
   </div>`;
 }
 
@@ -142,8 +142,9 @@ function render45() {
     ${next ? `<button class="btn primary" data-w8="act" data-k="${next[0]}" ${next[2].ok ? '' : 'disabled'}>${esc(next[1])}</button>${!next[2].ok ? `<small class="d6why">${esc(next[2].why)}</small>` : ''}`
       : svc.kind === 'workshop' && svc.status === 'accepted' ? `<div class="pstat">${svg('Truck', 18)}<div>${tw && tw.status !== 'delivered' ? 'Мотоцикл ещё не доставлен эвакуатором — приём станет доступен после доставки.' : 'Ожидаем мотоцикл.'}</div></div>` : ''}
     ${diagOk ? `<button class="btn ${svc.diag && svc.diag.fixedAt ? 'secondary' : 'primary'}" data-go="s46">${svg('ClipboardList', 18)}Диагностика (46)${svc.diag && svc.diag.fixedAt ? ' · зафиксирована' : ''}</button>` : svc.kind === 'tow' ? `<p class="note">${svg('Info', 14)}<span>У эвакуации нет ремонтной диагностики и сметы.</span></p>` : ''}
-    <p class="note">${svg('Info', 14)}<span>Пошаговая навигация и трансляция геопозиции заказчику ${tagK('na')}. Смета (47) и заказы (49) — этап 9; демо-смета пока выставляется тестовым событием на стороне заказчика (16/17).</span></p>
-    <button class="btn secondary" data-go="s48">${svg('MessageCircle', 18)}Чат с заказчиком (48 · этап 9)</button>
+    ${svc.kind !== 'tow' ? `<div class="sxrow3">${svcIsEstimated(svc) || svc.status === 'estimate' || diagOk ? `<button class="btn ${svc.wo ? 'secondary' : 'primary'}" data-go="s47" data-deal="${f9Key(svc)}">${svg('ClipboardList', 16)}Смета (47)</button>` : ''}${svc.wo ? `<button class="btn primary" data-go="s49" data-deal="${f9Key(svc)}">${svg('Wrench', 16)}Заказ-наряд (49)</button>` : ''}</div>` : ['delivered'].includes(svc.status) ? `<button class="btn primary" data-go="s51" data-deal="${f9Key(svc)}">${svg('CircleCheck', 18)}Оплата (51)</button>` : ''}
+    <p class="note">${svg('Info', 14)}<span>Пошаговая навигация и трансляция геопозиции заказчику ${tagK('na')}.</span></p>
+    <button class="btn secondary" data-go="s48" data-deal="${f9Key(svc)}">${svg('MessageCircle', 18)}Чат с заказчиком (48)</button>
   </div>`;
 }
 
@@ -162,8 +163,8 @@ function render46() {
     <div class="afield"><label for="w8-text">Заключение · <span id="w8-tc">${dg.text.length}</span>/1000</label><textarea id="w8-text" data-w8d="text" maxlength="1000" placeholder="Что обнаружено и что рекомендуете" ${dis}>${esc(dg.text)}</textarea></div>
     <p class="note">${svg('Info', 14)}<span>Фото и видео ${tagK('na')}. Черновик привязан к этой услуге и к вам${dg.savedAt ? `, сохранён ${hm(dg.savedAt)}` : ''}.</span></p>
     ${wErr()}${ro ? '' : `<button class="btn primary" data-w8="fix" ${online() ? '' : 'disabled'}>Зафиксировать результат · ДЕМО</button>${!online() ? '<small class="d6why">Нет сети — фиксация недоступна и не уйдёт автоматически.</small>' : ''}`}
-    <p class="note">${svg('Info', 14)}<span>Смета (47), заказы (49–51) и полный чат исполнителя (48) — этап 9.</span></p>
-    <button class="btn secondary" data-go="s45">Назначение (45)</button>
+    ${ro ? `<button class="btn primary" data-go="s47" data-deal="${f9Key(svc)}">${svg('ClipboardList', 18)}Составить смету (47)</button>` : `<p class="note">${svg('Info', 14)}<span>Смету (47) можно составить и до фиксации; результат диагностики виден в конструкторе сметы.</span></p>`}
+    <div class="sxrow"><button class="btn secondary" data-go="s45">Назначение (45)</button><button class="btn secondary" data-go="s48" data-deal="${f9Key(svc)}">Чат (48)</button></div>
   </div>`;
 }
 Object.assign(SCREEN_RENDER, { '41': render41, '42': render42, '43': render43, '44': render44, '45': render45, '46': render46 });

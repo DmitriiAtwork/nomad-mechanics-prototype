@@ -124,7 +124,7 @@ function bikeHistory(b) {
     if (!sameBike(o.req && o.req.bike, b)) return;
     (o.services || []).forEach((s) => {
       if (s.cancelled && !s.executor) return;
-      out.push({ date: o.sentAt, title: `${XT.ru.svc[s.kind]} · ${XT.ru.st[s.cancelled ? 'cancelled' : s.status]}`, by: s.executor ? exName(s.executor) : '—', amount: s.executor ? tg(svcCur(s)) : '—', order: o.sos, live, est: s.estimate && ['approved', 'inwork', 'done'].includes(s.status) ? `оценка ${tg(s.accepted.price)} → смета ${tg(s.estimate.amount)}` : '' });
+      out.push({ date: o.sentAt, title: `${XT.ru.svc[s.kind]} · ${XT.ru.st[s.cancelled ? 'cancelled' : s.status]}`, by: s.executor ? exName(s.executor) : '—', amount: s.executor ? tg(svcCur(s)) : '—', order: o.sos, live, res: s.result ? `пробег ${fmtKmP(s.result.km)} · ${s.result.text.slice(0, 80)}` : '', est: s.estimate && ['approved', 'inwork', 'done'].includes(s.status) ? `оценка ${tg(s.accepted.price)} → смета ${tg(s.estimate.amount)}` : '' });
     });
   });
   return out;
@@ -141,7 +141,7 @@ function render34() {
         <div class="sxrow3"><button class="btn secondary" data-p="editbike">Изменить</button>${b.id === u.primary ? '' : `<button class="btn secondary" data-p="primary" data-v="${b.id}">Сделать основным</button>`}<button class="btn secondary" data-p="askdel">Удалить</button></div></div>`}
     <button class="btn primary" data-p="sosbike" data-v="${b.id}">${svg('Siren', 18)}Запросить помощь для этого мотоцикла</button>
     <div class="grp"><span class="eyebrow">Сервисная история · заказы в прототипе ${tagK('real')}</span>
-      ${hist.length ? `<div class="golist">${hist.map((h) => `<button class="go" data-p="openorder" data-v="${h.order}"><span class="nb">${h.live ? 'АКТ' : 'АРХ'}</span><span><b>${esc(h.title)}</b><small>${dmy(h.date)} · ${esc(h.by)} · #${h.order}${h.est ? ` · ${esc(h.est)}` : ''}</small></span><span class="lk">${esc(h.amount)}</span></button>`).join('')}</div>`
+      ${hist.length ? `<div class="golist">${hist.map((h) => `<button class="go" data-p="openorder" data-v="${h.order}"><span class="nb">${h.live ? 'АКТ' : 'АРХ'}</span><span><b>${esc(h.title)}</b><small>${dmy(h.date)} · ${esc(h.by)} · #${h.order}${h.est ? ` · ${esc(h.est)}` : ''}</small>${h.res ? `<small class="pres">Результат: ${esc(h.res)}</small>` : ''}</span><span class="lk">${esc(h.amount)}</span></button>`).join('')}</div>`
         : `<p class="note">${svg('Info', 14)}Заказов по этому мотоциклу в прототипе пока нет.</p>`}</div>
     ${demo.length ? `<div class="grp"><span class="eyebrow">Ранее · ${tagK('demo')}</span><div class="golist">${demo.map((h) => `<div class="go"><span class="nb">ДЕМО</span><span><b>${esc(h.title)}</b><small>${dmy(h.date)} · ${esc(h.by)}</small></span><span class="lk">${esc(h.amount)}</span></div>`).join('')}</div></div>` : ''}
     <div class="grp"><span class="eyebrow">Регламент обслуживания · ${tagK('demo')}</span>${REGS.map(([n, every, done]) => { const p = Math.min(100, Math.round(done / every * 100)); return `<div class="preg"><span>${n}</span><small>каждые ${fmtKmP(every)} · ${done.toLocaleString('ru-RU')} / ${every.toLocaleString('ru-RU')}</small><i><b style="width:${p}%" class="${p >= 100 ? 'over' : ''}"></b></i></div>`; }).join('')}
@@ -200,7 +200,7 @@ function orderCard(o, live) {
     ${open ? `<div class="pdet">${sv.map((s) => `<div class="pdets"><b>${esc(XT.ru.svc[s.kind])}</b>
         ${s.accepted ? `<small>Предложение ${esc(exName(s.accepted.by))}: ${tg(s.accepted.price)}</small>` : ''}
         ${s.estimate ? `<small>Смета: ${tg(s.estimate.amount)}${s.estimate.v ? ` · версия ${s.estimate.v}` : ''} · ${['approved', 'inwork', 'done'].includes(s.status) ? 'согласована' : 'на согласовании'}${s.estApproved ? ` · действует согласованная ${tg(s.estApproved.amount)}` : ''}</small>` : ''}
-        ${s.wo ? `<small>Заказ-наряд ${esc(s.wo.id)}</small>` : ''}${s.confirmed ? '<small>Выполнение подтверждено</small>' : ''}${s.pay ? `<small>Оплачено · ДЕМО · ${esc(s.pay.id)} · ${tg(s.pay.total)}</small>` : ''}${s.review ? `<small>Отзыв: ★ ${s.review.stars}</small>` : ''}
+        ${s.wo ? `<small>Заказ-наряд ${esc(s.wo.id)}</small>` : ''}${s.result ? `<small>Результат: ${esc(s.result.text.slice(0, 80))} · пробег ${fmtKmP(s.result.km)}</small>` : ''}${s.confirmed ? '<small>Выполнение подтверждено</small>' : ''}${s.pay ? `<small>Оплачено · ДЕМО · ${esc(s.pay.id)} · ${tg(s.pay.total)}</small>` : ''}${s.review ? `<small>Отзыв: ★ ${s.review.stars}</small>` : ''}
         ${s.history.map((h) => `<small>Заменён: ${esc(exName(h.by))}</small>`).join('')}
         ${(s.archive || []).map((x) => `<small>Архив назначения ${x.n}: ${esc(exName(x.executor))} · ${x.estV ? `смета v${x.estV.length} ${tg(x.estV[x.estV.length - 1].amount)} — ${x.estOk ? 'согласовывалась' : 'не согласована'}` : 'без сметы'} · сообщений ${(x.msgs || []).length}</small>`).join('')}
         <small>Статусы: ${s.log.map((l) => XT.ru.st[l.status] || l.status).filter((v, i, a) => a.indexOf(v) === i).join(' → ') || XT.ru.st[s.status]}</small></div>`).join('')}</div>` : ''}

@@ -52,7 +52,7 @@ const d6Snap = (d) => {
   if (d.t === 'req') { const c = d.q.crit || {}; const b = c.bike && ensureBikes(USERS[d.q.requester] || me()).find((x) => x.id === c.bike); return { bike: b ? bikeName(b) : 'не из гаража', cls: c.cls ? CLS_L[c.cls] : 'не указан', pwr: c.pwr ? PWR_L[c.pwr] : 'не указана', manual: !!c.manual }; }
   const b = (d.o.req || {}).bike; return { bike: b ? bikeName(b) : '—', cls: b && b.cls ? CLS_L[b.cls] : 'не указан', pwr: b && b.pwr ? PWR_L[b.pwr] : 'не указана', manual: false };
 };
-function d6Msg(d, by, text) { (d.obj.msgs || (d.obj.msgs = [])).push({ by, text, at: nowIso() }); }
+function d6Msg(d, by, text, extra) { (d.obj.msgs || (d.obj.msgs = [])).push({ by, text, at: nowIso(), ...(extra || {}) }); }
 function d6Init(d) {                                                // первая системная запись — при первом обращении к сделке
   if (d.obj.msgs) return;
   d.obj.msgs = []; d.obj.readN = 0;
@@ -73,8 +73,8 @@ function d6Lines(d, v) {
   if (v > 1) L.push({ kind: 'work', name: `Дополнительные работы (версия ${v})`, price: 6000 * (v - 1) });
   return L;
 }
-function d6PushVersion(d, by) {
-  const V = d.obj.estV || (d.obj.estV = []), v = V.length + 1, lines = d6Lines(d, v);
+function d6PushVersion(d, by, custom) {                             // этап 9: позиции из конструктора сметы (47); без них — прежние демо-позиции
+  const V = d.obj.estV || (d.obj.estV = []), v = V.length + 1, lines = custom ? custom.map((l) => ({ kind: l.kind, name: l.name, price: l.price })) : d6Lines(d, v);
   const ver = { v, lines, amount: lines.reduce((a, l) => a + l.price, 0), at: nowIso(), by };
   V.push(ver); return ver;
 }
@@ -88,14 +88,14 @@ function d6MakeWO(d) {
 const _svcDo6 = svcDo;
 svcDo = function (svc, key, as = APP.user, p = {}) {
   const d = d6All().find((x) => x.t === 'sos' && x.s === svc);
-  if (key === 'estimate' && d) { const lines = d6Lines(d, (svc.estV || []).length + 1); p = { ...p, amount: lines.reduce((a, l) => a + l.price, 0) }; }
+  if (key === 'estimate' && d) { const lines = p.lines || d6Lines(d, (svc.estV || []).length + 1); p = { ...p, amount: lines.reduce((a, l) => a + l.price, 0) }; }
   if (key === 'approve' && p.v && svc.estimate && p.v !== svc.estimate.v) { if (as === APP.user) toast(`Смета обновлена до версии ${svc.estimate.v} — проверьте актуальную`); return false; }
   const resume = svc.resumeTo;
   if (key === 'replace' && svcCan(svc, 'replace', as).ok) d6Archive(svc);
   const ok = _svcDo6(svc, key, as, p); if (!ok || !svc.executor) return ok;   // после замены — ждём выбора нового исполнителя
   if (!d) { const d2 = d6All().find((x) => x.t === 'sos' && x.s === svc); if (d2) d6Init(d2); return ok; }   // выбор исполнителя: первая запись нового диалога
   d6Init(d);
-  if (key === 'estimate') { const ver = d6PushVersion(d, as); Object.assign(svc.estimate, { v: ver.v, lines: ver.lines }); d6Msg(d, 'sys', `Смета ${d6Ids(d).est}, версия ${ver.v}: ${tg(ver.amount)}`); }
+  if (key === 'estimate') { const ver = d6PushVersion(d, as, p.lines); Object.assign(svc.estimate, { v: ver.v, lines: ver.lines }); d6Msg(d, 'sys', `Смета ${d6Ids(d).est}, версия ${ver.v}: ${tg(ver.amount)}`); }
   else if (key === 'approve') {
     (svc.estOk || (svc.estOk = [])).push({ v: svc.estimate.v, amount: svc.estimate.amount, at: nowIso() });
     svc.estApproved = null; d6MakeWO(d);
@@ -107,7 +107,7 @@ svcDo = function (svc, key, as = APP.user, p = {}) {
   return ok;
 };
 /* замена исполнителя: данные этапа 6 прежнего назначения уходят в архивный контекст услуги; новый исполнитель начинает с чистого диалога и сметы */
-const D6_FIELDS = ['msgs', 'readN', 'draft', 'estV', 'estOk', 'wo', 'confirmed', 'pay', 'review', 'estApproved', 'resumeTo'];
+const D6_FIELDS = ['msgs', 'readN', 'draft', 'estV', 'estOk', 'wo', 'confirmed', 'pay', 'review', 'estApproved', 'resumeTo', 'readE', 'draftE', 'estDraft', 'woCheck', 'resDraft', 'result', 'reviewE'];
 function d6Archive(svc) {
   const A = svc.archive || (svc.archive = []);
   const rec = { n: A.length + 1, id: svc.id, kind: svc.kind, executor: svc.executor, accepted: svc.accepted ? { ...svc.accepted } : null, estimate: svc.estimate ? { ...svc.estimate } : null,
@@ -129,7 +129,7 @@ function d6Can(d, key, as = APP.user) {
     msg: null, reply: null,
     quote: d.t === 'req' ? ['sent'] : [], estimate: d.t === 'req' ? ['quoted'] : svc6EstFrom(d), reestimate: ['approved', 'inwork'],
     approve: ['estimate'], start: ['approved'], complete: ['inwork'],
-    confirm: ['done', 'delivered'], pay: ['done', 'delivered'], review: ['done', 'delivered'],
+    confirm: ['done', 'delivered'], pay: ['done', 'delivered'], review: ['done', 'delivered'], reviewE: ['done', 'delivered'],
   }[key];
   if (need && !need.includes(st)) return { ok: false, why: `Недоступно в статусе «${d6StName(d)}»` };
   if (key === 'reestimate' && d6Kind(d) === 'tow') return { ok: false, why: 'У эвакуации нет сметы' };
@@ -138,6 +138,8 @@ function d6Can(d, key, as = APP.user) {
   if (key === 'pay' && o.pay) return { ok: false, why: `Уже оплачено (демо, ${o.pay.id})` };
   if (key === 'review' && !o.pay) return { ok: false, why: 'Отзыв — после подтверждения и оплаты заказа' };
   if (key === 'review' && o.review) return { ok: false, why: 'Отзыв по этому заказу уже отправлен' };
+  if (key === 'reviewE' && !(o.confirmed && o.pay)) return { ok: false, why: 'Оценка клиента — после подтверждения и демо-оплаты заказа' };
+  if (key === 'reviewE' && o.reviewE) return { ok: false, why: 'Вы уже оценили клиента по этому заказу' };
   if (as === APP.user && !online()) return { ok: false, why: 'Нет интернета — действие недоступно и не уйдёт автоматически после восстановления связи' };
   return { ok: true };
 }
@@ -148,12 +150,12 @@ function d6Do(d, key, as = APP.user, p = {}) {
   D6.err = ''; d6Init(d); const o = d.obj;
   if (d.t === 'sos' && ['estimate', 'approve', 'start', 'complete'].includes(key)) return svcDo(d.s, key, as, p);
   if (key === 'msg') d6Msg(d, 'req', p.text);
-  else if (key === 'reply') d6Msg(d, 'exe', p.text);
+  else if (key === 'reply') d6Msg(d, 'exe', p.text, p.test ? { test: true } : null);
   else if (key === 'quote') { d.q.quote = { price: p.price || 14000, at: nowIso() }; d.q.dst = 'quoted'; d6Msg(d, 'exe', `Предварительная цена: ${tg(d.q.quote.price)}. Точную смету пришлю после осмотра.`); }
-  else if (key === 'estimate') { const ver = d6PushVersion(d, as); d.q.dst = 'estimate'; d6Msg(d, 'sys', `Смета ${d6Ids(d).est}, версия ${ver.v}: ${tg(ver.amount)}`); }
+  else if (key === 'estimate') { const ver = d6PushVersion(d, as, p.lines); d.q.dst = 'estimate'; d6Msg(d, 'sys', `Смета ${d6Ids(d).est}, версия ${ver.v}: ${tg(ver.amount)}`); }
   else if (key === 'reestimate') {
-    if (d.t === 'sos') { const s = d.s; s.resumeTo = s.status; s.estApproved = { ...s.estimate }; const ver = d6PushVersion(d, as); s.estimate = { amount: ver.amount, by: as, at: ver.at, v: ver.v, lines: ver.lines }; s.status = 'estimate'; s.log.push({ key: 'estimate', by: as, at: ver.at, status: 'estimate' }); refreshParent(); }
-    else { d.q.resumeTo = d.q.dst; const ver = d6PushVersion(d, as); d.q.dst = 'estimate'; }
+    if (d.t === 'sos') { const s = d.s; s.resumeTo = s.status; s.estApproved = { ...s.estimate }; const ver = d6PushVersion(d, as, p.lines); s.estimate = { amount: ver.amount, by: as, at: ver.at, v: ver.v, lines: ver.lines }; s.status = 'estimate'; s.log.push({ key: 'estimate', by: as, at: ver.at, status: 'estimate' }); refreshParent(); }
+    else { d.q.resumeTo = d.q.dst; d6PushVersion(d, as, p.lines); d.q.dst = 'estimate'; }
     d6Msg(d, 'sys', `Смета обновлена: версия ${d6CurV(d).v}, ${tg(d6CurV(d).amount)} — нужно повторное согласование. Согласованная ранее сумма ${tg(d6OkV(d).amount)} сохранена в истории`);
   } else if (key === 'approve') {
     const cur = d6CurV(d); if (p.v && p.v !== cur.v) { D6.err = `Смета обновлена до версии ${cur.v} — проверьте актуальную`; return false; }
@@ -165,6 +167,7 @@ function d6Do(d, key, as = APP.user, p = {}) {
   else if (key === 'confirm') { o.confirmed = { at: nowIso(), by: as }; d6Msg(d, 'sys', 'Заказчик подтвердил выполнение работ'); }
   else if (key === 'pay') { RQ_PAY += 1; const base = d6Price(d), c = calcOrder([{ kind: 'work', price: base }]); o.pay = { id: `P-DEMO-${String(RQ_PAY).padStart(3, '0')}`, base, fee: c.fee, total: c.client, commission: c.commission, payout: c.payout, at: nowIso() }; d6Msg(d, 'sys', `Демо-оплата ${o.pay.id}: ${tg(o.pay.total)} (реального списания нет)`); }
   else if (key === 'review') { o.review = { stars: p.stars, tags: p.tags || [], text: p.text || '', at: nowIso() }; d6Msg(d, 'sys', `Отзыв отправлен: ★ ${p.stars}`); }
+  else if (key === 'reviewE') { o.reviewE = { stars: p.stars, text: p.text || '', at: nowIso(), by: as }; d6Msg(d, 'sys', `Исполнитель оценил клиента: ★ ${p.stars} (ДЕМО)`); }
   if (d.t === 'sos') refreshParent();
   return true;
 }
@@ -176,7 +179,7 @@ function d6Gate(route) {
   const back = `<button class="btn primary" data-go="s21">Сообщения (21)</button><button class="btn secondary" data-go="s36">Заказы и платежи (36)</button>`;
   if (!d) return pageHead(title, `ЭКРАН ${route.slice(1)} · НЕТ КОНТЕКСТА`, route) + `<div class="pbody aform"><div class="pstat">${svg('Info', 18)}<div><b>Заказ не выбран или не найден.</b> Откройте диалог или заказ из списка — прямая ссылка не открывает чужие и несуществующие заказы.</div></div>${back}</div>`;
   if (d6Req(d) !== APP.user && d6Exec(d) !== APP.user) return pageHead(title, `ЭКРАН ${route.slice(1)} · ДОСТУП ОГРАНИЧЕН`, route) + `<div class="pbody aform guard"><span style="color:var(--mute)">${svg('Lock', 28)}</span><h3>Нет доступа к заказу</h3><p>Вы не участник заказа ${esc(d6Ids(d).id)}. Доступ определяется участием в заказе, а не адресом экрана.</p>${back}</div>`;
-  if (route === 's22' && d6Exec(d) === APP.user) return pageHead(title, 'ЭКРАН 22 · ДИАЛОГ ЗАКАЗЧИКА', route) + `<div class="pbody aform"><div class="pstat">${svg('Info', 18)}<div>Вы исполнитель этого заказа. Диалог со стороны исполнителя — экран 48 (этап 8).</div></div><button class="btn primary" data-go="s48">Открыть чат исполнителя (48)</button><button class="btn secondary" data-go="s21">Сообщения (21)</button></div>`;
+  if (route === 's22' && d6Exec(d) === APP.user) return pageHead(title, 'ЭКРАН 22 · ДИАЛОГ ЗАКАЗЧИКА', route) + `<div class="pbody aform"><div class="pstat">${svg('Info', 18)}<div>Вы исполнитель этого заказа. Диалог со стороны исполнителя — экран 48.</div></div><button class="btn primary" data-go="s48">Открыть чат исполнителя (48)</button><button class="btn secondary" data-go="s21">Сообщения (21)</button></div>`;
   return null;
 }
 const isExecView = (d) => d6Exec(d) === APP.user && d6Req(d) !== APP.user;
@@ -205,23 +208,27 @@ const navRow = (d, here) => `<div class="sxrow3 d6nav">${[['s22', 'Чат', 'Mes
 
 /* ---------- 21 · Сообщения ---------- */
 function d6Unread(d) { const m = d.obj.msgs || []; return m.slice(d.obj.readN || 0).filter((x) => x.by !== 'req').length; }
+function d6UnreadE(d) { const m = d.obj.msgs || []; return m.slice(d.obj.readE || 0).filter((x) => x.by !== 'exe').length; }   // этап 9: непрочитанные у исполнителя (48)
+const d6UnreadAny = (d) => (d6Req(d) === APP.user ? d6Unread(d) : d6UnreadE(d));
 function render21() {
   const all = d6All().filter((d) => d6Req(d) === APP.user || d6Exec(d) === APP.user);
   all.forEach(d6Init);
   const q = D6.q21.trim().toLowerCase();
   const list = all.filter((d) => !q || `${d6ExecName(d)} ${d6Title(d)} ${(d.obj.msgs || []).map((m) => m.text).join(' ')}`.toLowerCase().includes(q))
     .sort((a, b) => ((b.obj.msgs || []).slice(-1)[0] || {}).at > ((a.obj.msgs || []).slice(-1)[0] || {}).at ? 1 : -1);
-  const unread = all.reduce((a, d) => a + (d6Req(d) === APP.user ? d6Unread(d) : 0), 0);
+  const unread = all.reduce((a, d) => a + d6UnreadAny(d), 0);
   const row = (d) => {
-    const last = (d.obj.msgs || []).slice(-1)[0], mine = d6Req(d) === APP.user, u = mine ? d6Unread(d) : 0;
+    const last = (d.obj.msgs || []).slice(-1)[0], mine = d6Req(d) === APP.user, u = d6UnreadAny(d);
     const to = mine ? 's22' : 's48';
-    return `<button class="go d6row ${u ? 'unread' : ''}" data-go="${to}" data-deal="${d.key}"><span class="nb">${esc(mine ? d6Ini(d) : (USERS[d6Req(d)] || {}).ini || '—')}</span><span><b>${esc(mine ? d6ExecName(d) : uname(d6Req(d)))}</b><small>${esc(d6Title(d))} · ${esc(d6StName(d))}${mine ? '' : ' · вы исполнитель → 48'}</small>${last ? `<small class="d6last">${last.by === 'sys' ? '• ' : last.by === 'req' && mine ? 'Вы: ' : ''}${esc(last.text)}</small>` : ''}</span><span class="d6meta">${last ? `<small>${hm(last.at)}</small>` : ''}${u ? `<i class="d6badge" aria-label="Непрочитанных: ${u}">${u}</i>` : ''}</span></button>`;
+    return `<button class="go d6row ${u ? 'unread' : ''}" data-go="${to}" data-deal="${d.key}"><span class="nb">${esc(mine ? d6Ini(d) : (USERS[d6Req(d)] || {}).ini || '—')}</span><span><b>${esc(mine ? d6ExecName(d) : uname(d6Req(d)))}</b><small>${esc(d6Title(d))} · ${esc(d6StName(d))}${mine ? '' : ' · вы исполнитель → 48'}</small>${last ? `<small class="d6last">${last.by === 'sys' ? '• ' : (last.by === 'req' && mine) || (last.by === 'exe' && !mine) ? 'Вы: ' : ''}${esc(last.text)}</small>` : ''}</span><span class="d6meta">${last ? `<small>${hm(last.at)}</small>` : ''}${u ? `<i class="d6badge" aria-label="Непрочитанных: ${u}">${u}</i>` : ''}</span></button>`;
   };
   return pageHead('Сообщения', `ЭКРАН 21 · ОБЩИЙ · ${S.role === 'mechanic' ? 'MECHANIC' : 'RIDER'} · НЕПРОЧИТАННЫХ: ${unread}`, 's21') + `<div class="pbody aform d6">
     <label class="afield"><input type="search" id="d6-q" data-d6q placeholder="Поиск по диалогам" aria-label="Поиск по диалогам" value="${esc(D6.q21)}" autocomplete="off"></label>
     ${offline6()}
-    ${S.role === 'mechanic' ? `<button class="go" data-go="s48"><span class="nb">48</span><span><b>Чаты с клиентами</b><small>Диалоги исполнителя — экран 48 (этап 8)</small></span><span class="lk">${access('s48').ok ? svg('ChevronRight', 18) : svg('Lock', 14) + 'нет доступа'}</span></button>` : ''}
-    ${list.length ? `<div class="golist">${list.map(row).join('')}</div>` : all.length ? `<p class="note">${svg('Info', 14)}Ничего не найдено.</p>`
+    ${S.role === 'mechanic' ? `<button class="go" data-go="s48"><span class="nb">48</span><span><b>Чаты с клиентами</b><small>Диалоги исполнителя — экран 48</small></span><span class="lk">${access('s48').ok ? svg('ChevronRight', 18) : svg('Lock', 14) + 'нет доступа'}</span></button>` : ''}
+    ${list.length ? (() => { const own = list.filter((d) => d6Req(d) === APP.user), work = list.filter((d) => d6Req(d) !== APP.user);   /* этап 9: свои заказы и работа исполнителя — раздельно */
+      return own.length && work.length ? `<div class="grp"><span class="eyebrow">Мои заказы · ${own.length}</span><div class="golist">${own.map(row).join('')}</div></div><div class="grp"><span class="eyebrow">Работа исполнителя · ${work.length}</span><div class="golist">${work.map(row).join('')}</div></div>`
+        : `${work.length ? `<span class="eyebrow">Работа исполнителя · ${work.length}</span>` : ''}<div class="golist">${list.map(row).join('')}</div>`; })() : all.length ? `<p class="note">${svg('Info', 14)}Ничего не найдено.</p>`
       : `<div class="pstat">${svg('MessageCircle', 18)}<div><b>Диалогов пока нет.</b> Диалог появляется после выбора исполнителя в SOS или отправки запроса стоимости (07).</div></div>${S.role === 'rider' ? '<div class="sxrow"><button class="btn secondary" data-go="s08">Поиск услуг (08)</button><button class="btn secondary" data-go="s09">SOS</button></div>' : ''}`}
     <div class="note">${svg('Info', 14)}<span>Диалоги своих заказов открываются в любой активной роли. Сообщения хранятся в этой вкладке ${tagK('demo')}; сервер и доставка ${tagK('na')}</span></div>
   </div>`;
@@ -233,7 +240,7 @@ function render22() {
   const d = d6Cur(); d6Init(d); d.obj.readN = d.obj.msgs.length;
   const can = d6Can(d, 'msg'), dr = d.obj.draft || '';
   const bub = (m) => m.by === 'sys' ? `<div class="d6sys">${esc(m.text)}<small>${hm(m.at)}</small></div>`
-    : `<div class="d6msg ${m.by === 'req' ? 'mine' : ''}">${m.by === 'exe' ? '<span class="d6t">ТЕСТ · исполнитель</span>' : ''}<p>${esc(m.text)}</p><small>${hm(m.at)}</small></div>`;
+    : `<div class="d6msg ${m.by === 'req' ? 'mine' : ''}">${m.by === 'exe' ? (m.test ? '<span class="d6t">ТЕСТ · исполнитель</span>' : `<span class="d6t">${esc(d6ExecName(d))}</span>`) : ''}<p>${esc(m.text)}</p><small>${hm(m.at)}</small></div>`;
   return pageHead(d6ExecName(d), `ЭКРАН 22 · ${esc(d6Ids(d).id)} · ДЕМО`, 's22') + `<div class="pbody aform d6 d6chat">
     ${dealHead(d, true)}${navRow(d, 's22')}${offline6()}
     <div class="d6log" role="log" aria-label="Сообщения">${d.obj.msgs.map(bub).join('')}</div>
@@ -241,7 +248,7 @@ function render22() {
     <div class="d6in"><label class="sr6" for="d6-in">Сообщение</label><textarea id="d6-in" data-d6in maxlength="1000" rows="2" placeholder="Сообщение исполнителю">${esc(dr)}</textarea>
       <div class="d6inrow"><small><span id="d6-cnt">${dr.length}</span>/1000${dr ? ' · черновик только в этой вкладке' : ''}</small><button class="btn primary" data-d6="send" ${can.ok ? '' : 'disabled'} title="${esc(can.why || '')}">${svg('Send', 18)}Отправить</button></div>
       ${!can.ok ? `<small class="d6why">${esc(can.why)}</small>` : ''}</div>
-    <div class="note">${svg('Info', 14)}<span>Автоперевод, голосовые сообщения и вложения ${tagK('na')}. Ответы исполнителя — только тестовые события ниже.</span></div>
+    <div class="note">${svg('Info', 14)}<span>Автоперевод, голосовые сообщения и вложения ${tagK('na')}. Исполнитель отвечает со своей стороны (48); тестовые события ниже помечены «ТЕСТ».</span></div>
     ${d6TestBlock(d)}
   </div>`;
 }
@@ -287,7 +294,7 @@ function render18() {
       ${d.t === 'sos' && d.s.kind === 'workshop' && towSvc() ? `<div class="note">${svg('Info', 14)}${xt('gateRepair')}</div>` : ''}
       <div class="note">${svg('Info', 14)}<span>Завершение работ отмечает механик (K13). Заказчик подтверждает результат на экране 19.</span></div>`;
   }
-  return pageHead('Заказ-наряд', `ЭКРАН 18 · ${esc(wo ? wo.id : d6Ids(d).id)} · ДЕМО`, 's18') + `<div class="pbody aform d6">${dealHead(d)}${offline6()}${body}
+  return pageHead('Заказ-наряд', `ЭКРАН 18 · ${esc(wo ? wo.id : d6Ids(d).id)} · ДЕМО`, 's18') + `<div class="pbody aform d6">${dealHead(d)}${offline6()}${body}${d.obj.result ? f9ResultCard(d) : ''}
     <div class="grp"><span class="eyebrow">История</span><div class="d6hist">${(d.obj.msgs || []).filter((m) => m.by === 'sys').map((m) => `<small>${hm(m.at)} · ${esc(m.text)}</small>`).join('')}</div></div>
     ${D6_DONE(st) && !isExecView(d) ? `<button class="btn primary" data-go="s19" data-deal="${d.key}">${d.obj.pay ? 'Чек и оплата (19)' : 'Подтвердить и оплатить (19)'}</button>` : ''}
     ${navRow(d, 's18')}${d6TestBlock(d)}</div>`;
@@ -301,7 +308,7 @@ function render19() {
   const cc = d6Can(d, 'confirm'), cp = d6Can(d, 'pay');
   let body;
   if (!D6_DONE(st)) body = `<div class="pstat">${svg('Hourglass', 18)}<div><b>Работы ещё не завершены.</b> Подтверждение и оплата станут доступны после того, как исполнитель отметит завершение. Сейчас: ${esc(d6StName(d))}.</div></div>`;
-  else body = `<div class="pcard"><span class="eyebrow">1 · Подтверждение результата</span>
+  else body = `${d.obj.result ? f9ResultCard(d) : ''}<div class="pcard"><span class="eyebrow">1 · Подтверждение результата</span>
       ${o.confirmed ? `<div class="note">${svg('CircleCheck', 14)}<span>Выполнение подтверждено ${hm(o.confirmed.at)}.</span></div>` : `<p>Проверьте результат. Подтверждение результата — отдельный шаг, оно не списывает деньги.</p>${!isExecView(d) ? `<button class="btn primary" data-d6="confirm" ${cc.ok ? '' : 'disabled'}>Подтвердить выполнение</button>${!cc.ok ? `<small class="d6why">${esc(cc.why)}</small>` : ''}` : ''}`}</div>
     <div class="pcard"><span class="eyebrow">2 · Оплата · ДЕМО</span>
       <div class="calc"><span>${d.t === 'sos' && !svcIsEstimated(d.s) ? 'Принятое предложение' : 'Согласованная смета'}</span><span>${tg(base)}</span><span>Сервисный сбор ${pct(RATES.riderFee)}</span><span>${tg(c.fee)}</span><span class="tot">К оплате</span><span class="tot">${tg(c.client)}</span></div>
@@ -347,7 +354,7 @@ root.addEventListener('click', (e) => {
   else if (a === 'ex') {                                             // ТЕСТ: событие исполнителя
     const k = t.dataset.k, exe = d6Exec(d);
     if (k.startsWith('svc:')) svcDo(d.s, k.slice(4), exe);
-    else if (k === 'reply') { const n = (d.obj.msgs || []).filter((m) => m.by === 'exe').length; d6Do(d, 'reply', exe, { text: D6_REPLIES[n % D6_REPLIES.length] }); }
+    else if (k === 'reply') { const n = (d.obj.msgs || []).filter((m) => m.by === 'exe').length; d6Do(d, 'reply', exe, { text: D6_REPLIES[n % D6_REPLIES.length], test: true }); }
     else d6Do(d, k, exe);
     D6.err = '';
   }
