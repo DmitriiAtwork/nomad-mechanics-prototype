@@ -4103,7 +4103,8 @@ function wGate(route) {
 /* ---------- 41 · Работа ---------- */
 function render41() {
   const mine = wMine(), open = wOpen(), wait = wWaiting(), lost = wLost(), avail = S.avail, fresh = open.filter((s) => !s.offers.some((o) => o.by === meId()) && !W8.skip.includes(`${ORDER.sos}:${s.id}`));
-  const fut = (to, icon, t, sub) => `<button class="go" data-go="${to}"><span class="nb">${to.slice(1)}</span><span><b>${t}</b><small>${sub}</small></span><span class="lk">${tagK('na')}</span></button>`;
+  /* подпись перехода берётся из реестра экранов — совпадает с заголовком открывающегося экрана */
+  const fut = (to, sub) => { const sc = SCR[to.slice(1)]; return `<button class="go w8fut" data-go="${to}"><span class="nb">${to.slice(1)}</span><span><b>${esc(sc.t)}</b><small>Экран ${to.slice(1)} · этап ${sc.stage} · ${sub}</small></span><span class="lk">${tagK('na')}</span></button>`; };
   return pageHead('Работа', `ЭКРАН 41 · MECHANIC · ${avail ? 'ПРИНИМАЮ ЗАКАЗЫ' : 'НЕ ПРИНИМАЮ ЗАКАЗЫ'}`, 's41') + `<div class="pbody aform w8">
     <div class="availrow"><div><b>${avail ? 'Принимаю заказы' : 'Не принимаю заказы'}</b><small>${avail ? 'Новые подходящие заявки видны в списке 42' : 'Новые заявки скрыты. Текущие назначения остаются'}${online() ? '' : ' · без сети статус не обновится'}</small></div><button class="tg ok ${avail ? 'on' : ''}" data-w8="avail" role="switch" aria-checked="${avail}" aria-label="Принимаю заказы" ${online() ? '' : 'disabled'}></button></div>
     ${wOffline()}
@@ -4113,7 +4114,7 @@ function render41() {
     <div class="grp"><span class="eyebrow">Новые заявки рядом</span>${!inPool() ? `<p class="note">${svg('Info', 14)}<span>Ваш аккаунт не участвует в демо-подборе заявок: подтверждение роли не добавляет его в публичную выдачу.</span></p>` : !avail ? `<p class="note">${svg('Info', 14)}<span>Включите «Принимаю заказы», чтобы видеть новые заявки.</span></p>` : fresh.length ? `<div class="golist">${fresh.map((s) => wRow(s, 's43')).join('')}</div>` : `<p class="note">${svg('Info', 14)}<span>Подходящих заявок сейчас нет.</span></p>`}
       <button class="btn secondary" data-go="s42">${svg('ClipboardList', 18)}Все заявки рядом (42)</button></div>
     ${lost.length ? `<div class="grp"><span class="eyebrow">Сняты с назначения</span>${lost.map((s) => `<div class="go"><span class="nb">—</span><span><b>${esc(W8_KIND[s.kind])} · #${esc(ORDER.sos)}</b><small>${s.cancelled ? 'Услуга отменена' : 'Заказчик выбрал другого исполнителя'} · архив переписки — в сообщениях (21)</small></span></div>`).join('')}</div>` : ''}
-    <div class="grp"><span class="eyebrow">Дальше · другие этапы</span><div class="golist">${fut('s49', 'ClipboardList', 'Заказы', 'Экран 49 · этап 9')}${fut('s52', 'Calendar', 'Расписание', 'Экран 52 · в этом этапе не развивается')}${fut('s53', 'Wallet', 'Выплаты', 'Экран 53 · в этом этапе не развивается')}</div></div>
+    <div class="grp"><span class="eyebrow">Дальше · другие этапы</span><div class="golist">${fut('s49', 'следующий этап')}${fut('s52', 'в этом этапе не развивается')}${fut('s53', 'в этом этапе не развивается')}</div></div>
   </div>`;
 }
 

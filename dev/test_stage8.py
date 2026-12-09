@@ -27,6 +27,14 @@ async def m():
     await as_(pg,'askar','mechanic'); await go(pg,'s41'); t=await txt(pg)
     ok('A_41_cabinet', 'Принимаю заказы' in t and 'новые заявки рядом' in t.lower() and 'Выезд' in t and await ev(pg,"!!document.querySelector('.page [data-go=s52]')"))
     await pg.screenshot(path=f'{OUT}/390_41_работа.png', full_page=True)
+    # R2 (QA раунд 1, P2): подпись каждого перехода «Дальше» совпадает с заголовком открывшегося экрана
+    futs=await ev(pg,"[...document.querySelectorAll('.page .w8fut')].map(b=>[b.dataset.go,b.querySelector('b').innerText])")
+    seen={}
+    for to,label in futs:
+      await go(pg,'s41'); await click(pg,f'.page .w8fut[data-go={to}]',200)
+      seen[to]=[label,await cur(pg),await pg.inner_text('.page .phead h2')]
+    ok('R2_41_future_links_match_titles', len(futs)==3 and all(v[1]==k and v[0]==v[2] for k,v in seen.items()) and seen['s52'][0]=='Доход и выплаты' and seen['s53'][0]=='Расписание', json.dumps(seen,ensure_ascii=False))
+    await go(pg,'s41')
     await click(pg,'.page [data-go=s42]',200); t=await txt(pg)
     ok('A_42_list_from_sos', await cur(pg)=='s42' and f'#{sos}' in t and await ev(pg,F+".w8Open()")==[(await svc(pg,'mobile'))['id']])
     await pg.screenshot(path=f'{OUT}/390_42_заявки.png')
