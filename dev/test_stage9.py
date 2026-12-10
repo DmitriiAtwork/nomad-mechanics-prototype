@@ -244,6 +244,59 @@ async def m():
     await click(pg,'[data-d6=confirm]',150); await click(pg,'[data-d6=pay]',200); p9=(await dl(pg,rk))['pay']
     await as_(pg,exe,'mechanic'); await dsel(pg,rk); await go(pg,'s51'); t=await txt(pg)
     ok('H_req_51_same_payment', p9['id'] in t and '85 050 ₸' in t and '72 900 ₸' in t, json.dumps(p9))
+    # ---------- R4 · D-037: отмена или замена эвакуатора до доставки не считается доставкой ----------
+    CANR="(k)=>{const f=window.__frame,s=f.ORDER_RAW.services.find(x=>x.kind==='workshop'&&!x.cancelled);return ['receive','estimate','start'].map(a=>f.svcCan(s,a,s.executor).ok)}"
+    async def ws_can(): return await pg.evaluate(CANR)
+    await as_(pg,'ilya','rider'); await request(pg,'tow_workshop','electric'); sosA=await ev(pg,F+".ORDER_RAW.sos")
+    await as_(pg,'steppe','mechanic'); await sel(pg,'workshop'); await go(pg,'s44'); await offer(pg,'9000','3')
+    await as_(pg,'ilya','rider'); await go(pg,'s15'); await pick(pg,'steppe')
+    await as_(pg,'alatau','mechanic'); await sel(pg,'tow'); await go(pg,'s44'); await offer(pg,'21000','40')
+    await as_(pg,'ilya','rider'); await go(pg,'s15'); await pick(pg,'alatau')
+    wkA=f"sos:{sosA}:{(await svc(pg,'workshop'))['id']}"; tid=(await svc(pg,'tow'))['id']
+    ok('R4_before_delivery_blocked', await ws_can()==[False,False,False])
+    await go(pg,'s16'); await click(pg,f'[data-x=askcancel][data-svc={tid}]'); await click(pg,f'[data-x=docancel][data-svc={tid}]',300); t=await txt(pg)
+    ok('R4_tow_cancelled_ws_kept', await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled).executor")=='steppe' and 'Подобрать эвакуатор снова' in t)
+    ok('R4_cancelled_tow_not_delivery', await ws_can()==[False,False,False], json.dumps(await ws_can()))
+    tb=await ev(pg,"[...document.querySelectorAll('[data-x=test]')].map(b=>b.dataset.k)")
+    ok('R4_test_block_no_receive_estimate_start', not any(k in ('receive','estimate','start','approve') for k in tb), json.dumps(tb))
+    await as_(pg,'steppe','mechanic'); await sel(pg,'workshop'); await go(pg,'s45'); t=await txt(pg)
+    ok('R4_45_explains_no_receive', not await ev(pg,"!!document.querySelector('[data-w8=act]')") and 'Эвакуатор отменён заказчиком — мотоцикл не доставлен' in t and 'заказчик сам' not in t and 'эвакуатор отменён · ждём новый' in t)
+    await pg.screenshot(path=f'{OUT}/r4_390_45_tow_cancelled.png', full_page=True)
+    await dsel(pg,wkA); await go(pg,'s47'); ok('R4_47_no_estimate', 'Смета — после приёмки мотоцикла' in await txt(pg) and not await ev(pg,"!!document.querySelector('[data-f9=esend]')"))
+    r=await ev(pg,F+".svcDo("+F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled),'receive','steppe')")
+    ok('R4_direct_receive_refused', r is False or r=={'ok':False} or await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled).status")=='accepted')
+    await as_(pg,'ilya','rider'); await go(pg,'s16'); t=await txt(pg)
+    ok('R4_16_ws_waits', await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled).status")=='accepted')
+    await pg.screenshot(path=f'{OUT}/r4_390_16_tow_cancelled.png', full_page=True)
+    # новый эвакуатор: до доставки — по-прежнему ждём; после «Доставлен» — приём доступен (положительный контроль)
+    await click(pg,'[data-x=towagain]',300); t2=await ev(pg,F+".ORDER_RAW.services.filter(s=>s.kind==='tow').map(s=>[s.status,!!s.cancelled])")
+    ok('R4_towagain_new_service', len(t2)==2 and t2[1]==['searching',False], json.dumps(t2))
+    tows=[x for x in await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='tow'&&!s.cancelled).notified.map(n=>n.id)") if await ev(pg,F+f".USERS['{x}']?1:0")]
+    nt=tows[0] if tows else None
+    async def sel_tow():
+      tid2=await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='tow'&&!s.cancelled).id"); await ev(pg,F+f".w8Sel('{sosA}:{tid2}')")
+    if nt:
+      await as_(pg,nt,'mechanic'); await sel_tow(); await go(pg,'s44'); await offer(pg,'20000','30'); await as_(pg,'ilya','rider'); await go(pg,'s15'); await pick(pg,nt)
+    else:
+      await go(pg,'s15'); await click(pg,'[data-x=test][data-k=offer] >> nth=0',200); await click(pg,'[data-x=pick] >> nth=0',300); nt=await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='tow'&&!s.cancelled).executor")
+    ok('R4_new_tow_assigned_still_blocked', await ws_can()==[False,False,False], nt)
+    if await ev(pg,F+f".USERS['{nt}']?1:0"):
+      await as_(pg,nt,'mechanic'); await sel_tow(); await go(pg,'s45')
+      for _ in range(3): await click(pg,'[data-w8=act]',150)
+    else:
+      for k in ['depart','load','deliver']: await go(pg,'s16'); await click(pg,f'[data-x=test][data-k={k}]',150)
+    ok('R4_delivered_positive_control', await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='tow'&&!s.cancelled).status")=='delivered' and (await ws_can())[0] is True)
+    await as_(pg,'steppe','mechanic'); await sel(pg,'workshop'); await go(pg,'s45'); await click(pg,'[data-w8=act]',200)
+    ok('R4_receive_after_delivery', await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled).status")=='received')
+    # замена эвакуатора до доставки: новый исполнитель ещё не доставил — приём недоступен
+    await as_(pg,'ilya','rider'); await request(pg,'tow_workshop','electric')
+    await as_(pg,'steppe','mechanic'); await sel(pg,'workshop'); await go(pg,'s44'); await offer(pg,'9000','3')
+    await as_(pg,'ilya','rider'); await go(pg,'s15'); await pick(pg,'steppe')
+    await as_(pg,'alatau','mechanic'); await sel(pg,'tow'); await go(pg,'s44'); await offer(pg,'21000','40')
+    await as_(pg,'ilya','rider'); await go(pg,'s15'); await pick(pg,'alatau')
+    await as_(pg,'alatau','mechanic'); await sel(pg,'tow'); await go(pg,'s45'); await click(pg,'[data-w8=act]',150)
+    await as_(pg,'ilya','rider'); tid=(await svc(pg,'tow'))['id']; await go(pg,'s16'); await click(pg,f'[data-x=askreplace][data-svc={tid}]'); await click(pg,f'[data-x=doreplace][data-svc={tid}]',300)
+    ok('R4_replace_before_delivery_blocked', await ws_can()==[False,False,False] and await ev(pg,F+".ORDER_RAW.services.find(s=>s.kind==='workshop'&&!s.cancelled).status")=='accepted')
     ok('no_page_errors', not pg.errs, str(pg.errs[:3])); await pg.close()
     # ---------- G. Ширины × темы ----------
     b2=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader'],ignore_default_args=['--hide-scrollbars'])

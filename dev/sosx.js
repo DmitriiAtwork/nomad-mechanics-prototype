@@ -194,7 +194,9 @@ function svcCan(svc, key, as = APP.user) {
   if (key === 'arrive' && svc.kind !== 'mobile') return { ok: false, why: 'Только для выездного механика' };
   if (key === 'load' && svc.kind !== 'tow') return { ok: false, why: 'Только для эвакуатора' };
   if (key === 'receive' && svc.kind !== 'workshop') return { ok: false, why: 'Только для сервиса' };
-  if (key === 'receive' && tw && tw.status !== 'delivered') return { ok: false, why: 'Мотоцикл ещё не доставлен эвакуатором' };
+  /* D-037: приём только после фактической доставки действующим эвакуатором; отмена или замена эвакуатора доставкой не считается */
+  if (key === 'receive' && (tw || (ORDER.services || []).some((x) => x.kind === 'tow')) && !(tw && tw.status === 'delivered'))
+    return { ok: false, why: tw ? 'Мотоцикл ещё не доставлен эвакуатором' : 'Эвакуатор отменён — мотоцикл не доставлен. Приём возможен после доставки новым эвакуатором' };
   if (key === 'deliver' && svc.dest && svc.dest.type === 'workshop' && !(wsSvc() && wsSvc().executor)) return { ok: false, why: 'Сервис для доставки не выбран' };
   if (key === 'cancel' && svc.kind === 'workshop' && tw && ['accepted', 'enroute', 'loaded'].includes(tw.status)) return { ok: false, why: xt('wsLocked') };
   if (key === 'expand' && (svc.offers.length || svc.radius >= 50)) return { ok: false, why: svc.radius >= 50 ? xt('maxRadius') : 'Уже есть предложения' };
