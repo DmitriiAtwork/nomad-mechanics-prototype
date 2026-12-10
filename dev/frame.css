@@ -307,3 +307,10 @@
 /* D-036: метка статуса в строке-заголовке не сжимается (текст выходил за рамку на 320–360 px); сжимается и переносится заголовок слева */
 .page .tagx{flex-shrink:0}
 .page .sxsvch>b,.page .sfhead>:first-child{min-width:0;overflow-wrap:anywhere}
+/* ---------- этап 12: 52 доход, 54 публичный профиль ---------- */
+.b12op .b12nums{display:block;color:var(--ink-2);overflow-wrap:anywhere}.b12op .b12nums b{color:var(--ink)}
+.b12pub{display:flex;flex-direction:column;gap:10px}.b12pub .eyebrow{margin-top:4px}.b12none{margin:0}
+.b12priv .calc span:nth-child(even){color:var(--ink-2)}
+.b12plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.b12plist li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line-2)}.b12plist li:first-child{border-top:0}
+.b12plist b{font-weight:500;color:var(--ink)}.b12plist span{color:var(--ink-2);font-size:14px;overflow-wrap:anywhere}

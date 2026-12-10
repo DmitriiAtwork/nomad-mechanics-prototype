@@ -205,7 +205,7 @@ function render06() {
     <div class="grp"><span class="eyebrow">Классы техники</span>${list(c.cls, CLS_L, 'классы техники')}</div>
     <div class="grp"><span class="eyebrow">Силовые установки</span>${list(c.pwr, PWR_L, 'силовые установки')}</div>
     <div class="grp"><span class="eyebrow">Цены · ориентир ${tagK('demo')}</span><div class="pcard"><div class="calc">${c.prices.map(([n, v]) => `<span>${esc(n)}</span><span>${esc(v)}</span>`).join('')}<span>Языки</span><span>${esc(c.langs)}</span><span>Опыт</span><span>${esc(c.exp)}</span></div></div></div>
-    <div class="grp"><span class="eyebrow">Отзывы</span><p class="note">${svg('Info', 14)}<span>Подтверждённые отзывы после заказа — экран 20 ${tagK('na')}</span></p></div>
+    <div class="grp"><span class="eyebrow">Оценки по заказам</span>${(() => { const r = c.prov ? b12Rep(c.prov) : { n: 0 }; return r.n ? `<p class="note">${svg('Star', 14)}<span>★ ${r.avg.toFixed(1)} · оценок после заказов: ${r.n} (экран 20, в этой вкладке). Рейтинг выше — каталог ДЕМО.</span></p>` : `<p class="note">${svg('Info', 14)}<span>Оценок по заказам пока нет. Рейтинг выше — каталог ДЕМО. Тексты отзывов ${tagK('na')}</span></p>`; })()}</div>
     <button class="btn primary" data-go="s07" data-mech="${p.id}">${svg('Send', 18)}Запросить стоимость</button>
     <div class="sxrow"><button class="btn secondary" data-sf="showmap" data-v="${p.id}">${svg('Map', 18)}На карте</button><button class="btn secondary" data-go="s22">${svg('MessageCircle', 18)}Чат · этап 6</button></div>
   </div>`;

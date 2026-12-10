@@ -5,7 +5,7 @@
 import json, os, re, subprocess, sys
 DEV = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(DEV, 'test-out')
-SUITES = ['test_frame.py', 'test_stage2.py', 'test_stage3.py', 'test_stage31.py', 'test_stage4.py', 'test_stage5.py', 'test_stage6.py', 'test_stage7.py', 'test_stage8.py', 'test_stage9.py', 'test_stage9_vr.py', 'test_dashboard.py']
+SUITES = ['test_frame.py', 'test_stage2.py', 'test_stage3.py', 'test_stage31.py', 'test_stage4.py', 'test_stage5.py', 'test_stage6.py', 'test_stage7.py', 'test_stage8.py', 'test_stage9.py', 'test_stage9_vr.py', 'test_stage12.py', 'test_dashboard.py']
 summary, bad = {}, 0
 for s in SUITES:
     o = os.path.join(OUT, s[:-3]); os.makedirs(o, exist_ok=True)
