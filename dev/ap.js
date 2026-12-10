@@ -10,14 +10,47 @@ const apErr = () => (AP.err ? `<div class="aerr" role="alert">${svg('CircleAlert
 const apModal = () => (AP.modal ? `<div class="sxmodal" role="dialog" aria-modal="true"><div class="sxcard">${AP.modal}<button class="btn secondary" data-ap="mclose">Закрыть</button></div></div>` : '');
 const injAfter = (html, marker, add, from) => { const i = html.indexOf(marker, from || 0); return i < 0 ? html : html.slice(0, i + marker.length) + add + html.slice(i + marker.length); };
 const injBefore = (html, marker, add) => { const i = html.indexOf(marker); return i < 0 ? html : html.slice(0, i) + add + html.slice(i); };
+/* экраны механика и профиля (32–35, 45, 49) остаются на русском, как и прочие экраны вне 01–02, 09–16 */
+const ruOnly = (fn) => { const l = APP.lang; APP.lang = 'ru'; try { return fn(); } finally { APP.lang = l; } };
 const wrapR = (n, fn) => { const orig = SCREEN_RENDER[n]; SCREEN_RENDER[n] = () => fn(orig()); };
 const apL = (ru, en, kk) => (APP.lang === 'en' ? en : APP.lang === 'kk' ? kk || ru : ru);
+/* D-040: тексты A1 (09) и A3 (16) на RU / EN / KZ — экраны 09–16 заявлены переведёнными */
+const AT = {
+  hidden: ['Райдер · профиль скрыт', 'Rider · profile hidden', 'Райдер · профиль жасырын'],
+  vreq: ['добровольная помощь', 'voluntary help', 'ерікті көмек'], open: ['открыт', 'open', 'ашық'], closed: ['закрыт', 'closed', 'жабық'], withdrawn: ['отозван', 'withdrawn', 'кері алынды'],
+  help: ['Помощь', 'Help', 'Көмек'], author: ['Автор', 'Author', 'Автор'], you: ['вы', 'you', 'сіз'],
+  noGuar: ['отклик не гарантирован, сроки не обещаются, без оплаты', 'no guaranteed response, no promised time, no payment', 'жауап кепілдендірілмейді, мерзім уәде етілмейді, төлемсіз'],
+  myLoc: ['Ваше местоположение для откликнувшихся', 'Your location for responders', 'Жауап бергендерге сіздің орныңыз'],
+  authLoc: ['Местоположение автора', 'Author\'s location', 'Автордың орны'], respLoc: ['Местоположение откликнувшегося', 'Responder\'s location', 'Жауап бергеннің орны'],
+  locNo: ['скрыто — согласие не дано', 'hidden — no consent given', 'жасырын — келісім берілмеген'], locClosed: ['скрыто — запрос закрыт', 'hidden — request closed', 'жасырын — сұрау жабық'], demoLL: ['демо-координаты', 'demo coordinates', 'демо-координаттар'],
+  responded: ['Откликнулись добровольно', 'Responded voluntarily', 'Ерікті жауап бергендер'], none: ['Пока никто не откликнулся. Это нормально: отклик добровольный.', 'No one has responded yet. That is normal: responding is voluntary.', 'Әзірге ешкім жауап бермеді. Бұл қалыпты: жауап ерікті.'],
+  shareMine: ['Передать моё местоположение по этому запросу', 'Share my location for this request', 'Осы сұрау бойынша орнымды беру'], shareMineS: ['Демо-координаты, только откликнувшимся; можно отозвать', 'Demo coordinates, to responders only; can be revoked', 'Демо-координаттар, тек жауап бергендерге; кері алуға болады'],
+  close: ['Закрыть запрос', 'Close request', 'Сұрауды жабу'], joined: ['Вы откликнулись.', 'You responded.', 'Сіз жауап бердіңіз.'], joinedS: ['Это добровольно — вы можете отозвать отклик в любой момент.', 'It is voluntary — you can withdraw at any time.', 'Бұл ерікті — жауабыңызды кез келген уақытта кері ала аласыз.'],
+  shareResp: ['Передать моё местоположение автору', 'Share my location with the author', 'Орнымды авторға беру'], shareRespS: ['Только по этому запросу; можно отозвать', 'For this request only; can be revoked', 'Тек осы сұрау бойынша; кері алуға болады'],
+  leave: ['Отозвать отклик', 'Withdraw response', 'Жауапты кері алу'], join: ['Откликнуться добровольно', 'Respond voluntarily', 'Ерікті жауап беру'], noPenalty: ['Отказ или молчание ничем не наказываются; автоназначения нет.', 'Declining or silence has no consequences; no auto-assignment.', 'Бас тарту не үнсіздік жазаланбайды; автоматты тағайындау жоқ.'],
+  closedBy: ['Запрос закрыт автором — местоположение больше не передаётся.', 'Closed by the author — location is no longer shared.', 'Сұрауды автор жапты — орын енді берілмейді.'],
+  newReq: ['Новый запрос · добровольная помощь', 'New request · voluntary help', 'Жаңа сұрау · ерікті көмек'], what: ['Что случилось', 'What happened', 'Не болды'], whatPh: ['Например: проколото колесо, нужен насос', 'E.g.: flat tyre, need a pump', 'Мысалы: дөңгелек тесілді, сорғы керек'],
+  shareForm: ['Передать моё местоположение откликнувшимся', 'Share my location with responders', 'Орнымды жауап бергендерге беру'], shareFormS: ['По умолчанию выключено · только для этого запроса · демо-координаты', 'Off by default · this request only · demo coordinates', 'Әдепкі бойынша өшірулі · тек осы сұрау · демо-координаттар'],
+  send: ['Попросить райдеров рядом · ДЕМО', 'Ask nearby riders · DEMO', 'Жақын райдерлерден сұрау · ДЕМО'], offSend: ['Нет сети — запрос не отправляется и не уйдёт автоматически.', 'No network — the request is not sent and will not be sent automatically.', 'Желі жоқ — сұрау жіберілмейді және автоматты түрде кетпейді.'],
+  cancel: ['Отмена', 'Cancel', 'Бас тарту'], notOrder: ['Это не коммерческая заявка: она не создаётся и не меняется. Для механика или эвакуатора —', 'This is not a paid request: none is created or changed. For a mechanic or tow truck —', 'Бұл ақылы өтінім емес: ол жасалмайды және өзгермейді. Механик немесе эвакуатор үшін —'],
+  nearby: ['Запросы рядом · вы участвуете добровольно', 'Requests nearby · you take part voluntarily', 'Жақын сұраулар · сіз ерікті қатысасыз'], noneNear: ['Запросов рядом нет.', 'No requests nearby.', 'Жақын маңда сұрау жоқ.'],
+  listenOff: ['Чужие запросы рядом не показываются: участие выключено в настройках (35).', 'Other riders\' requests are not shown: taking part is off in settings (35).', 'Басқалардың сұраулары көрсетілмейді: қатысу баптауларда өшірулі (35).'],
+  demo: ['ДЕМО', 'DEMO', 'ДЕМО'], eCat: ['Выберите, что случилось.', 'Choose what happened.', 'Не болғанын таңдаңыз.'], eOff: ['Нет сети — действие недоступно.', 'No network — action unavailable.', 'Желі жоқ — әрекет қолжетімсіз.'], eDup: ['У вас уже есть открытый запрос.', 'You already have an open request.', 'Сізде ашық сұрау бар.'],
+  evMobile: ['Прибытие исполнителя', 'Provider arrival', 'Орындаушының келуі'], evTow: ['Передача мотоцикла эвакуатору', 'Handover to the tow truck', 'Мотоциклді эвакуаторға беру'], evWs: ['Передача мотоцикла в мастерскую', 'Handover to the workshop', 'Мотоциклді шеберханаға беру'],
+  byCode: ['подтверждено кодом', 'confirmed by code', 'кодпен расталды'], codeCard: ['код подтверждения · ДЕМО', 'confirmation code · DEMO', 'растау коды · ДЕМО'],
+  until: ['действует до', 'valid until', 'дейін жарамды'], expired: ['срок истёк', 'expired', 'мерзімі өтті'], onlyFor: ['только для', 'only for', 'тек'], oneTime: ['одноразовый · демо-срок 10 мин', 'single-use · demo validity 10 min', 'бір реттік · демо-мерзім 10 мин'],
+  newCode: ['Новый код (прежний перестанет действовать)', 'New code (the previous one stops working)', 'Жаңа код (алдыңғысы жарамсыз болады)'], showCode: ['Показать код для', 'Show code for', 'Кодты көрсету:'], offCode: ['Нет сети — новый код не выдаётся.', 'No network — no new code is issued.', 'Желі жоқ — жаңа код берілмейді.'],
+  codeNote: ['Покажите код исполнителю при {0}. Подтверждение только добавляет событие в историю: оно не запускает работы, не согласует смету, не проводит оплату и не меняет статус. QR, серверная проверка, продуктовый срок и защита от подбора — этап 15.', 'Show the code to the provider on {0}. Confirmation only adds an event to the history: it does not start work, approve the estimate, take payment or change the status. QR, server-side check, product validity and brute-force protection — stage 15.', 'Кодты орындаушыға {0} көрсетіңіз. Растау тек тарихқа оқиға қосады: жұмысты бастамайды, сметаны келіспейді, төлем жүргізбейді және мәртебені өзгертпейді. QR, серверлік тексеру, өнім мерзімі және таңдаудан қорғау — 15-кезең.'],
+  onArr: ['прибытии', 'arrival', 'келгенде'], onHand: ['передаче мотоцикла', 'handover', 'мотоциклді бергенде'], testExp: ['ТЕСТ: истечь срок текущего кода', 'TEST: expire the current code', 'ТЕСТ: ағымдағы кодтың мерзімін өткізу'], testExpS: ['для проверки просроченного кода', 'to check an expired code', 'мерзімі өткен кодты тексеру үшін'],
+  a3Head: ['Подтверждение прибытия и передачи', 'Arrival and handover confirmation', 'Келуді және беруді растау'], localCheck: ['локальная ДЕМО-проверка', 'local DEMO check', 'жергілікті ДЕМО-тексеру'],
+};
+const at = (k, ...a) => { const v = AT[k]; let t = v ? (APP.lang === 'en' ? v[1] : APP.lang === 'kk' ? v[2] : v[0]) : k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
 USERS.dana && (USERS.dana.demoStats = USERS.dana.demoStats || null);
 
 /* ================= A4 · публичный профиль райдера ================= */
 const PUB0 = () => ({ on: false, nick: '', bikes: false, countries: false, trips: false, rating: false });
 const pubOf = (uid) => { const u = USERS[uid]; return u.pub || (u.pub = PUB0()); };
-const pubName = (uid) => { const p = pubOf(uid); return p.on && p.nick ? p.nick : 'Райдер · профиль скрыт'; };
+const pubName = (uid) => { const p = pubOf(uid); return p.on && p.nick ? p.nick : at('hidden'); };
 /* единственный источник публичных полей: здесь нет телефона, email, координат, VIN, госномера, документов и заказов */
 function pubFields(uid) {
   const u = USERS[uid], p = pubOf(uid), st = u.demoStats, out = [];
@@ -47,26 +80,26 @@ const volOn = (uid = APP.user) => !!USERS[uid].volListen;
 const volMine = () => VOL.reqs.find((r) => r.by === APP.user && r.status === 'open');
 const volOthers = () => VOL.reqs.filter((r) => r.by !== APP.user && (r.status === 'open' || r.resp.some((x) => x.by === APP.user)));
 const VOL_LL = (uid) => { const h = here(); const k = Object.keys(USERS).indexOf(uid) + 1; return [h[0] + k * 0.0031, h[1] - k * 0.0017]; };
-const llTxt = (uid) => `${fmtLL(VOL_LL(uid))} · демо-координаты`;
+const llTxt = (uid) => `${fmtLL(VOL_LL(uid))} · ${at('demoLL')}`;
 function volLocLine(r, uid, label) {
   const open = r.status === 'open', share = uid === r.by ? r.loc : (r.resp.find((x) => x.by === uid) || {}).loc;
-  return `<div class="rowx apvl"><span>${svg('LocateFixed', 18)}</span><span><b>${esc(label)}</b><small>${open && share ? esc(llTxt(uid)) : open ? 'скрыто — согласие не дано' : 'скрыто — запрос закрыт'}</small></span></div>`;
+  return `<div class="rowx apvl"><span>${svg('LocateFixed', 18)}</span><span><b>${esc(label)}</b><small>${open && share ? esc(llTxt(uid)) : open ? at('locNo') : at('locClosed')}</small></span></div>`;
 }
 function volReqCard(r) {
   const mine = r.by === APP.user, me1 = r.resp.find((x) => x.by === APP.user && x.status === 'active'), open = r.status === 'open';
   const act = r.resp.filter((x) => x.status === 'active');
-  return `<div class="pcard apvol ${open ? '' : 'closed'}" data-vreq="${r.id}"><div class="sfhead"><span class="eyebrow">${esc(r.id)} · добровольная помощь</span><span class="tagx ${open ? 'warn' : ''}">${open ? 'открыт' : r.status === 'closed' ? 'закрыт' : 'отозван'}</span></div>
-    <b>${esc(sxo('cats', r.cat) || 'Помощь')}</b>${r.note ? `<p class="w8text">${esc(r.note)}</p>` : ''}
-    <small class="sxmuted">Автор: <button class="alink" data-ap="pub" data-v="${r.by}">${esc(mine ? 'вы' : pubName(r.by))}</button> · ${hm(r.at)} · отклик не гарантирован, сроки не обещаются, без оплаты</small>
-    ${volLocLine(r, r.by, mine ? 'Ваше местоположение для откликнувшихся' : 'Местоположение автора')}
-    ${mine ? `<span class="eyebrow">Откликнулись добровольно · ${act.length}</span>${act.length ? act.map((x) => `<div class="apresp"><button class="alink" data-ap="pub" data-v="${x.by}">${esc(pubName(x.by))}</button><small>${hm(x.at)}</small>${volLocLine(r, x.by, 'Местоположение откликнувшегося')}</div>`).join('') : '<small class="sxmuted">Пока никто не откликнулся. Это нормально: отклик добровольный.</small>'}
-      ${open ? `<button class="rowx" data-ap="vloc" data-v="${r.id}" role="switch" aria-checked="${r.loc}" ${online() ? '' : 'disabled'}><span></span><span><b>Передать моё местоположение по этому запросу</b><small>Демо-координаты, только откликнувшимся; можно отозвать</small></span><span class="tg ${r.loc ? 'on' : ''}"></span></button>
-        <button class="btn secondary" data-ap="vclose" data-v="${r.id}" ${online() ? '' : 'disabled'}>Закрыть запрос</button>` : ''}`
-      : open ? (me1 ? `<div class="pstat mok">${svg('CircleCheck', 18)}<div><b>Вы откликнулись.</b> Это добровольно — вы можете отозвать отклик в любой момент.</div></div>
-          <button class="rowx" data-ap="rloc" data-v="${r.id}" role="switch" aria-checked="${me1.loc}" ${online() ? '' : 'disabled'}><span></span><span><b>Передать моё местоположение автору</b><small>Только по этому запросу; можно отозвать</small></span><span class="tg ${me1.loc ? 'on' : ''}"></span></button>
-          <button class="btn secondary" data-ap="vleave" data-v="${r.id}" ${online() ? '' : 'disabled'}>Отозвать отклик</button>`
-        : `<button class="btn primary" data-ap="vjoin" data-v="${r.id}" ${online() ? '' : 'disabled'}>Откликнуться добровольно</button><small class="sxmuted">Отказ или молчание ничем не наказываются; автоназначения нет.</small>`)
-        : `<small class="sxmuted">Запрос закрыт автором — местоположение больше не передаётся.</small>`}
+  return `<div class="pcard apvol ${open ? '' : 'closed'}" data-vreq="${r.id}"><div class="sfhead"><span class="eyebrow">${esc(r.id)} · ${at('vreq')}</span><span class="tagx ${open ? 'warn' : ''}">${open ? at('open') : r.status === 'closed' ? at('closed') : at('withdrawn')}</span></div>
+    <b>${esc(sxo('cats', r.cat) || at('help'))}</b>${r.note ? `<p class="w8text">${esc(r.note)}</p>` : ''}
+    <small class="sxmuted">${at('author')}: <button class="alink" data-ap="pub" data-v="${r.by}">${esc(mine ? at('you') : pubName(r.by))}</button> · ${hm(r.at)} · ${at('noGuar')}</small>
+    ${volLocLine(r, r.by, mine ? at('myLoc') : at('authLoc'))}
+    ${mine ? `<span class="eyebrow">${at('responded')} · ${act.length}</span>${act.length ? act.map((x) => `<div class="apresp"><button class="alink" data-ap="pub" data-v="${x.by}">${esc(pubName(x.by))}</button><small>${hm(x.at)}</small>${volLocLine(r, x.by, at('respLoc'))}</div>`).join('') : `<small class="sxmuted">${at('none')}</small>`}
+      ${open ? `<button class="rowx" data-ap="vloc" data-v="${r.id}" role="switch" aria-checked="${r.loc}" ${online() ? '' : 'disabled'}><span></span><span><b>${at('shareMine')}</b><small>${at('shareMineS')}</small></span><span class="tg ${r.loc ? 'on' : ''}"></span></button>
+        <button class="btn secondary" data-ap="vclose" data-v="${r.id}" ${online() ? '' : 'disabled'}>${at('close')}</button>` : ''}`
+      : open ? (me1 ? `<div class="pstat mok">${svg('CircleCheck', 18)}<div><b>${at('joined')}</b> ${at('joinedS')}</div></div>
+          <button class="rowx" data-ap="rloc" data-v="${r.id}" role="switch" aria-checked="${me1.loc}" ${online() ? '' : 'disabled'}><span></span><span><b>${at('shareResp')}</b><small>${at('shareRespS')}</small></span><span class="tg ${me1.loc ? 'on' : ''}"></span></button>
+          <button class="btn secondary" data-ap="vleave" data-v="${r.id}" ${online() ? '' : 'disabled'}>${at('leave')}</button>`
+        : `<button class="btn primary" data-ap="vjoin" data-v="${r.id}" ${online() ? '' : 'disabled'}>${at('join')}</button><small class="sxmuted">${at('noPenalty')}</small>`)
+        : `<small class="sxmuted">${at('closedBy')}</small>`}
   </div>`;
 }
 function volBlock() {
@@ -77,26 +110,26 @@ function volBlock() {
   if (!APP.auth) body = `<p class="sxlead">${apL('Войдите, чтобы попросить райдеров рядом или откликнуться.', 'Sign in to ask nearby riders or to respond.', 'Жақын райдерлерден сұрау үшін кіріңіз.')}</p>`;
   else {
     const mine = volMine(), others = volOthers(), closedMine = VOL.reqs.filter((r) => r.by === APP.user && r.status !== 'open').slice(-1);
-    body = `${mine ? volReqCard(mine) : AP.vol.form ? `<div class="pcard apvform"><span class="eyebrow">Новый запрос · добровольная помощь</span>
+    body = `${mine ? volReqCard(mine) : AP.vol.form ? `<div class="pcard apvform"><span class="eyebrow">${at('newReq')}</span>
         <div class="sxchips">${CATS_SOS.map((c) => `<button class="sxchip ${AP.vol.cat === c ? 'on' : ''}" data-ap="vcat" data-v="${c}" aria-pressed="${AP.vol.cat === c}">${esc(sxo('cats', c))}</button>`).join('')}</div>
-        <div class="afield"><label for="ap-vnote">Что случилось · <span id="ap-vcnt">${AP.vol.note.length}</span>/300</label><textarea id="ap-vnote" data-apf="vnote" maxlength="300" placeholder="Например: проколото колесо, нужен насос">${esc(AP.vol.note)}</textarea></div>
-        <button class="rowx" data-ap="vfloc" role="switch" aria-checked="${AP.vol.loc}"><span></span><span><b>Передать моё местоположение откликнувшимся</b><small>По умолчанию выключено · только для этого запроса · демо-координаты</small></span><span class="tg ${AP.vol.loc ? 'on' : ''}"></span></button>
-        ${apErr()}<button class="btn primary" data-ap="vsend" ${online() ? '' : 'disabled'}>${svg('Users', 18)}Попросить райдеров рядом · ДЕМО</button>${online() ? '' : '<small class="d6why">Нет сети — запрос не отправляется и не уйдёт автоматически.</small>'}
-        <button class="btn secondary" data-ap="vcancel">Отмена</button>
-        <p class="note">${svg('Info', 14)}<span>Это не коммерческая заявка: она не создаётся и не меняется. Для механика или эвакуатора — «${esc(sx('techStart'))}».</span></p></div>`
+        <div class="afield"><label for="ap-vnote">${at('what')} · <span id="ap-vcnt">${AP.vol.note.length}</span>/300</label><textarea id="ap-vnote" data-apf="vnote" maxlength="300" placeholder="${at('whatPh')}">${esc(AP.vol.note)}</textarea></div>
+        <button class="rowx" data-ap="vfloc" role="switch" aria-checked="${AP.vol.loc}"><span></span><span><b>${at('shareForm')}</b><small>${at('shareFormS')}</small></span><span class="tg ${AP.vol.loc ? 'on' : ''}"></span></button>
+        ${apErr()}<button class="btn primary" data-ap="vsend" ${online() ? '' : 'disabled'}>${svg('Users', 18)}${at('send')}</button>${online() ? '' : `<small class="d6why">${at('offSend')}</small>`}
+        <button class="btn secondary" data-ap="vcancel">${at('cancel')}</button>
+        <p class="note">${svg('Info', 14)}<span>${at('notOrder')} «${esc(sx('techStart'))}».</span></p></div>`
       : `<button class="btn secondary apvstart" data-ap="vnew">${svg('Users', 18)}${apL('Попросить райдеров рядом · добровольно', 'Ask nearby riders · voluntary', 'Жақын райдерлерден сұрау · ерікті')}</button>`}
       ${closedMine.map(volReqCard).join('')}
-      ${volOn() ? (others.length ? `<span class="eyebrow">Запросы рядом · вы участвуете добровольно</span>${others.map(volReqCard).join('')}` : `<small class="sxmuted">Запросов рядом нет.</small>`)
-        : `<small class="sxmuted">Чужие запросы рядом не показываются: участие выключено в настройках (35).</small>`}`;
+      ${volOn() ? (others.length ? `<span class="eyebrow">${at('nearby')}</span>${others.map(volReqCard).join('')}` : `<small class="sxmuted">${at('noneNear')}</small>`)
+        : `<small class="sxmuted">${at('listenOff')}</small>`}`;
   }
-  return `<section class="sosblock vol" aria-label="Добровольная помощь райдеров"><h4>${apL('Помощь райдеров · добровольно', 'Rider help · voluntary', 'Райдерлер көмегі · ерікті')}</h4><p class="sxlead">${lead}</p>${body}${tagK('demo')}</section>`;
+  return `<section class="sosblock vol" aria-label="Добровольная помощь райдеров"><h4>${apL('Помощь райдеров · добровольно', 'Rider help · voluntary', 'Райдерлер көмегі · ерікті')}</h4><p class="sxlead">${lead}</p>${body}<span class="pk demo">${at('demo')}</span></section>`;
 }
 function volDo(a, id) {
   const r = VOL.reqs.find((x) => x.id === id);
-  if (!online() && a !== 'vfloc') { AP.err = 'Нет сети — действие недоступно.'; return; }
+  if (!online() && a !== 'vfloc') { AP.err = at('eOff'); return; }
   if (a === 'vsend') {
-    if (volMine()) { AP.err = 'У вас уже есть открытый запрос.'; return; }
-    if (!AP.vol.cat) { AP.err = 'Выберите, что случилось.'; return; }
+    if (volMine()) { AP.err = at('eDup'); return; }
+    if (!AP.vol.cat) { AP.err = at('eCat'); return; }
     VOL.seq += 1; VOL.reqs.push({ id: `VH-${String(VOL.seq).padStart(3, '0')}`, by: APP.user, at: nowIso(), cat: AP.vol.cat, note: AP.vol.note.trim(), loc: AP.vol.loc, status: 'open', resp: [] });
     AP.vol = { cat: '', note: '', loc: false }; toast('Запрос отправлен райдерам рядом (ДЕМО)');
   } else if (!r) return;
@@ -154,7 +187,8 @@ function remSave(b) {
 /* ================= A3 · одноразовый код прибытия / передачи ================= */
 const A3_TTL = 10 * 60 * 1000;                                   // ДЕМО-срок; продуктовый срок и защита от подбора — этап 15
 const a3 = (s) => s.a3 || (s.a3 = { codes: [], events: [], drafts: [] });
-const A3_EV = { mobile: 'Прибытие исполнителя', tow: 'Передача мотоцикла эвакуатору', workshop: 'Передача мотоцикла в мастерскую' };
+const A3_EVK = { mobile: 'evMobile', tow: 'evTow', workshop: 'evWs' };
+const A3_EVL = (k) => at(A3_EVK[k]);
 const a3Can = (s) => s.executor && !s.cancelled && !TERMINAL(s) && !['done', 'delivered'].includes(s.status);
 function a3Issue(s) {
   const A = a3(s); A.codes.forEach((c) => { if (!c.used && !c.void) c.void = true; });
@@ -172,23 +206,23 @@ function a3Check(s, code, by) {
   hit.used = true; a3(s).events.push({ type: s.kind, at: nowIso(), by, check: 'локальная ДЕМО-проверка' }); a3(s).drafts = [];
   return '';
 }
-const a3Events = (s) => (s.a3 && s.a3.events.length ? `<div class="golist a3ev">${s.a3.events.map((e) => `<div class="go"><span class="nb">${svg('ShieldCheck', 16)}</span><span><b>${esc(A3_EV[e.type])} подтверждено кодом</b><small>${dmy(e.at)} ${hm(e.at)} · ${esc(exName(e.by))} · ${esc(e.check)}</small></span></div>`).join('')}</div>` : '');
+const a3Events = (s) => (s.a3 && s.a3.events.length ? `<div class="golist a3ev">${s.a3.events.map((e) => `<div class="go"><span class="nb">${svg('ShieldCheck', 16)}</span><span><b>${esc(A3_EVL(e.type))} ${at('byCode')}</b><small>${dmy(e.at)} ${hm(e.at)} · ${esc(exName(e.by))} · ${at('localCheck')}</small></span></div>`).join('')}</div>` : '');
 function a3Rider(s) {
   if (!s.executor || s.cancelled) return '';
   const A = a3(s), live = A.codes.find((c) => !c.used && !c.void), exp = live && Date.now() > live.exp;
-  return `<div class="pcard a3card" data-a3svc="${s.id}"><span class="eyebrow">${esc(A3_EV[s.kind])} · код подтверждения · ДЕМО</span>
+  return `<div class="pcard a3card" data-a3svc="${s.id}"><span class="eyebrow">${esc(A3_EVL(s.kind))} · ${at('codeCard')}</span>
     ${a3Events(s)}
-    ${a3Can(s) ? (live ? `<div class="a3code" aria-label="Код подтверждения"><b>${live.code.slice(0, 3)} ${live.code.slice(3)}</b><small>${exp ? 'срок истёк' : `действует до ${hm(new Date(live.exp).toISOString())}`} · только для ${esc(exName(live.for))} · одноразовый · демо-срок 10 мин</small></div>
-        <button class="btn secondary" data-ap="a3new" data-v="${s.id}" ${online() ? '' : 'disabled'}>Новый код (прежний перестанет действовать)</button>`
-      : `<button class="btn secondary" data-ap="a3new" data-v="${s.id}" ${online() ? '' : 'disabled'}>${svg('ShieldCheck', 18)}Показать код для ${esc(exName(s.executor))}</button>`)
-      + (online() ? '' : '<small class="d6why">Нет сети — новый код не выдаётся.</small>') : ''}
-    <p class="note">${svg('Info', 14)}<span>Покажите код исполнителю при ${s.kind === 'mobile' ? 'прибытии' : 'передаче мотоцикла'}. Подтверждение только добавляет событие в историю: оно не запускает работы, не согласует смету, не проводит оплату и не меняет статус. QR, серверная проверка, продуктовый срок и защита от подбора — этап 15.</span></p>
-    ${a3Can(s) && live ? `<details class="sxtest"><summary>${svg('Users', 14)}ТЕСТ</summary><div class="oact"><button data-ap="a3age" data-v="${s.id}"><span>ТЕСТ: истечь срок текущего кода<small>для проверки просроченного кода</small></span></button></div></details>` : ''}</div>`;
+    ${a3Can(s) ? (live ? `<div class="a3code" aria-label="Код подтверждения"><b>${live.code.slice(0, 3)} ${live.code.slice(3)}</b><small>${exp ? at('expired') : `${at('until')} ${hm(new Date(live.exp).toISOString())}`} · ${at('onlyFor')} ${esc(exName(live.for))} · ${at('oneTime')}</small></div>
+        <button class="btn secondary" data-ap="a3new" data-v="${s.id}" ${online() ? '' : 'disabled'}>${at('newCode')}</button>`
+      : `<button class="btn secondary" data-ap="a3new" data-v="${s.id}" ${online() ? '' : 'disabled'}>${svg('ShieldCheck', 18)}${at('showCode')} ${esc(exName(s.executor))}</button>`)
+      + (online() ? '' : `<small class="d6why">${at('offCode')}</small>`) : ''}
+    <p class="note">${svg('Info', 14)}<span>${at('codeNote', s.kind === 'mobile' ? at('onArr') : at('onHand'))}</span></p>
+    ${a3Can(s) && live ? `<details class="sxtest"><summary>${svg('Users', 14)}${sx('test')}</summary><div class="oact"><button data-ap="a3age" data-v="${s.id}"><span>${at('testExp')}<small>${at('testExpS')}</small></span></button></div></details>` : ''}</div>`;
 }
 function a3Mech(s) {
   if (!s || s.executor !== APP.user) return '';
   const A = a3(s), f = AP.code[s.id] || '';
-  return `<div class="pcard a3card mech"><span class="eyebrow">${esc(A3_EV[s.kind])} · код от заказчика · ДЕМО</span>${a3Events(s)}
+  return `<div class="pcard a3card mech"><span class="eyebrow">${esc(A3_EVL(s.kind))} · код от заказчика · ДЕМО</span>${a3Events(s)}
     ${a3Can(s) ? `<div class="afield"><label for="ap-c${s.id}">Код из приложения заказчика</label><input id="ap-c${s.id}" data-apc="${s.id}" inputmode="numeric" maxlength="6" value="${esc(f)}" placeholder="6 цифр"></div>
       ${apErr()}<button class="btn secondary" data-ap="a3chk" data-v="${s.id}">${online() ? 'Подтвердить кодом · ДЕМО-проверка в прототипе' : 'Сохранить локально · не подтверждено'}</button>
       ${A.drafts.filter((x) => x.by === APP.user).map((x) => `<div class="pstat a3draft">${svg('WifiOff', 18)}<div><b>Не подтверждено.</b> Код ${esc(x.code)} сохранён на устройстве ${hm(x.at)} (${esc(x.where)}). Не отправляется автоматически и статус не меняет.</div></div>
@@ -200,9 +234,9 @@ function a3Mech(s) {
 wrapR('09', (h) => { const i = h.indexOf('<section class="sosblock tech"'); const j = i < 0 ? -1 : h.indexOf('</section>', i); return j < 0 ? h + apModal() : h.slice(0, j + 10) + volBlock() + h.slice(j + 10) + apModal(); });
 wrapR('14', (h) => h.replace(`<button class="sxopt" disabled><span class="r"></span><span><b>${esc(xto('other', 'rider'))}</b><small>${xt('otherNote')}</small></span></button>`,
   `<button class="sxopt apv14" data-ap="v14"><span class="r"></span><span><b>${esc(xto('other', 'rider'))}</b><small>${apL('Отдельно: добровольно, без гарантии и оплаты — на экране SOS', 'Separate: voluntary, no guarantee or payment — on the SOS screen', 'Бөлек: ерікті, кепілсіз және төлемсіз — SOS экранында')}</small></span></button>`));
-wrapR('16', (h) => { if (!ORDER.services || ORDER.requester !== APP.user || ORDER.cancelled) return h; const add = ORDER.services.filter((s) => s.executor && !s.cancelled).map(a3Rider).join(''); return add ? injBefore(h, `<span class="eyebrow">${xt('svcList')}</span>`, `<span class="eyebrow">Подтверждение прибытия и передачи</span>${add}`) : h; });
-wrapR('45', (h) => { const s = wSvc(); return s ? injBefore(h, '<button class="btn secondary" data-go="s48"', a3Mech(s)) : h; });
-wrapR('49', (h) => { const d = f9Ctx(); if (!d || d.t !== 'sos' || !d.s.a3 || !d.s.a3.events.length) return h; const i = h.indexOf('Завершение отмечает исполнитель (K13)'); const k = i < 0 ? -1 : h.lastIndexOf('<div class="note">', i); return k < 0 ? h : h.slice(0, k) + `<div class="grp"><span class="eyebrow">События подтверждения · не меняют статус</span>${a3Events(d.s)}</div>` + h.slice(k); });
+wrapR('16', (h) => { if (!ORDER.services || ORDER.requester !== APP.user || ORDER.cancelled) return h; const add = ORDER.services.filter((s) => s.executor && !s.cancelled).map(a3Rider).join(''); return add ? injBefore(h, `<span class="eyebrow">${xt('svcList')}</span>`, `<span class="eyebrow">${at('a3Head')}</span>${add}`) : h; });
+wrapR('45', (h) => { const s = wSvc(); return s ? injBefore(h, '<button class="btn secondary" data-go="s48"', ruOnly(() => a3Mech(s))) : h; });
+wrapR('49', (h) => { const d = f9Ctx(); if (!d || d.t !== 'sos' || !d.s.a3 || !d.s.a3.events.length) return h; const i = h.indexOf('Завершение отмечает исполнитель (K13)'); const k = i < 0 ? -1 : h.lastIndexOf('<div class="note">', i); return k < 0 ? h : h.slice(0, k) + `<div class="grp"><span class="eyebrow">События подтверждения · не меняют статус</span>${ruOnly(() => a3Events(d.s))}</div>` + h.slice(k); });
 wrapR('32', (h) => injBefore(h, '<div class="golist">', `<div class="grp ap4"><span class="eyebrow">Публичный профиль райдера · ${pubOf(APP.user).on ? 'опубликован' : 'скрыт'}</span>${pubPreview(APP.user)}<button class="btn secondary" data-go="s35">${pubOf(APP.user).on ? 'Настроить или скрыть (35)' : 'Настроить публикацию (35)'}</button></div>`));
 wrapR('33', (h) => { const due = (me().garage || []).filter((b) => APP.notif.maint && remDue(b)); return injAfter(h, '<div class="pbody aform">', due.length ? `<div class="grp apdue"><span class="eyebrow">Напоминания · сработали локально</span><div class="golist">${due.map((b) => `<button class="go" data-p="openbike" data-v="${b.id}"><span class="nb">${svg('Clock', 16)}</span><span><b>${esc(b.rem.title)}</b><small>${esc(b.brand)} ${esc(b.model)} · ${esc(remWhen(b.rem))}</small></span><span class="lk">${svg('ChevronRight', 18)}</span></button>`).join('')}</div></div>` : (APP.notif.maint ? '' : `<p class="note">${svg('Info', 14)}<span>Напоминания обслуживания выключены в настройках (35).</span></p>`)); });
 wrapR('34', (h) => { const u = me(), b = (u.garage || []).find((x) => x.id === APP.bikeSel); if (!b) return h; return injBefore(h.replace(`Регламент производителя и напоминания о ТО ${tagK('na')} — показаны демо-значения.`, `Регламент производителя ${tagK('na')} — показаны демо-значения. Напоминание — выше.`), '<div class="grp"><span class="eyebrow">Регламент обслуживания', remCard(b)); });
@@ -253,7 +287,7 @@ root.addEventListener('click', (e) => {
     const code = a === 'a3re' ? b.dataset.c : (AP.code[v] || '').trim();
     if (!/^\d{6}$/.test(code)) AP.err = 'Код — 6 цифр.';
     else if (!online()) { if (a === 'a3chk') { a3(s).drafts.push({ code, at: nowIso(), by: APP.user, where: `${fmtLL(here())} · демо-координаты устройства` }); AP.code[v] = ''; } }
-    else { const st = s.status; AP.err = a3Check(s, code, APP.user); if (!AP.err) { AP.code[v] = ''; toast(`${A3_EV[s.kind]} подтверждено (ДЕМО)`); } if (s.status !== st) console.error('A3 changed status'); }
+    else { const st = s.status; AP.err = a3Check(s, code, APP.user); if (!AP.err) { AP.code[v] = ''; toast(`${A3_EVL(s.kind)} подтверждено (ДЕМО)`); } if (s.status !== st) console.error('A3 changed status'); }
   } else return;
   render();
 });

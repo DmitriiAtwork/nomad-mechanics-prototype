@@ -181,7 +181,7 @@ function render50() {
   const d = f9Ctx(); d6Init(d);
   const st = d6Status(d), o = d.obj, head = pageHead('Завершение работ', `ЭКРАН 50 · ${esc(o.wo ? o.wo.id : d6Ids(d).id)} · ДЕМО`, 's50');
   if (d6Kind(d) === 'tow') return head + `<div class="pbody aform w8">${f9Head(d)}<div class="pstat">${svg('Truck', 18)}<div>Эвакуация завершается отметкой «Доставлен» на экране 45. Ремонтного заключения нет.</div></div>${f9Nav(d, 's50')}</div>`;
-  if (D6_DONE(st)) return head + `<div class="pbody aform w8">${f9Head(d)}
+  if (D6_DONE(st)) return head + `<div class="pbody aform w8">${f9Head(d)}${f9Off()}
     <div class="pstat mok" role="status">${svg('CircleCheck', 18)}<div><b>Работы завершены.</b> ${o.confirmed ? 'Заказчик подтвердил результат.' : 'Ждём подтверждения результата заказчиком на экране 19.'}</div></div>
     ${o.result ? f9ResultCard(d) : `<p class="note">${svg('Info', 14)}<span>Завершение отмечено тестовым событием — заключения нет.</span></p>`}
     <button class="btn primary" data-go="s51" data-deal="${d.key}">Оплата (51)</button>${f9Nav(d, 's50')}</div>`;

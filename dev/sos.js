@@ -247,7 +247,7 @@ function wiz(n, title, body, nextLabel) {
 }
 function render11() {
   const g = me().garage || [], d = DRAFT, b = d.bike;
-  const bikes = g.length ? `<div class="sxopts">${g.map((x, i) => `<button class="sxopt ${d.bikeIdx === i ? 'on' : ''}" data-s="bike" data-v="${i}" aria-pressed="${d.bikeIdx === i}"><span class="r"></span><span><b>${esc(x.brand)} ${esc(x.model)}</b><small>${x.year || ''}${x.km ? ` · ${x.km.toLocaleString('ru-RU')} км` : ''}</small></span></button>`).join('')}
+  const bikes = g.length ? `<div class="sxopts">${g.map((x, i) => `<button class="sxopt ${d.bikeIdx === i ? 'on' : ''}" data-s="bike" data-v="${i}" aria-pressed="${d.bikeIdx === i}"><span class="r"></span><span><b>${esc(x.brand)} ${esc(x.model)}</b><small>${x.year || ''}${x.km ? ` · ${x.km.toLocaleString('ru-RU').replace(/\s/g, ' ')} ${APP.lang === 'en' ? 'km' : 'км'}` : ''}</small></span></button>`).join('')}
       <button class="sxopt ${d.bikeIdx === -1 ? 'on' : ''}" data-s="bike" data-v="-1" aria-pressed="${d.bikeIdx === -1}"><span class="r"></span><span><b>${sx('other')}</b></span></button></div>` : `<div class="pstat">${svg('Bike', 18)}<div>${sx('emptyGarage')}</div></div>`;
   const manual = !g.length || d.bikeIdx === -1;
   return wiz(1, sx('s1'), `<div class="pcard"><span class="eyebrow">${sx('loc')}</span>${S.gps.mode === 'real' ? `<b class="sxcoord">${fmtLL(here())}</b><small class="sxmuted">${esc(gpsLine())}</small>` : `<div class="sxwarn dark">${svg('CircleAlert', 16)}${xt('demoCoords')}</div><b class="sxcoord demo">${fmtLL(here())}</b><small class="sxmuted">${esc(xt('eLandmark'))}</small>`}

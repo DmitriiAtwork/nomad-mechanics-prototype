@@ -233,6 +233,7 @@ function render36() {
     ${payments36()}
     ${(DEMO_PAYMENTS[u.id] || []).length ? `<span class="eyebrow">История платежей · ${tagK('demo')}</span><div class="golist">${DEMO_PAYMENTS[u.id].map(([d, t, id, a]) => `<div class="go"><span class="nb">ДЕМО</span><span><b>${esc(t)}</b><small>${d.split('-').reverse().join('.')} · ${id}</small></span><span class="lk">${esc(a)}</span></div>`).join('')}</div>` : `<p class="note">${svg('Info', 14)}Платежей нет.</p>`}`;
   return pHead('Заказы и платежи', `ЭКРАН 36 · АКТИВНЫХ: ${act.length} · ВСЕГО: ${list.length}`, 's36') + `<div class="pbody aform">
+    ${online() ? '' : `<div class="warnbox">${svg('WifiOff', 18)}Нет сети: показаны заказы и платежи, сохранённые в этой вкладке. Статусы могут быть устаревшими; оплата и действия по заказу недоступны.</div>`}
     <div class="seg" role="tablist">${[['active', `Активные · ${act.length}`], ['history', `История · ${hist.length + demo.length}`], ['pay', 'Платежи']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-p="tab36" data-v="${k}" role="tab" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
     ${body}
     <div class="note">${svg('Info', 14)}<span>Заявки — из единой модели заказа прототипа (этапы 3–3.1) ${tagK('real')}; суммы — по согласованным сметам или предложениям. Данные живут в этой вкладке.</span></div>

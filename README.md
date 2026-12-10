@@ -2,7 +2,7 @@
 
 Актуальная версия: **DS 1.0.2** — https://dmitriiatwork.github.io/nomad-mechanics-prototype/
 
-Тестовый адрес единого прототипа (этап A-P: четыре дополнения MVP (A1–A4) в существующих экранах, на независимой приёмке; этап 12 (52, 54) принят 10.12.2026; предыдущие: `versions/unified-stage12.html`, `versions/unified-stage9.html`, `versions/unified-stage9-r3.html`, `versions/unified-stage9-r2.html`, `versions/unified-stage9-r1.html`, `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
+Тестовый адрес единого прототипа (этап 13: итоговое QA MVP, контрольная точка M1 — на независимой приёмке; A-P (A1–A4) принят 10.12.2026; предыдущие: `versions/unified-stageAP.html`, `versions/unified-stage12.html`, `versions/unified-stage9.html`, `versions/unified-stage9-r3.html`, `versions/unified-stage9-r2.html`, `versions/unified-stage9-r1.html`, `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
 
 Предыдущие версии: [`versions/ds-1.0.1.html`](versions/ds-1.0.1.html). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
