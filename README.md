@@ -2,7 +2,7 @@
 
 Актуальная версия: **DS 1.0.2** — https://dmitriiatwork.github.io/nomad-mechanics-prototype/
 
-Тестовый адрес единого прототипа (этап 9: сквозной заказ райдер ↔ механик — экраны 47–51, на независимой приёмке; предыдущие: `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
+Тестовый адрес единого прототипа (этап 9: сквозной заказ райдер ↔ механик — экраны 47–51, принят по независимому QA 10.12.2026; предыдущие: `versions/unified-stage9-r3.html`, `versions/unified-stage9-r2.html`, `versions/unified-stage9-r1.html`, `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
 
 Предыдущие версии: [`versions/ds-1.0.1.html`](versions/ds-1.0.1.html). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
