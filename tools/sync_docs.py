@@ -247,7 +247,8 @@ def b_risks(C):
 
 
 def b_milestones(C):
-    return '\n'.join(f"- **{m['id']}** — {m['title']} (после {'этапов' if isinstance(m['afterStage'], list) else 'этапа'} {', '.join(m['afterStage']) if isinstance(m['afterStage'], list) else m['afterStage']})" for m in D['milestones'])
+    return '\n'.join(f"- **{m['id']}** — {m['title']} (после {'этапов' if isinstance(m['afterStage'], list) else 'этапа'} {', '.join(m['afterStage']) if isinstance(m['afterStage'], list) else m['afterStage']})"
+                     + (f" — **{m['status']}**" if m.get('status') else '') + (f". {m['note']}" if m.get('note') else '') for m in D['milestones'])
 
 
 def b_status(C):

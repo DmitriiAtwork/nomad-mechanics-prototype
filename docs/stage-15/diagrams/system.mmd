@@ -1,0 +1,44 @@
+flowchart LR
+  subgraph Device["Телефон (Android / iOS)"]
+    UI["Приложение<br/>A, C: React Native + Expo<br/>B: Flutter"]
+    LDB[("SQLite<br/>кэш + черновики")]
+    MAP["MapLibre Native<br/>офлайн-регионы"]
+    KS["Keychain / Keystore<br/>токены"]
+    UI --- LDB
+    UI --- MAP
+    UI --- KS
+  end
+
+  subgraph KZ["Облако в Казахстане (все ПДн здесь)"]
+    LB["HTTPS-вход<br/>(балансировщик / reverse proxy)"]
+    API["API: FastAPI<br/>REST + WebSocket<br/>(C: PostgREST + Realtime + GoTrue)"]
+    WRK["Воркер (Python)<br/>оплата, статусы, A3,<br/>уведомления, напоминания"]
+    PG[("PostgreSQL + PostGIS<br/>managed")]
+    S3[("Объектное хранилище<br/>вложения, документы,<br/>тайлы PMTiles")]
+    ADM["Админ-панель P-A<br/>(веб, только для своих)"]
+    OBS["GlitchTip, логи,<br/>метрики (self-hosted)"]
+    BK[("Бэкапы БД и файлов<br/>в РК")]
+    LB --> API
+    API --> PG
+    WRK --> PG
+    API --> S3
+    ADM --> PG
+    API -. ошибки .-> OBS
+    PG --> BK
+    S3 --> BK
+  end
+
+  subgraph EXT["Внешние сервисы (за пределами нашей БД)"]
+    SMS["SMS-агрегатор РК<br/>коды входа"]
+    PSP["Эквайринг РК<br/>платёжная страница / SDK"]
+    PUSH["FCM / APNs<br/>пустой сигнал без ПДн"]
+    STORE["App Store / Google Play<br/>сборки EAS (A, C) или Codemagic (B)"]
+  end
+
+  UI -- "HTTPS / WSS" --> LB
+  MAP -- "скачивание регионов" --> S3
+  WRK --> SMS
+  WRK --> PUSH
+  PUSH -. сигнал .-> UI
+  UI -- "оплата в форме банка" --> PSP
+  PSP -- "вебхук" --> LB

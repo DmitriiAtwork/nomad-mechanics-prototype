@@ -2,7 +2,7 @@
 
 Актуальная версия: **DS 1.0.2** — https://dmitriiatwork.github.io/nomad-mechanics-prototype/
 
-Тестовый адрес единого прототипа (этап 13: итоговое QA MVP, контрольная точка M1 — на независимой приёмке; A-P (A1–A4) принят 10.12.2026; предыдущие: `versions/unified-stageAP.html`, `versions/unified-stage12.html`, `versions/unified-stage9.html`, `versions/unified-stage9-r3.html`, `versions/unified-stage9-r2.html`, `versions/unified-stage9-r1.html`, `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
+Тестовый адрес единого прототипа (этап 13 и контрольная точка M1 приняты 10.12.2026 — прототип 44 MVP-экранов и A1–A4; дальше — этап 15, выбор стека; предыдущие: `versions/unified-stageAP.html`, `versions/unified-stage12.html`, `versions/unified-stage9.html`, `versions/unified-stage9-r3.html`, `versions/unified-stage9-r2.html`, `versions/unified-stage9-r1.html`, `versions/unified-stage8.html`, `versions/unified-stage8-r1.html`, `versions/unified-stage7.html`, `versions/unified-stage6.html`, `versions/unified-stage5.html`, `versions/unified-stage4.html`, `versions/unified-stage31.html`, `versions/unified-stage3.html`, `versions/unified-stage2.html`, `versions/unified-1.0.1.html`, `versions/unified-1.0.html`): https://dmitriiatwork.github.io/nomad-mechanics-prototype/unified/
 
 Предыдущие версии: [`versions/ds-1.0.1.html`](versions/ds-1.0.1.html). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
@@ -21,5 +21,6 @@ MapLibre GL JS + OpenFreeMap, нужен интернет.
   - [TIME_TRACKING](docs/TIME_TRACKING.md)
   - [QA_REGISTRY](docs/QA_REGISTRY.md)
   - [BUDGET](docs/BUDGET.md)
+  - [Этап 15: выбор стека и архитектуры](docs/stage-15/DECISION_BRIEF.md) — пакет на решение владельца (M2)
 - **Автономный цикл ChatGPT ↔ Claude:** [docs/AUTOMATION.md](docs/AUTOMATION.md); состояние — [docs/AUTOMATION_STATUS.md](docs/AUTOMATION_STATUS.md). Исходники, сборка и тесты прототипа — в `dev/`.
 - **Источник показателей:** [`dashboard/project-data.json`](dashboard/project-data.json). Таблицы в `docs/` обновляет `python3 tools/sync_docs.py`; проверка — `python3 tools/sync_docs.py --check`.

@@ -612,9 +612,10 @@ function drawGantt() {
   // milestones
   let ms = '', msl = [];
   const msRow = {};
-  D.milestones.forEach((m) => { const ids = [].concat(m.afterStage).filter((k) => pos[k]); if (!ids.length) return; const s = ids.map((k) => pos[k]).sort((a, b) => b.end - a.end)[0]; const d = s.end + ST.qa * 7 / 5; const cx = X(d), cy = s.y + RH / 2; msRow[s.id] = cx;
+  const msSt = (m) => (m.status ? ` · <span class="tag">${esc(m.status)}</span>` : '') + (m.note ? `<br><span style="color:var(--ink-2);font-size:12.5px">${esc(m.note)}</span>` : '');
+  D.milestones.forEach((m) => { const ids = [].concat(m.afterStage).filter((k) => pos[k]); if (!ids.length || m.done) { if (m.status) msl.push(`<div class="ms"><span class="d"></span><div><b>${esc(m.id)}</b> · ${esc(m.title)}${msSt(m)}</div></div>`); return; } const s = ids.map((k) => pos[k]).sort((a, b) => b.end - a.end)[0]; const d = s.end + ST.qa * 7 / 5; const cx = X(d), cy = s.y + RH / 2; msRow[s.id] = cx;
     ms += `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" transform="rotate(45 ${cx} ${cy})" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"><title>${esc(m.id)} · ${esc(m.title)}</title></rect>`;
-    msl.push(`<div class="ms"><span class="d"></span><div><b>${esc(m.id)}</b> · ${esc(m.title)}<br><span class="mono" style="color:var(--mute);font-size:12.5px">≈ ${fmtD(new Date(start.getTime() + d * DAY))} · после ${[].concat(m.afterStage).length > 1 ? 'этапов' : 'этапа'} ${esc([].concat(m.afterStage).join(', '))}</span></div></div>`); });
+    msl.push(`<div class="ms"><span class="d"></span><div><b>${esc(m.id)}</b> · ${esc(m.title)}${msSt(m)}<br><span class="mono" style="color:var(--mute);font-size:12.5px">≈ ${fmtD(new Date(start.getTime() + d * DAY))} · после ${[].concat(m.afterStage).length > 1 ? 'этапов' : 'этапа'} ${esc([].concat(m.afterStage).join(', '))}</span></div></div>`); });
   // rows
   let body = '', lbl = '';
   rows.forEach((r, i) => {
