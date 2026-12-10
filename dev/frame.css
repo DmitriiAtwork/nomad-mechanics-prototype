@@ -314,3 +314,16 @@
 .b12plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .b12plist li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line-2)}.b12plist li:first-child{border-top:0}
 .b12plist b{font-weight:500;color:var(--ink)}.b12plist span{color:var(--ink-2);font-size:14px;overflow-wrap:anywhere}
+/* ---------- этап A-P: A1–A4 ---------- */
+.sosblock.vol{box-shadow:inset 0 0 0 1px var(--line-2);background:var(--surface)}
+.sosblock.vol>.pk{align-self:flex-start}
+.apvol{flex-shrink:0}.apvol.closed{opacity:.8}.apvol .w8text{margin:0}
+.apresp{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-top:1px solid var(--line-2)}
+.apvl{padding:6px 0;min-height:0}.apvl small{overflow-wrap:anywhere}
+.ap4card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}.ap4card b{display:block;overflow-wrap:anywhere}.ap4card small{color:var(--mute);font-size:12.5px}
+.ap4card.hidden .avatar{color:var(--mute)}
+.ap4f{grid-template-columns:auto minmax(0,1fr);column-gap:12px}.ap4f span:nth-child(even){text-align:right;overflow-wrap:anywhere;white-space:normal}
+.aprem.due{box-shadow:inset 0 0 0 1px var(--amber,#d9a400)}
+.a3code{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--r-m);background:var(--surface-2);text-align:center}
+.a3code b{font:600 30px var(--m);letter-spacing:.12em}.a3code small{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.a3draft{flex-shrink:0}

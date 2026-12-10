@@ -336,7 +336,9 @@ function renderMVP() {
 /* ---------- render ---------- */
 function card(inner, cls = '') { return `<div class="card ${cls}">${inner}</div>`; }
 function render() {
-  const t = totals(), p11 = plan11(), st = D.status, cur = D.stages.find((s) => s.id === st.currentStage), last = D.stages.find((s) => s.id === st.lastAccepted);
+  const t = totals(), p11 = plan11(), st = D.status, last = D.stages.find((s) => s.id === st.lastAccepted);
+  /* текущим может быть этап плана 1.1 без номера 1–24 (например, A-P) — берём название и часы из plan11 */
+  const cur = D.stages.find((s) => s.id === st.currentStage) || (() => { const p = ((D.plan11 || {}).stages || []).find((s) => s.id === st.currentStage); return p ? { id: p.id, title: p.t, hours: { min: p.h[0], max: p.h[1] } } : { id: st.currentStage || '—', title: '—', hours: { min: 0, max: 0 } }; })();
   const sc = D.screens, cnt = { ds: 0, partial: 0, stub: 0 }; sc.forEach((s) => cnt[s.status]++);
   const runs = D.qa.runs, lr = runs[runs.length - 1], open = D.qa.defects.filter((d) => d.status !== 'closed');
   const hc = { green: ['В графике', 'var(--ok)'], amber: ['Есть риски', 'var(--warn)'], red: ['Блокер', 'var(--crit)'] }[st.health] || ['—', 'var(--mute)'];

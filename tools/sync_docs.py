@@ -253,6 +253,9 @@ def b_milestones(C):
 def b_status(C):
     st = D['status']
     cur = next((s for s in D['stages'] if s['id'] == st['currentStage']), None)
+    if not cur:  # этап плана 1.1 без номера 1–24 (A-P)
+        p = next((x for x in (D.get('plan11') or {}).get('stages', []) if x['id'] == st['currentStage']), None)
+        cur = {'title': p['t']} if p else None
     return (f"| Показатель | Значение |\n|---|---|\n"
             f"| Фаза | {st['phase']} |\n| Последний принятый этап | {st['lastAccepted']} |\n"
             f"| Текущий этап | {st['currentStage']} — {cur['title'] if cur else ''} ({st['currentState']}) |\n"
