@@ -2538,7 +2538,7 @@ const XT = {
     needDelivery: 'Сервис подтвердит приём после доставки эвакуатором.', replaced: (n) => `Заменён: ${n}`, cancelledBy: 'Отменено заказчиком',
     test: 'ТЕСТ · действия исполнителей', testLead: 'Имитация действий тестовых исполнителей. Каждое действие разрешено только назначенному исполнителю.',
     tOffer: (n) => `${n}: отправить предложение`, tAct: { depart: 'выехал', arrive: 'на месте', load: 'мотоцикл погружен', deliver: 'доставил в сервис', receive: 'подтверждает приём', estimate: 'отправляет смету', start: 'начинает ремонт', complete: 'завершил работы' },
-    towAgain: 'Подобрать эвакуатор снова', towAgainLead: 'Эвакуатор отменён. Сервис ждёт мотоцикл: подберите другой эвакуатор или доставьте мотоцикл сами.',
+    towAgain: 'Подобрать эвакуатор снова', towAgainLead: 'Эвакуатор отменён. Мастерская сохранена в заявке и ждёт мотоцикл: подберите эвакуатор снова. Приём, смета и ремонт начнутся только после доставки.',
     byEstimate: 'По согласованной смете', initialEst: (p, t) => `В истории: первоначальная оценка ${p} (итого с сбором ${t})`,
     allClosed: 'Все услуги заявки завершены или отменены', orderStatus: 'Статус заявки', svcList: 'Услуги заявки',
     demoCoords: 'ДЕМО-координаты — это не ваше местоположение', eLandmark: 'Местоположение не определено (демо): опишите ориентир или разрешите геолокацию.',
@@ -2572,7 +2572,7 @@ const XT = {
     needDelivery: 'The workshop confirms receipt after the tow delivers the bike.', replaced: (n) => `Replaced: ${n}`, cancelledBy: 'Cancelled by customer',
     test: 'TEST · provider actions', testLead: 'Simulated actions of test providers. Each action is allowed only to the assigned provider.',
     tOffer: (n) => `${n}: send an offer`, tAct: { depart: 'on the way', arrive: 'arrived', load: 'bike loaded', deliver: 'delivered to workshop', receive: 'confirms receipt', estimate: 'sends estimate', start: 'starts repair', complete: 'work done' },
-    towAgain: 'Find a tow truck again', towAgainLead: 'The tow was cancelled. The workshop is waiting for the bike: find another tow or bring it yourself.',
+    towAgain: 'Find a tow truck again', towAgainLead: 'The tow was cancelled. The workshop stays in the request and waits for the bike: find a tow truck again. Intake, estimate and repair start only after delivery.',
     byEstimate: 'Per approved estimate', initialEst: (p, t) => `History: initial quote ${p} (${t} incl. fee)`,
     allClosed: 'All services are done or cancelled', orderStatus: 'Request status', svcList: 'Services',
     demoCoords: 'DEMO coordinates — not your location', eLandmark: 'Location unknown (demo): describe a landmark or allow location access.',
@@ -2606,7 +2606,7 @@ const XT = {
     needDelivery: 'Сервис эвакуатор жеткізгеннен кейін қабылдауды растайды.', replaced: (n) => `Ауыстырылды: ${n}`, cancelledBy: 'Тапсырыс беруші бас тартты',
     test: 'ТЕСТ · орындаушылардың әрекеттері', testLead: 'Тест орындаушыларының әрекеттерін имитациялау. Әр әрекетке тек тағайындалған орындаушыға рұқсат бар.',
     tOffer: (n) => `${n}: ұсыныс жіберу`, tAct: { depart: 'шықты', arrive: 'орнында', load: 'мотоцикл тиелді', deliver: 'сервиске жеткізді', receive: 'қабылдауды растайды', estimate: 'смета жібереді', start: 'жөндеуді бастайды', complete: 'жұмысты аяқтады' },
-    towAgain: 'Эвакуаторды қайта іздеу', towAgainLead: 'Эвакуатор болдырылмады. Сервис мотоциклді күтуде: басқа эвакуатор табыңыз немесе өзіңіз жеткізіңіз.',
+    towAgain: 'Эвакуаторды қайта іздеу', towAgainLead: 'Эвакуатор болдырылмады. Шеберхана өтінімде сақталды және мотоциклді күтуде: эвакуаторды қайта іздеңіз. Қабылдау, смета және жөндеу тек жеткізілгеннен кейін басталады.',
     byEstimate: 'Келісілген смета бойынша', initialEst: (p, t) => `Тарихта: алғашқы баға ${p} (алыммен ${t})`,
     allClosed: 'Өтінімнің барлық қызметтері аяқталды немесе болдырылмады', orderStatus: 'Өтінім күйі', svcList: 'Өтінім қызметтері',
     demoCoords: 'ДЕМО координаттар — бұл сіздің орныңыз емес', eLandmark: 'Орын анықталмаған (демо): бағдарды сипаттаңыз немесе геолокацияға рұқсат беріңіз.',
@@ -3450,7 +3450,9 @@ function render07() {
       <div class="pstat sfsent" role="status">${svg('Hourglass', 18)}<div>${q.dst && q.dst !== 'sent' ? `<b>Исполнитель ответил.</b> ${tagK('demo')} Статус: ${esc((typeof D6_ST !== 'undefined' && D6_ST[q.dst]) || q.dst)} — продолжение в чате (22) и смете (17).` : `<b>Запрос отправлен, ждём ответ.</b> ${tagK('demo')} ${esc(p.name)} ответит ценой или уточняющим вопросом.`}</div></div>
       <div class="pcard"><div class="calc"><span>Исполнитель</span><span>${esc(p.name)}</span><span>Услуги</span><span>${esc(q.svc.map((s) => SVC5_L[s]).join(', '))}</span><span>Где</span><span>${PLACE5[q.place]}</span><span>Когда</span><span>${TIME5.find((t) => t[0] === q.time)[1]}</span><span>Отправлено</span><span>${esc(q.at)}</span></div>${q.comment ? `<p>${esc(q.comment)}</p>` : ''}</div>
       ${critCard(p, q, true)}
-      <div class="note">${svg('Info', 14)}<span>Это демонстрация: исполнителю ничего не отправлено, ответ не придёт ${tagK('demo')}. Ответ с ценой, смета и чат — этап 6; оплата в этом сценарии не выполняется.</span></div>
+      <div class="note">${svg('Info', 14)}<span>${!q.dst || q.dst === 'sent'
+        ? `Это демонстрация: исполнителю ничего не отправлено, реального уведомления нет ${tagK('demo')}. Локальный демоответ можно получить из кабинета тестового участника: меню → «Тестирование · участник сценария» → ${esc(p.name)} → Сообщения (21) → запрос ${esc(q.deal || '')} (48) → «Смета» → отправить предварительную цену. Затем вернитесь в свой аккаунт — ответ появится в чате (21 → 22). Оплата в этом сценарии не выполняется.`
+        : `Ответ получен из кабинета тестового участника — реальных уведомлений нет ${tagK('demo')}. Оплата в этом сценарии не выполняется.`}</span></div>
       ${q.deal ? `<button class="btn primary" data-go="s22" data-deal="req:${q.deal}">${svg('MessageCircle', 18)}Открыть чат по запросу ${q.deal} (22)</button>` : ''}
       <button class="btn secondary" data-sf="backsearch">${svg('ArrowLeft', 18)}К результатам поиска</button>
       ${!q.dst || q.dst === 'sent' ? '<button class="btn secondary" data-sf="withdraw">Отозвать запрос (ДЕМО)</button>' : '<p class="note">Исполнитель уже ответил — запрос нельзя отозвать, обсудите в чате.</p>'}
@@ -4234,7 +4236,7 @@ function render45() {
     <div class="otl">${steps.map((s, i) => `<div class="s ${i < cur ? 'done' : i === cur ? 'cur' : ''}"><i></i><span>${esc(xto('st', s))}</span></div>`).join('')}</div>
     ${wErr()}
     ${next ? `<button class="btn primary" data-w8="act" data-k="${next[0]}" ${next[2].ok ? '' : 'disabled'}>${esc(next[1])}</button>${!next[2].ok ? `<small class="d6why">${esc(next[2].why)}</small>` : ''}`
-      : svc.kind === 'workshop' && svc.status === 'accepted' ? `<div class="pstat">${svg('Truck', 18)}<div>${tw && tw.status !== 'delivered' ? 'Мотоцикл ещё не доставлен эвакуатором — приём станет доступен после доставки.' : !tw && (ORDER.services || []).some((x) => x.kind === 'tow') ? '<b>Эвакуатор отменён заказчиком — мотоцикл не доставлен.</b> Приём, смета и ремонт недоступны, пока новый эвакуатор не доставит мотоцикл.' : 'Ожидаем мотоцикл.'}</div></div>` : ''}
+      : svc.kind === 'workshop' && svc.status === 'accepted' ? `<div class="pstat">${svg('Truck', 18)}<div>${tw && tw.status !== 'delivered' ? 'Мотоцикл ещё не доставлен эвакуатором — приём станет доступен после доставки.' : !tw && (ORDER.services || []).some((x) => x.kind === 'tow') ? '<b>Эвакуатор отменён заказчиком — мотоцикл не доставлен.</b> Мастерская сохранена в заявке; заказчик может подобрать эвакуатор снова. Приём, смета и ремонт недоступны, пока новый эвакуатор не доставит мотоцикл.' : 'Ожидаем мотоцикл.'}</div></div>` : ''}
     ${diagOk ? `<button class="btn ${svc.diag && svc.diag.fixedAt ? 'secondary' : 'primary'}" data-go="s46">${svg('ClipboardList', 18)}Диагностика (46)${svc.diag && svc.diag.fixedAt ? ' · зафиксирована' : ''}</button>` : svc.kind === 'tow' ? `<p class="note">${svg('Info', 14)}<span>У эвакуации нет ремонтной диагностики и сметы.</span></p>` : ''}
     ${svc.kind !== 'tow' ? `<div class="sxrow3">${svcIsEstimated(svc) || svc.status === 'estimate' || diagOk ? `<button class="btn ${svc.wo ? 'secondary' : 'primary'}" data-go="s47" data-deal="${f9Key(svc)}">${svg('ClipboardList', 16)}Смета (47)</button>` : ''}${svc.wo ? `<button class="btn primary" data-go="s49" data-deal="${f9Key(svc)}">${svg('Wrench', 16)}Заказ-наряд (49)</button>` : ''}</div>` : ['delivered'].includes(svc.status) ? `<button class="btn primary" data-go="s51" data-deal="${f9Key(svc)}">${svg('CircleCheck', 18)}Оплата (51)</button>` : ''}
     <p class="note">${svg('Info', 14)}<span>Пошаговая навигация и трансляция геопозиции заказчику ${tagK('na')}.</span></p>
