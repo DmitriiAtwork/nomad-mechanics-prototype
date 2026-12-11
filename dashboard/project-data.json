@@ -376,7 +376,7 @@
     {
       "id": "16",
       "title": "Backend, API, база данных",
-      "status": "progress",
+      "status": "active",
       "group": "build",
       "hours": {
         "min": 70,
