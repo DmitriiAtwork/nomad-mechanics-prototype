@@ -4,7 +4,7 @@
     "slogan": "RIDE. REPAIR. ANYWHERE.",
     "roadmapVersion": "MASTER ROADMAP 1.1 — утверждён владельцем 08.12.2026 для планирования (560–920 ч, 672–1104 ч с резервом) · план 1.0 в архиве",
     "dataVersion": 1,
-    "updated": "2026-12-11T11:44:00+05:00",
+    "updated": "2026-12-11T13:25:14+05:00",
     "updatedBy": "Claude",
     "currency": "USD",
     "timezone": "Asia/Qyzylorda (UTC+05:00)",
@@ -15,9 +15,9 @@
     "health": "green",
     "lastAccepted": "15",
     "currentStage": "16",
-    "currentState": "Этап 16 (#18) в работе: backend FastAPI, REST /v1, PostgreSQL/PostGIS. M2 достигнута (вариант A); #15 принята ChatGPT; этап 17 запланирован",
+    "currentState": "Этап 16 (#18) сдан на независимую проверку: backend FastAPI, REST /v1, PostgreSQL/PostGIS. Этап 17 запланирован, не начат",
     "summary": "M1 достигнута 10.12.2026. Этап 15 (#14) принят, M2 достигнута 11.12.2026. Вариант A: Expo / React Native (TypeScript) для iOS и Android, FastAPI (Python) для API и серверной логики, PostgreSQL + PostGIS для данных с размещением в Казахстане. Провайдер и закупки требуют отдельного решения.",
-    "gate": "Этап 16 — только локальное окружение и синтетические данные; без публикации API, облака, SMS и платежей. Этап 17 не начинается до отдельной постановки"
+    "gate": "Этап 17 (Expo) — только после приёмки этапа 16 и отдельной постановки. Backend — только локально, синтетические данные; без публикации API, облака, SMS и платежей"
   },
   "estimate": {
     "reserve": 0.2,
@@ -376,7 +376,7 @@
     {
       "id": "16",
       "title": "Backend, API, база данных",
-      "status": "active",
+      "status": "qa",
       "group": "build",
       "hours": {
         "min": 70,
@@ -390,8 +390,8 @@
         "15"
       ],
       "screens": [],
-      "note": "В работе с 11.12.2026 (#18): FastAPI + PostgreSQL/PostGIS по варианту A, REST /v1, OpenAPI, тестовый контур входа и верификации; только синтетические данные и локальное окружение. Нет отдельной позиции на админ-панель и модерацию (P-A)",
-      "actualHours": null
+      "note": "Сдан на независимую проверку (#18, раунд 1): backend/ — FastAPI + PostgreSQL 16/PostGIS 3.4, миграция 0001 с пустой БД, синтетические данные, REST /v1 (аккаунт и роли, профиль и верификация, гараж, геопоиск PostGIS, SOS и услуги, предложения, выбор, статусы, D-037, сделки R-DEAL, сметы, заказ-наряд, запрос стоимости), OpenAPI, Idempotency-Key, тестовый контур входа и верификации; 23 интеграционных теста на реальной БД. Только локально, синтетические данные. Оценка плана 1.1 — 90–140 ч, факт — отдельно. Нет отдельной позиции на админ-панель и модерацию (P-A)",
+      "actualHours": 0.93
     },
     {
       "id": "17",
@@ -628,9 +628,9 @@
   ],
   "nextTasks": [
     {
-      "t": "Этап 16 (#18): backend FastAPI, REST /v1, PostgreSQL/PostGIS, OpenAPI и интеграционные тесты",
+      "t": "Этап 16 (#18): независимая проверка backend — запуск с нуля, миграции, тесты, сценарий по API",
       "stage": "16",
-      "owner": "Claude"
+      "owner": "ChatGPT"
     },
     {
       "t": "Постановка этапа 17 (Expo) после приёмки этапа 16",
@@ -1435,6 +1435,13 @@
         "who": "Claude",
         "hours": 1.41,
         "note": "#15 (мобильное QA MVP) по команде владельца gitcheck: D-042 (07), D-043 (16 → 45), test_issue15 на 430 × 932, скриншоты, два полных прогона (первый — 1266/1267: старая проверка s07_K12 ожидала фразу «исполнителю ничего не отправлено», фраза сохранена в новом тексте; второй — 1267/1267), отражение M2 владельца. Время сессии по часам сессии 10:19:24–11:44 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
+      },
+      {
+        "date": "2026-12-11",
+        "stage": "16",
+        "who": "Claude",
+        "hours": 0.93,
+        "note": "Этап 16 (#18), раунд 1 по команде владельца gitcheck: отражение #15 и старта этапа в Control Center, backend FastAPI + PostgreSQL/PostGIS (модель, миграция, API /v1, тестовый контур, сиды), 23 интеграционных теста, установка с нуля, перезапуск, OpenAPI, примеры, документация, регрессия прототипа (~40 мин). Время сессии по часам сессии 12:29:26–13:25 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
       }
     ]
   },
@@ -1812,6 +1819,14 @@
         "passed": 1,
         "total": 1,
         "note": "PASS ChatGPT, #15 approved. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/15#issuecomment-7613313123"
+      },
+      {
+        "release": "Этап 16 (#18), раунд 1 — backend",
+        "date": "2026-12-11",
+        "suite": "backend: pytest на PostgreSQL 16.16 + PostGIS 3.4.2 (состояние и миграции с пустой БД туда-обратно, вход и ротация токенов, роли и верификация, гараж и приватные поля, граница радиуса PostGIS, совместимость, сквозной SOS → смета v1/v2 → заказ-наряд, повтор команд без дублей, недопустимые переходы, изоляция сделок, D-037: отмена/повторный подбор/замена/положительный контроль, запрос стоимости, одновременный выбор); установка с нуля из requirements.lock в чистом окружении; restart_check (API и PostgreSQL); alembic check",
+        "passed": 23,
+        "total": 23,
+        "note": "Плюс регрессия прототипа dev/run_tests.py — 1267/1267 (прототип не менялся). docker compose в среде Claude не проверен (нет демона Docker) — проверен путь без Docker (scripts/local_pg.sh). Прогон Claude, не независимый"
       }
     ],
     "priorityNote": "Приоритеты присвоены Claude ретроспективно: P0 — приложение не работает или риск безопасности; P1 — сценарий недоступен; P2 — неверное поведение с обходом; P3 — косметика.",
@@ -2831,6 +2846,26 @@
       "group": "GitHub",
       "t": "Независимое QA #15 (D-042, D-043) на 430 × 932 — PASS",
       "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/15#issuecomment-7613313123"
+    },
+    {
+      "group": "Этап 16",
+      "t": "Backend: запуск, тесты, синтетические участники",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/backend/README.md"
+    },
+    {
+      "group": "Этап 16",
+      "t": "Контракт API /v1 и отложенное по этапам",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-16/API.md"
+    },
+    {
+      "group": "Этап 16",
+      "t": "Примеры запросов и ответов",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-16/EXAMPLES.md"
+    },
+    {
+      "group": "Этап 16",
+      "t": "OpenAPI (YAML)",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/backend/openapi/openapi.yaml"
     }
   ],
   "automation": {
@@ -2875,14 +2910,14 @@
       }
     ],
     "snapshot": {
-      "at": "2026-12-11T11:44:00+05:00",
+      "at": "2026-12-11T13:25:14+05:00",
       "issues": [
         {
           "number": 18,
           "title": "Этап 16 — Backend, REST API и PostgreSQL/PostGIS (FastAPI)",
           "state": "open",
           "labels": [
-            "claude:in-progress"
+            "claude:review"
           ],
           "created": "2026-12-11T07:28:33Z",
           "closed": null
@@ -3044,10 +3079,15 @@
       "current": {
         "number": 18,
         "round": 1,
-        "reports": 0,
+        "reports": 1,
         "verdict": null
       },
       "events": [
+        {
+          "at": "2026-12-11T08:25:14Z",
+          "t": "Claude: отчёт по #18, раунд 1 — backend FastAPI + PostgreSQL/PostGIS, 23/23, регрессия прототипа 1267/1267 (claude:review)",
+          "ref": 18
+        },
         {
           "at": "2026-12-11T07:29:26Z",
           "t": "Claude взял задачу #18 — этап 16 (gitcheck)",

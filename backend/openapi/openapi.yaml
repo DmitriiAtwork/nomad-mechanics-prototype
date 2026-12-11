@@ -1,0 +1,3782 @@
+openapi: 3.1.0
+info:
+  title: NOMAD MECHANICS API
+  description: '
+
+    REST API NOMAD MECHANICS, версия `/v1`. Только локальное окружение и синтетические данные (этап 16).
+
+
+    **Соглашения.** Время — UTC ISO 8601. Деньги — `{amount, currency}`, `amount` — целое в минимальных единицах
+
+    (тиын для KZT). Ошибки — `{code, message, details}`; чужие данные отдаются как `404 not_found`.
+
+    Изменяющие запросы принимают `Idempotency-Key` (UUID): повтор с тем же ключом и телом возвращает первый ответ
+
+    (`Idempotent-Replayed: true`), тот же ключ с другим телом — `422 idempotency_key_reused`.
+
+
+    **Тестовый контур.** Вход по коду без SMS (`/v1/auth/otp/*` отдаёт `test_code`) и решение по верификации
+
+    (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
+
+    '
+  version: 0.16.0
+paths:
+  /v1/health:
+    get:
+      tags:
+      - system
+      summary: Health
+      description: 'Проверка API и БД: соединение, версия PostGIS, ревизия миграций.'
+      operationId: health_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /v1/auth/otp/request:
+    post:
+      tags:
+      - auth
+      summary: Otp Request
+      operationId: otp_request_v1_auth_otp_request_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequestOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/auth/otp/verify:
+    post:
+      tags:
+      - auth
+      summary: Otp Verify
+      operationId: otp_verify_v1_auth_otp_verify_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerify'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/auth/refresh:
+    post:
+      tags:
+      - auth
+      summary: Refresh
+      operationId: refresh_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/auth/logout:
+    post:
+      tags:
+      - auth
+      summary: Logout
+      operationId: logout_v1_auth_logout_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshIn'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Implemented
+  /v1/me:
+    get:
+      tags:
+      - me
+      summary: Get Me
+      operationId: get_me_v1_me_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    patch:
+      tags:
+      - me
+      summary: Patch Me
+      operationId: patch_me_v1_me_patch
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MePatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/me/mechanic-profile:
+    get:
+      tags:
+      - me
+      summary: Get Mp
+      operationId: get_mp_v1_me_mechanic_profile_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    put:
+      tags:
+      - me
+      summary: Put Mp
+      description: Черновик профиля исполнителя. Пока профиль не одобрен, роль MECHANIC не выдаётся.
+      operationId: put_mp_v1_me_mechanic_profile_put
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicProfileIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/me/mechanic-profile/submit:
+    post:
+      tags:
+      - me
+      summary: Submit Mp
+      description: 'Отправка на верификацию: draft → review. Решение — тестовый контур (/v1/test-contour/...) или P-A.'
+      operationId: submit_mp_v1_me_mechanic_profile_submit_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/me/mechanic-profile/availability:
+    put:
+      tags:
+      - me
+      summary: Availability
+      operationId: availability_v1_me_mechanic_profile_availability_put
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Availability'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/me/vehicles:
+    get:
+      tags:
+      - me
+      summary: List Vehicles
+      operationId: list_vehicles_v1_me_vehicles_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleOwn'
+                title: Response List Vehicles V1 Me Vehicles Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    post:
+      tags:
+      - me
+      summary: Add Vehicle
+      operationId: add_vehicle_v1_me_vehicles_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/me/vehicles/{vehicle_id}:
+    patch:
+      tags:
+      - me
+      summary: Patch Vehicle
+      operationId: patch_vehicle_v1_me_vehicles__vehicle_id__patch
+      parameters:
+      - name: vehicle_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Vehicle Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehiclePatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    delete:
+      tags:
+      - me
+      summary: Delete Vehicle
+      operationId: delete_vehicle_v1_me_vehicles__vehicle_id__delete
+      parameters:
+      - name: vehicle_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Vehicle Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/mechanics/search:
+    get:
+      tags:
+      - mechanics
+      summary: Search
+      description: Подтверждённые и доступные исполнители нужного вида в радиусе от точки, по возрастанию расстояния.
+      operationId: search_v1_mechanics_search_get
+      parameters:
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 90
+          minimum: -90
+          title: Lat
+      - name: lon
+        in: query
+        required: true
+        schema:
+          type: number
+          maximum: 180
+          minimum: -180
+          title: Lon
+      - name: radius_km
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 300
+          exclusiveMinimum: 0
+          default: 30
+          title: Radius Km
+      - name: kind
+        in: query
+        required: false
+        schema:
+          enum:
+          - mobile
+          - workshop
+          - tow
+          type: string
+          default: mobile
+          title: Kind
+      - name: vehicle_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Vehicle Id
+      - name: vclass
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vclass
+      - name: powertrain
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Powertrain
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchHit'
+                title: Response Search V1 Mechanics Search Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/mechanics/{mechanic_id}:
+    get:
+      tags:
+      - mechanics
+      summary: Public Profile
+      operationId: public_profile_v1_mechanics__mechanic_id__get
+      parameters:
+      - name: mechanic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mechanic Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicPublic'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/sos:
+    post:
+      tags:
+      - sos
+      summary: Create Sos
+      description: 'Заявка без автоназначения: исполнители видят услуги в своей ленте и присылают предложения.'
+      operationId: create_sos_v1_sos_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SosIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    get:
+      tags:
+      - sos
+      summary: My Sos
+      operationId: my_sos_v1_sos_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SosOut'
+                title: Response My Sos V1 Sos Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/sos/{sos_id}:
+    get:
+      tags:
+      - sos
+      summary: Get One
+      operationId: get_one_v1_sos__sos_id__get
+      parameters:
+      - name: sos_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sos Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/mechanic/feed:
+    get:
+      tags:
+      - sos
+      summary: Feed
+      description: Открытые услуги в радиусе исполнителя. Без имени/телефона заказчика; точка огрублена до 0,01°.
+      operationId: feed_v1_mechanic_feed_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedItem'
+                title: Response Feed V1 Mechanic Feed Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/offers:
+    post:
+      tags:
+      - sos
+      summary: Make Offer
+      operationId: make_offer_v1_services__service_id__offers_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/offers/{offer_id}/withdraw:
+    post:
+      tags:
+      - sos
+      summary: Withdraw Offer
+      operationId: withdraw_offer_v1_offers__offer_id__withdraw_post
+      parameters:
+      - name: offer_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Offer Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/pick:
+    post:
+      tags:
+      - sos
+      summary: Pick
+      description: Явный выбор исполнителя заказчиком. Создаёт назначение и сделку (R-DEAL).
+      operationId: pick_v1_services__service_id__pick_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/cancel:
+    post:
+      tags:
+      - sos
+      summary: Cancel
+      operationId: cancel_v1_services__service_id__cancel_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/replace:
+    post:
+      tags:
+      - sos
+      summary: Replace
+      description: 'Замена исполнителя: назначение закрывается (end_reason=replaced), сделка архивируется, услуга снова
+
+        открыта для выбора. Для мастерской заявки замена эвакуатора доставкой не считается (D-037).'
+      operationId: replace_v1_services__service_id__replace_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/sos/{sos_id}/tow-again:
+    post:
+      tags:
+      - sos
+      summary: Tow Again
+      description: 'Повторный подбор эвакуатора после отмены: новая услуга «эвакуатор» в ту же мастерскую. Мастерская ждёт.'
+      operationId: tow_again_v1_sos__sos_id__tow_again_post
+      parameters:
+      - name: sos_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Sos Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/confirm:
+    post:
+      tags:
+      - sos
+      summary: Confirm
+      description: 'K13: заказчик подтверждает завершение. Оплата — этап 20 (здесь не выполняется).'
+      operationId: confirm_v1_services__service_id__confirm_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/services/{service_id}/actions:
+    post:
+      tags:
+      - sos
+      summary: Action
+      operationId: action_v1_services__service_id__actions_post
+      parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Service Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SosOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals:
+    get:
+      tags:
+      - deals
+      summary: My Deals
+      operationId: my_deals_v1_deals_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DealOut'
+                title: Response My Deals V1 Deals Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals/{deal_id}:
+    get:
+      tags:
+      - deals
+      summary: Get Deal
+      operationId: get_deal_v1_deals__deal_id__get
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals/{deal_id}/estimates:
+    post:
+      tags:
+      - deals
+      summary: Send Estimate
+      description: 'Исполнитель отправляет новую версию сметы. После согласования новая версия требует нового согласия;
+
+        до него действует последняя согласованная сумма, заказ-наряд не пересоздаётся.'
+      operationId: send_estimate_v1_deals__deal_id__estimates_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstimateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals/{deal_id}/approve:
+    post:
+      tags:
+      - deals
+      summary: Approve
+      description: Заказчик согласует последнюю версию сметы. Первое согласование создаёт заказ-наряд.
+      operationId: approve_v1_deals__deal_id__approve_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes:
+    post:
+      tags:
+      - quotes
+      summary: Create
+      operationId: create_v1_quotes_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes/{quote_id}:
+    get:
+      tags:
+      - quotes
+      summary: Get One
+      operationId: get_one_v1_quotes__quote_id__get
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quote Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes/{quote_id}/price:
+    post:
+      tags:
+      - quotes
+      summary: Price
+      operationId: price_v1_quotes__quote_id__price_post
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quote Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotePriceIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes/{quote_id}/withdraw:
+    post:
+      tags:
+      - quotes
+      summary: Withdraw
+      operationId: withdraw_v1_quotes__quote_id__withdraw_post
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quote Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes/{quote_id}/actions:
+    post:
+      tags:
+      - quotes
+      summary: Act
+      operationId: act_v1_quotes__quote_id__actions_post
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quote Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteAction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/quotes/{quote_id}/confirm:
+    post:
+      tags:
+      - quotes
+      summary: Confirm
+      operationId: confirm_v1_quotes__quote_id__confirm_post
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Quote Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/test-contour/verification/{account_id}:
+    post:
+      tags:
+      - test-contour
+      summary: Decide
+      description: 'ТЕСТОВЫЙ КОНТУР вместо проверяющего (P-A): review → approved/rejected. При одобрении выдаётся MECHANIC.'
+      operationId: decide_v1_test_contour_verification__account_id__post
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicOwn'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ActionIn:
+      properties:
+        action:
+          type: string
+          enum:
+          - depart
+          - arrive
+          - load
+          - deliver
+          - receive
+          - start
+          - complete
+          title: Action
+      additionalProperties: false
+      type: object
+      required:
+      - action
+      title: ActionIn
+    ApproveIn:
+      properties:
+        version:
+          type: integer
+          minimum: 1.0
+          title: Version
+          description: Согласуется только последняя версия
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      title: ApproveIn
+    AssignmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        executor_id:
+          type: string
+          format: uuid
+          title: Executor Id
+        executor_name:
+          type: string
+          title: Executor Name
+        offer_id:
+          type: string
+          format: uuid
+          title: Offer Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ended At
+        end_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: End Reason
+        deal_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Deal Id
+      type: object
+      required:
+      - id
+      - executor_id
+      - executor_name
+      - offer_id
+      - created_at
+      - ended_at
+      - end_reason
+      - deal_id
+      title: AssignmentOut
+    Availability:
+      properties:
+        available:
+          type: boolean
+          title: Available
+      additionalProperties: false
+      type: object
+      required:
+      - available
+      title: Availability
+    DealOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        type:
+          type: string
+          title: Type
+        status:
+          type: string
+          title: Status
+        service_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Service Id
+        quote_request_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Quote Request Id
+        requester_id:
+          type: string
+          format: uuid
+          title: Requester Id
+        executor_id:
+          type: string
+          format: uuid
+          title: Executor Id
+        currency:
+          type: string
+          title: Currency
+        archived_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Archived At
+        archive_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Archive Reason
+        estimates:
+          items:
+            $ref: '#/components/schemas/EstimateOut'
+          type: array
+          title: Estimates
+        work_order:
+          anyOf:
+          - $ref: '#/components/schemas/WorkOrderOut'
+          - type: 'null'
+        events:
+          items:
+            $ref: '#/components/schemas/EventOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - id
+      - type
+      - status
+      - service_id
+      - quote_request_id
+      - requester_id
+      - executor_id
+      - currency
+      - archived_at
+      - archive_reason
+      - estimates
+      - work_order
+      - events
+      title: DealOut
+    Error:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        details:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - code
+      - message
+      title: Error
+    EstimateIn:
+      properties:
+        lines:
+          items:
+            $ref: '#/components/schemas/EstimateLine'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Lines
+      additionalProperties: false
+      type: object
+      required:
+      - lines
+      title: EstimateIn
+    EstimateLine:
+      properties:
+        kind:
+          type: string
+          enum:
+          - work
+          - part
+          title: Kind
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        qty:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Qty
+          default: 1
+        unit_price:
+          type: integer
+          minimum: 0.0
+          title: Unit Price
+          description: Тиын
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - title
+      - unit_price
+      title: EstimateLine
+    EstimateOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        version:
+          type: integer
+          title: Version
+        lines:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Lines
+        amount:
+          $ref: '#/components/schemas/Money'
+        totals:
+          additionalProperties: true
+          type: object
+          title: Totals
+          description: 'K15: база, сбор райдера, итог, комиссия, к выплате'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        approved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Approved At
+      type: object
+      required:
+      - id
+      - version
+      - lines
+      - amount
+      - totals
+      - created_at
+      - approved_at
+      title: EstimateOut
+    EventOut:
+      properties:
+        kind:
+          type: string
+          title: Kind
+        from_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Status
+        to_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Status
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        at:
+          type: string
+          format: date-time
+          title: At
+      type: object
+      required:
+      - kind
+      - from_status
+      - to_status
+      - actor_id
+      - data
+      - at
+      title: EventOut
+    FeedItem:
+      properties:
+        service_id:
+          type: string
+          format: uuid
+          title: Service Id
+        sos_number:
+          type: string
+          title: Sos Number
+        kind:
+          type: string
+          title: Kind
+        status:
+          type: string
+          title: Status
+        problem:
+          type: string
+          title: Problem
+        vehicle:
+          anyOf:
+          - $ref: '#/components/schemas/VehicleShared'
+          - type: 'null'
+        approx_point:
+          $ref: '#/components/schemas/Point'
+        distance_m:
+          type: integer
+          title: Distance M
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        my_offer:
+          anyOf:
+          - $ref: '#/components/schemas/OfferOut'
+          - type: 'null'
+      type: object
+      required:
+      - service_id
+      - sos_number
+      - kind
+      - status
+      - problem
+      - vehicle
+      - approx_point
+      - distance_m
+      - created_at
+      - my_offer
+      title: FeedItem
+      description: 'Открытая услуга для исполнителя: без имени и телефона заказчика, позиция огрублена до ~1 км.'
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Me:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        phone:
+          type: string
+          title: Phone
+        name:
+          type: string
+          title: Name
+        locale:
+          type: string
+          title: Locale
+        country:
+          type: string
+          title: Country
+        roles:
+          items:
+            type: string
+            enum:
+            - RIDER
+            - MECHANIC
+          type: array
+          title: Roles
+        mechanic_verification:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mechanic Verification
+      type: object
+      required:
+      - id
+      - phone
+      - name
+      - locale
+      - country
+      - roles
+      title: Me
+    MePatch:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Name
+        locale:
+          anyOf:
+          - type: string
+            enum:
+            - ru
+            - en
+            - kk
+          - type: 'null'
+          title: Locale
+      additionalProperties: false
+      type: object
+      title: MePatch
+    MechanicOwn:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        display_name:
+          type: string
+          title: Display Name
+        about:
+          type: string
+          title: About
+        formats:
+          items:
+            type: string
+          type: array
+          title: Formats
+        classes:
+          items:
+            type: string
+          type: array
+          title: Classes
+        powertrains:
+          items:
+            type: string
+          type: array
+          title: Powertrains
+        radius_km:
+          type: integer
+          title: Radius Km
+        available:
+          type: boolean
+          title: Available
+        verified:
+          type: boolean
+          title: Verified
+        price_from:
+          anyOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+        verification:
+          type: string
+          title: Verification
+        base:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - display_name
+      - about
+      - formats
+      - classes
+      - powertrains
+      - radius_km
+      - available
+      - verified
+      - verification
+      - base
+      title: MechanicOwn
+    MechanicProfileIn:
+      properties:
+        display_name:
+          type: string
+          maxLength: 80
+          minLength: 2
+          title: Display Name
+        about:
+          type: string
+          maxLength: 1000
+          title: About
+          default: ''
+        formats:
+          items:
+            type: string
+            enum:
+            - mobile
+            - workshop
+            - tow
+          type: array
+          minItems: 1
+          title: Formats
+        classes:
+          items:
+            type: string
+            enum:
+            - adventure_touring
+            - dual_sport_enduro
+            - motocross
+            - naked
+            - sport
+            - cruiser
+            - touring
+            - scooter
+            - classic
+            - moped_other
+            - unknown
+          type: array
+          title: Classes
+          description: Пусто — все классы
+        powertrains:
+          items:
+            type: string
+            enum:
+            - ice
+            - ev
+            - hybrid
+          type: array
+          minItems: 1
+          title: Powertrains
+        base:
+          $ref: '#/components/schemas/Point'
+        radius_km:
+          type: integer
+          maximum: 300.0
+          minimum: 1.0
+          title: Radius Km
+          default: 20
+        price_from:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Price From
+          description: Тиын
+      additionalProperties: false
+      type: object
+      required:
+      - display_name
+      - formats
+      - powertrains
+      - base
+      title: MechanicProfileIn
+    MechanicPublic:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        display_name:
+          type: string
+          title: Display Name
+        about:
+          type: string
+          title: About
+        formats:
+          items:
+            type: string
+          type: array
+          title: Formats
+        classes:
+          items:
+            type: string
+          type: array
+          title: Classes
+        powertrains:
+          items:
+            type: string
+          type: array
+          title: Powertrains
+        radius_km:
+          type: integer
+          title: Radius Km
+        available:
+          type: boolean
+          title: Available
+        verified:
+          type: boolean
+          title: Verified
+        price_from:
+          anyOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - display_name
+      - about
+      - formats
+      - classes
+      - powertrains
+      - radius_km
+      - available
+      - verified
+      title: MechanicPublic
+      description: Открытые поля профиля. Телефон, документы и точный адрес базы сюда не попадают.
+    Money:
+      properties:
+        amount:
+          type: integer
+          title: Amount
+          description: Сумма в минимальных единицах валюты (тиын для KZT)
+        currency:
+          type: string
+          title: Currency
+          examples:
+          - KZT
+      type: object
+      required:
+      - amount
+      - currency
+      title: Money
+    OfferIn:
+      properties:
+        price:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Price
+          description: Тиын
+        eta_min:
+          type: integer
+          maximum: 1440.0
+          minimum: 1.0
+          title: Eta Min
+        comment:
+          type: string
+          maxLength: 500
+          title: Comment
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - price
+      - eta_min
+      title: OfferIn
+    OfferOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        service_id:
+          type: string
+          format: uuid
+          title: Service Id
+        mechanic:
+          $ref: '#/components/schemas/MechanicPublic'
+        price:
+          $ref: '#/components/schemas/Money'
+        eta_min:
+          type: integer
+          title: Eta Min
+        comment:
+          type: string
+          title: Comment
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - service_id
+      - mechanic
+      - price
+      - eta_min
+      - comment
+      - status
+      - created_at
+      title: OfferOut
+    OtpRequest:
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9]\d{7,14}$
+          title: Phone
+          description: E.164
+          examples:
+          - '+447700900001'
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      title: OtpRequest
+    OtpRequestOut:
+      properties:
+        sent:
+          type: boolean
+          title: Sent
+          description: 'false: SMS не отправляется (тестовый контур этапа 16)'
+        test_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Test Code
+          description: Только в APP_ENV=local/test
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+      type: object
+      required:
+      - sent
+      - expires_at
+      title: OtpRequestOut
+    OtpVerify:
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9]\d{7,14}$
+          title: Phone
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+        name:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Name
+      additionalProperties: false
+      type: object
+      required:
+      - phone
+      - code
+      title: OtpVerify
+    PickIn:
+      properties:
+        offer_id:
+          type: string
+          format: uuid
+          title: Offer Id
+      additionalProperties: false
+      type: object
+      required:
+      - offer_id
+      title: PickIn
+    Point:
+      properties:
+        lat:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Lat
+        lon:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Lon
+      additionalProperties: false
+      type: object
+      required:
+      - lat
+      - lon
+      title: Point
+    QuoteAction:
+      properties:
+        action:
+          type: string
+          enum:
+          - start
+          - complete
+          title: Action
+      type: object
+      required:
+      - action
+      title: QuoteAction
+    QuoteIn:
+      properties:
+        mechanic_id:
+          type: string
+          format: uuid
+          title: Mechanic Id
+        vehicle_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Vehicle Id
+        services:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          minItems: 1
+          title: Services
+        comment:
+          type: string
+          maxLength: 1000
+          title: Comment
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - mechanic_id
+      - services
+      title: QuoteIn
+    QuoteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        requester_id:
+          type: string
+          format: uuid
+          title: Requester Id
+        mechanic_id:
+          type: string
+          format: uuid
+          title: Mechanic Id
+        services:
+          items:
+            type: string
+          type: array
+          title: Services
+        comment:
+          type: string
+          title: Comment
+        status:
+          type: string
+          title: Status
+        quote_price:
+          anyOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+        deal_id:
+          type: string
+          format: uuid
+          title: Deal Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - number
+      - requester_id
+      - mechanic_id
+      - services
+      - comment
+      - status
+      - quote_price
+      - deal_id
+      - created_at
+      title: QuoteOut
+    QuotePriceIn:
+      properties:
+        price:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Price
+          description: Тиын
+      additionalProperties: false
+      type: object
+      required:
+      - price
+      title: QuotePriceIn
+    RefreshIn:
+      properties:
+        refresh_token:
+          type: string
+          title: Refresh Token
+      additionalProperties: false
+      type: object
+      required:
+      - refresh_token
+      title: RefreshIn
+    SearchHit:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        display_name:
+          type: string
+          title: Display Name
+        about:
+          type: string
+          title: About
+        formats:
+          items:
+            type: string
+          type: array
+          title: Formats
+        classes:
+          items:
+            type: string
+          type: array
+          title: Classes
+        powertrains:
+          items:
+            type: string
+          type: array
+          title: Powertrains
+        radius_km:
+          type: integer
+          title: Radius Km
+        available:
+          type: boolean
+          title: Available
+        verified:
+          type: boolean
+          title: Verified
+        price_from:
+          anyOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+        distance_m:
+          type: integer
+          title: Distance M
+        compatibility:
+          type: string
+          enum:
+          - match
+          - needs_confirmation
+          title: Compatibility
+      type: object
+      required:
+      - id
+      - display_name
+      - about
+      - formats
+      - classes
+      - powertrains
+      - radius_km
+      - available
+      - verified
+      - distance_m
+      - compatibility
+      title: SearchHit
+    ServiceOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        sos_id:
+          type: string
+          format: uuid
+          title: Sos Id
+        code:
+          type: string
+          title: Code
+          description: S1, S2… внутри заявки
+        kind:
+          type: string
+          title: Kind
+        status:
+          type: string
+          title: Status
+        dest_service_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Dest Service Id
+        radius_km:
+          type: integer
+          title: Radius Km
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        cancelled_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Cancelled At
+        assignment:
+          anyOf:
+          - $ref: '#/components/schemas/AssignmentOut'
+          - type: 'null'
+        history:
+          items:
+            $ref: '#/components/schemas/AssignmentOut'
+          type: array
+          title: History
+          description: Все назначения, включая заменённые и отменённые
+        offers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/OfferOut'
+            type: array
+          - type: 'null'
+          title: Offers
+          description: Только для заказчика
+        receive_blocked_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Receive Blocked Reason
+          description: 'Мастерская: почему приём пока недоступен (D-037)'
+      type: object
+      required:
+      - id
+      - sos_id
+      - code
+      - kind
+      - status
+      - dest_service_id
+      - radius_km
+      - created_at
+      - cancelled_at
+      - assignment
+      - history
+      title: ServiceOut
+    SosIn:
+      properties:
+        vehicle_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Vehicle Id
+        problem:
+          type: string
+          maxLength: 40
+          minLength: 2
+          title: Problem
+          examples:
+          - chain
+        description:
+          type: string
+          maxLength: 2000
+          title: Description
+          default: ''
+        point:
+          $ref: '#/components/schemas/Point'
+        landmark:
+          type: string
+          maxLength: 200
+          title: Landmark
+          default: ''
+        services:
+          items:
+            type: string
+            enum:
+            - mobile
+            - workshop
+            - tow
+          type: array
+          maxItems: 3
+          minItems: 1
+          title: Services
+          description: Независимые услуги заявки
+        radius_km:
+          type: integer
+          maximum: 300.0
+          minimum: 1.0
+          title: Radius Km
+          default: 30
+      additionalProperties: false
+      type: object
+      required:
+      - problem
+      - point
+      - services
+      title: SosIn
+    SosOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        requester_id:
+          type: string
+          format: uuid
+          title: Requester Id
+        vehicle:
+          anyOf:
+          - $ref: '#/components/schemas/VehicleShared'
+          - type: 'null'
+        problem:
+          type: string
+          title: Problem
+        description:
+          type: string
+          title: Description
+        point:
+          $ref: '#/components/schemas/Point'
+        landmark:
+          type: string
+          title: Landmark
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        services:
+          items:
+            $ref: '#/components/schemas/ServiceOut'
+          type: array
+          title: Services
+        events:
+          items:
+            $ref: '#/components/schemas/EventOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - id
+      - number
+      - requester_id
+      - vehicle
+      - problem
+      - description
+      - point
+      - landmark
+      - created_at
+      - services
+      - events
+      title: SosOut
+    Tokens:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        access_expires_at:
+          type: string
+          format: date-time
+          title: Access Expires At
+        refresh_token:
+          type: string
+          title: Refresh Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        created:
+          type: boolean
+          title: Created
+          default: false
+      type: object
+      required:
+      - access_token
+      - access_expires_at
+      - refresh_token
+      - account_id
+      title: Tokens
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VehicleIn:
+      properties:
+        make:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Make
+        model:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Model
+        year:
+          anyOf:
+          - type: integer
+            maximum: 2100.0
+            minimum: 1900.0
+          - type: 'null'
+          title: Year
+        mileage_km:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Mileage Km
+        vclass:
+          type: string
+          enum:
+          - adventure_touring
+          - dual_sport_enduro
+          - motocross
+          - naked
+          - sport
+          - cruiser
+          - touring
+          - scooter
+          - classic
+          - moped_other
+          - unknown
+          title: Vclass
+          default: unknown
+        powertrain:
+          type: string
+          enum:
+          - ice
+          - ev
+          - hybrid
+          - unknown
+          title: Powertrain
+          default: unknown
+        vin:
+          anyOf:
+          - type: string
+            maxLength: 17
+          - type: 'null'
+          title: Vin
+        plate:
+          anyOf:
+          - type: string
+            maxLength: 12
+          - type: 'null'
+          title: Plate
+      additionalProperties: false
+      type: object
+      required:
+      - make
+      - model
+      title: VehicleIn
+    VehicleOwn:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        make:
+          type: string
+          title: Make
+        model:
+          type: string
+          title: Model
+        year:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year
+        mileage_km:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Mileage Km
+        vclass:
+          type: string
+          title: Vclass
+        powertrain:
+          type: string
+          title: Powertrain
+        vin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vin
+        plate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Plate
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - make
+      - model
+      - year
+      - mileage_km
+      - vclass
+      - powertrain
+      - vin
+      - plate
+      - created_at
+      title: VehicleOwn
+    VehiclePatch:
+      properties:
+        make:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+          - type: 'null'
+          title: Make
+        model:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 1
+          - type: 'null'
+          title: Model
+        year:
+          anyOf:
+          - type: integer
+            maximum: 2100.0
+            minimum: 1900.0
+          - type: 'null'
+          title: Year
+        mileage_km:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Mileage Km
+        vclass:
+          anyOf:
+          - type: string
+            enum:
+            - adventure_touring
+            - dual_sport_enduro
+            - motocross
+            - naked
+            - sport
+            - cruiser
+            - touring
+            - scooter
+            - classic
+            - moped_other
+            - unknown
+          - type: 'null'
+          title: Vclass
+        powertrain:
+          anyOf:
+          - type: string
+            enum:
+            - ice
+            - ev
+            - hybrid
+            - unknown
+          - type: 'null'
+          title: Powertrain
+        vin:
+          anyOf:
+          - type: string
+            maxLength: 17
+          - type: 'null'
+          title: Vin
+        plate:
+          anyOf:
+          - type: string
+            maxLength: 12
+          - type: 'null'
+          title: Plate
+      additionalProperties: false
+      type: object
+      title: VehiclePatch
+    VehicleShared:
+      properties:
+        make:
+          type: string
+          title: Make
+        model:
+          type: string
+          title: Model
+        year:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year
+        vclass:
+          type: string
+          title: Vclass
+        powertrain:
+          type: string
+          title: Powertrain
+      type: object
+      required:
+      - make
+      - model
+      - year
+      - vclass
+      - powertrain
+      title: VehicleShared
+      description: 'Что видит исполнитель: без VIN и госномера.'
+    VerificationDecision:
+      properties:
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          title: Decision
+      additionalProperties: false
+      type: object
+      required:
+      - decision
+      title: VerificationDecision
+    WorkOrderOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        base_version:
+          type: integer
+          title: Base Version
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - number
+      - base_version
+      - created_at
+      title: WorkOrderOut

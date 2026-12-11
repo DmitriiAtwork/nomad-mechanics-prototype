@@ -2,3 +2,8 @@ dev/node_modules/
 dev/out/
 dev/test-out/
 __pycache__/
+backend/.venv/
+backend/.env
+backend/.pgdata/
+.pytest_cache/
+backend/.pytest_cache/

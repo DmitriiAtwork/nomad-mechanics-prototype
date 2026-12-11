@@ -1,0 +1,73 @@
+"""Синтетические начальные данные (повторный запуск ничего не дублирует).
+
+python -m app.seed  — загрузить в DATABASE_URL.
+Телефоны +4477009000XX — из диапазона Ofcom, зарезервированного для вымышленных номеров (07700 900000–900999);
+не принадлежат реальным людям и не похожи на номера Казахстана. Координаты — Алматы и окрестности.
+"""
+import sys
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import db as dbm
+from .logic import wkt
+from .models import Account, MechanicProfile, RoleGrant, Vehicle
+
+ALMATY = (43.2380, 76.9450)
+
+PEOPLE = [
+    # (ключ, телефон, имя, механик: (формат, классы, силовые, (lat, lon), радиус, цена от, тиын))
+    ('ilya', '+447700900001', 'Ilya Sorokin', None),
+    ('dana', '+447700900002', 'Dana K.', None),
+    ('askar', '+447700900011', 'Askar Nurlanov',
+     (['mobile'], [], ['ice', 'hybrid'], (43.2420, 76.9500), 30, 1_000_000, 'approved')),
+    ('ruslan', '+447700900012', 'Ruslan B.',
+     (['mobile'], ['adventure_touring', 'dual_sport_enduro', 'naked'], ['ice', 'ev', 'hybrid'],
+      (43.2600, 76.9300), 25, 1_200_000, 'approved')),
+    ('steppe', '+447700900013', 'Steppe Moto Works',
+     (['workshop'], [], ['ice', 'ev', 'hybrid'], (43.2300, 76.9100), 40, 900_000, 'approved')),
+    ('alatau', '+447700900014', 'Alatau Moto Tow',
+     (['tow'], [], ['ice', 'ev', 'hybrid'], (43.2200, 76.9700), 60, 2_000_000, 'approved')),
+    ('nurtow', '+447700900015', 'Nur Tow Service',
+     (['tow'], [], ['ice', 'ev', 'hybrid'], (43.2500, 76.9900), 60, 1_800_000, 'approved')),
+    ('marat', '+447700900016', 'Marat (на проверке)',
+     (['mobile'], [], ['ice'], (43.2400, 76.9400), 20, None, 'review')),
+]
+
+VEHICLES = {
+    'ilya': [dict(make='Honda', model='CRF1100L Africa Twin', year=2021, mileage_km=30500,
+                  vclass='adventure_touring', powertrain='ice', vin='SYNTH0000000000A1', plate='000 AAA 02'),
+             dict(make='Zero', model='SR/F', year=2023, mileage_km=8200, vclass='naked', powertrain='ev')],
+    'dana': [dict(make='Самодельный', model='без документов', vclass='unknown', powertrain='unknown')],
+}
+
+
+def run(session: Session) -> dict[str, str]:
+    ids = {}
+    for key, phone, name, mech in PEOPLE:
+        acc = session.scalars(select(Account).where(Account.phone == phone)).first()
+        if acc is None:
+            acc = Account(phone=phone, name=name)
+            session.add(acc)
+            session.flush()
+            session.add(RoleGrant(account_id=acc.id, role='RIDER'))
+            if mech:
+                fmt, classes, power, (lat, lon), radius, price, ver = mech
+                session.add(MechanicProfile(account_id=acc.id, display_name=name, formats=fmt, classes=classes,
+                                            powertrains=power, base=wkt(lat, lon), radius_km=radius,
+                                            available=ver == 'approved', verification=ver, price_from=price,
+                                            about='Синтетический профиль для локальной проверки'))
+                if ver == 'approved':
+                    session.add(RoleGrant(account_id=acc.id, role='MECHANIC'))
+            for v in VEHICLES.get(key, []):
+                session.add(Vehicle(owner_id=acc.id, **v))
+        ids[key] = str(acc.id)
+    session.commit()
+    return ids
+
+
+if __name__ == '__main__':
+    dbm.configure(sys.argv[1] if len(sys.argv) > 1 else None)
+    with dbm.new_session() as s:
+        for k, v in run(s).items():
+            print(f'{k:8s} {v}')

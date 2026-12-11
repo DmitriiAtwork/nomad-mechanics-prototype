@@ -1,0 +1,20 @@
+# Локальная PostgreSQL 16 + PostGIS 3.4 для разработки. Только синтетические данные.
+# docker compose up -d db   → postgresql://nomad:nomad_local@127.0.0.1:5433/nomad (+ база nomad_test)
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: nomad
+      POSTGRES_PASSWORD: nomad_local
+      POSTGRES_DB: nomad
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/create_test_db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nomad -d nomad"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

@@ -1,0 +1,39 @@
+"""NOMAD MECHANICS API — этап 16 (вариант A: FastAPI + PostgreSQL/PostGIS).
+
+Запуск: uvicorn app.main:app --reload (см. backend/README.md).
+"""
+from fastapi import FastAPI
+
+from . import errors
+from .config import get_settings
+from .idempotency import IdempotencyMiddleware
+from .routers import auth, deals, me, mechanics, quotes, sos, system
+
+API_VERSION = '0.16.0'
+
+DESCRIPTION = """
+REST API NOMAD MECHANICS, версия `/v1`. Только локальное окружение и синтетические данные (этап 16).
+
+**Соглашения.** Время — UTC ISO 8601. Деньги — `{amount, currency}`, `amount` — целое в минимальных единицах
+(тиын для KZT). Ошибки — `{code, message, details}`; чужие данные отдаются как `404 not_found`.
+Изменяющие запросы принимают `Idempotency-Key` (UUID): повтор с тем же ключом и телом возвращает первый ответ
+(`Idempotent-Replayed: true`), тот же ключ с другим телом — `422 idempotency_key_reused`.
+
+**Тестовый контур.** Вход по коду без SMS (`/v1/auth/otp/*` отдаёт `test_code`) и решение по верификации
+(`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
+"""
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title='NOMAD MECHANICS API', version=API_VERSION, description=DESCRIPTION,
+                  openapi_url='/v1/openapi.json', docs_url='/v1/docs', redoc_url=None)
+    errors.install(app)
+    app.add_middleware(IdempotencyMiddleware)
+    for r in (system.router, auth.router, me.router, mechanics.router, sos.router, deals.router, quotes.router):
+        app.include_router(r)
+    if get_settings().test_contour:
+        app.include_router(system.test_router)
+    return app
+
+
+app = create_app()

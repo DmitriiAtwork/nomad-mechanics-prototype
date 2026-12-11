@@ -1,0 +1,27 @@
+"""Настройки приложения из переменных окружения / .env."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file='.env', extra='ignore')
+
+    app_env: str = 'local'
+    database_url: str = 'postgresql+psycopg://nomad:nomad_local@127.0.0.1:5433/nomad'
+    test_database_url: str = 'postgresql+psycopg://nomad:nomad_local@127.0.0.1:5433/nomad_test'
+    jwt_secret: str = 'change-me-local-only-0123456789abcdef'
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    otp_attempts: int = 5
+    otp_ttl_minutes: int = 5
+
+    @property
+    def test_contour(self) -> bool:
+        """Тестовый контур (код входа без SMS, решение по верификации) — только local/test."""
+        return self.app_env in ('local', 'test')
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

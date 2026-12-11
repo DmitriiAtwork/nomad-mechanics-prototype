@@ -1,0 +1,15 @@
+# Прямые зависимости backend NOMAD MECHANICS (этап 16). Полный закреплённый набор — requirements.lock.
+fastapi==0.167.0
+uvicorn==0.56.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+GeoAlchemy2==0.21.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+PyYAML==6.0.4  # запись openapi.yaml
+shapely==2.2.0
+# тесты
+pytest==9.2.0
+httpx==0.29.0

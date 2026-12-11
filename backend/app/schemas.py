@@ -1,0 +1,345 @@
+"""Схемы запросов и ответов API /v1 (попадают в OpenAPI)."""
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .enums import LOCALES, POWERTRAINS, SERVICE_KINDS, VEHICLE_CLASSES
+
+Role = Literal['RIDER', 'MECHANIC']
+Kind = Literal['mobile', 'workshop', 'tow']
+VClass = Literal[VEHICLE_CLASSES]  # type: ignore[valid-type]
+Power = Literal[POWERTRAINS]  # type: ignore[valid-type]
+Locale = Literal[LOCALES]  # type: ignore[valid-type]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+
+class Money(BaseModel):
+    amount: int = Field(description='Сумма в минимальных единицах валюты (тиын для KZT)')
+    currency: str = Field(examples=['KZT'])
+
+
+class Error(BaseModel):
+    code: str
+    message: str
+    details: object | None = None
+
+
+class Point(Strict):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+# ---------- вход (тестовый контур) ----------
+class OtpRequest(Strict):
+    phone: str = Field(pattern=r'^\+[1-9]\d{7,14}$', examples=['+447700900001'], description='E.164')
+
+
+class OtpRequestOut(BaseModel):
+    sent: bool = Field(description='false: SMS не отправляется (тестовый контур этапа 16)')
+    test_code: str | None = Field(None, description='Только в APP_ENV=local/test')
+    expires_at: datetime
+
+
+class OtpVerify(Strict):
+    phone: str = Field(pattern=r'^\+[1-9]\d{7,14}$')
+    code: str = Field(pattern=r'^\d{6}$')
+    name: str | None = Field(None, max_length=80)
+
+
+class Tokens(BaseModel):
+    access_token: str
+    access_expires_at: datetime
+    refresh_token: str
+    token_type: str = 'bearer'
+    account_id: uuid.UUID
+    created: bool = False
+
+
+class RefreshIn(Strict):
+    refresh_token: str
+
+
+# ---------- аккаунт ----------
+class Me(BaseModel):
+    id: uuid.UUID
+    phone: str
+    name: str
+    locale: str
+    country: str
+    roles: list[Role]
+    mechanic_verification: str | None = None
+
+
+class MePatch(Strict):
+    name: str | None = Field(None, max_length=80)
+    locale: Locale | None = None
+
+
+# ---------- профиль механика ----------
+class MechanicProfileIn(Strict):
+    display_name: str = Field(min_length=2, max_length=80)
+    about: str = Field('', max_length=1000)
+    formats: list[Kind] = Field(min_length=1)
+    classes: list[VClass] = Field(default_factory=list, description='Пусто — все классы')
+    powertrains: list[Literal['ice', 'ev', 'hybrid']] = Field(min_length=1)
+    base: Point
+    radius_km: int = Field(20, ge=1, le=300)
+    price_from: int | None = Field(None, ge=0, description='Тиын')
+
+
+class MechanicPublic(BaseModel):
+    """Открытые поля профиля. Телефон, документы и точный адрес базы сюда не попадают."""
+    id: uuid.UUID
+    display_name: str
+    about: str
+    formats: list[str]
+    classes: list[str]
+    powertrains: list[str]
+    radius_km: int
+    available: bool
+    verified: bool
+    price_from: Money | None = None
+
+
+class MechanicOwn(MechanicPublic):
+    verification: str
+    base: Point | None
+
+
+class Availability(Strict):
+    available: bool
+
+
+class SearchHit(MechanicPublic):
+    distance_m: int
+    compatibility: Literal['match', 'needs_confirmation']
+
+
+# ---------- гараж ----------
+class VehicleIn(Strict):
+    make: str = Field(min_length=1, max_length=40)
+    model: str = Field(min_length=1, max_length=60)
+    year: int | None = Field(None, ge=1900, le=2100)
+    mileage_km: int | None = Field(None, ge=0)
+    vclass: VClass = 'unknown'
+    powertrain: Power = 'unknown'
+    vin: str | None = Field(None, max_length=17)
+    plate: str | None = Field(None, max_length=12)
+
+
+class VehiclePatch(Strict):
+    make: str | None = Field(None, min_length=1, max_length=40)
+    model: str | None = Field(None, min_length=1, max_length=60)
+    year: int | None = Field(None, ge=1900, le=2100)
+    mileage_km: int | None = Field(None, ge=0)
+    vclass: VClass | None = None
+    powertrain: Power | None = None
+    vin: str | None = Field(None, max_length=17)
+    plate: str | None = Field(None, max_length=12)
+
+
+class VehicleOwn(BaseModel):
+    id: uuid.UUID
+    make: str
+    model: str
+    year: int | None
+    mileage_km: int | None
+    vclass: str
+    powertrain: str
+    vin: str | None
+    plate: str | None
+    created_at: datetime
+
+
+class VehicleShared(BaseModel):
+    """Что видит исполнитель: без VIN и госномера."""
+    make: str
+    model: str
+    year: int | None
+    vclass: str
+    powertrain: str
+
+
+# ---------- SOS ----------
+class SosIn(Strict):
+    vehicle_id: uuid.UUID | None = None
+    problem: str = Field(min_length=2, max_length=40, examples=['chain'])
+    description: str = Field('', max_length=2000)
+    point: Point
+    landmark: str = Field('', max_length=200)
+    services: list[Kind] = Field(min_length=1, max_length=3, description='Независимые услуги заявки')
+    radius_km: int = Field(30, ge=1, le=300)
+
+
+class OfferIn(Strict):
+    price: int = Field(gt=0, description='Тиын')
+    eta_min: int = Field(ge=1, le=24 * 60)
+    comment: str = Field('', max_length=500)
+
+
+class PickIn(Strict):
+    offer_id: uuid.UUID
+
+
+class ActionIn(Strict):
+    action: Literal['depart', 'arrive', 'load', 'deliver', 'receive', 'start', 'complete']
+
+
+class EventOut(BaseModel):
+    kind: str
+    from_status: str | None
+    to_status: str | None
+    actor_id: uuid.UUID | None
+    data: dict
+    at: datetime
+
+
+class OfferOut(BaseModel):
+    id: uuid.UUID
+    service_id: uuid.UUID
+    mechanic: MechanicPublic
+    price: Money
+    eta_min: int
+    comment: str
+    status: str
+    created_at: datetime
+
+
+class AssignmentOut(BaseModel):
+    id: uuid.UUID
+    executor_id: uuid.UUID
+    executor_name: str
+    offer_id: uuid.UUID
+    created_at: datetime
+    ended_at: datetime | None
+    end_reason: str | None
+    deal_id: uuid.UUID | None
+
+
+class ServiceOut(BaseModel):
+    id: uuid.UUID
+    sos_id: uuid.UUID
+    code: str = Field(description='S1, S2… внутри заявки')
+    kind: str
+    status: str
+    dest_service_id: uuid.UUID | None
+    radius_km: int
+    created_at: datetime
+    cancelled_at: datetime | None
+    assignment: AssignmentOut | None
+    history: list[AssignmentOut] = Field(description='Все назначения, включая заменённые и отменённые')
+    offers: list[OfferOut] | None = Field(None, description='Только для заказчика')
+    receive_blocked_reason: str | None = Field(None, description='Мастерская: почему приём пока недоступен (D-037)')
+
+
+class SosOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    requester_id: uuid.UUID
+    vehicle: VehicleShared | None
+    problem: str
+    description: str
+    point: Point
+    landmark: str
+    created_at: datetime
+    services: list[ServiceOut]
+    events: list[EventOut]
+
+
+class FeedItem(BaseModel):
+    """Открытая услуга для исполнителя: без имени и телефона заказчика, позиция огрублена до ~1 км."""
+    service_id: uuid.UUID
+    sos_number: str
+    kind: str
+    status: str
+    problem: str
+    vehicle: VehicleShared | None
+    approx_point: Point
+    distance_m: int
+    created_at: datetime
+    my_offer: OfferOut | None
+
+
+# ---------- сделка, сметы, заказ-наряд ----------
+class EstimateLine(Strict):
+    kind: Literal['work', 'part']
+    title: str = Field(min_length=1, max_length=120)
+    qty: int = Field(1, ge=1, le=1000)
+    unit_price: int = Field(ge=0, description='Тиын')
+
+
+class EstimateIn(Strict):
+    lines: list[EstimateLine] = Field(min_length=1, max_length=100)
+
+
+class EstimateOut(BaseModel):
+    id: uuid.UUID
+    version: int
+    lines: list[dict]
+    amount: Money
+    totals: dict = Field(description='K15: база, сбор райдера, итог, комиссия, к выплате')
+    created_at: datetime
+    approved_at: datetime | None
+
+
+class WorkOrderOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    base_version: int
+    created_at: datetime
+
+
+class DealOut(BaseModel):
+    id: uuid.UUID
+    type: str
+    status: str
+    service_id: uuid.UUID | None
+    quote_request_id: uuid.UUID | None
+    requester_id: uuid.UUID
+    executor_id: uuid.UUID
+    currency: str
+    archived_at: datetime | None
+    archive_reason: str | None
+    estimates: list[EstimateOut]
+    work_order: WorkOrderOut | None
+    events: list[EventOut]
+
+
+class ApproveIn(Strict):
+    version: int = Field(ge=1, description='Согласуется только последняя версия')
+
+
+class QuoteIn(Strict):
+    mechanic_id: uuid.UUID
+    vehicle_id: uuid.UUID | None = None
+    services: list[str] = Field(min_length=1, max_length=10)
+    comment: str = Field('', max_length=1000)
+
+
+class QuotePriceIn(Strict):
+    price: int = Field(gt=0, description='Тиын')
+
+
+class QuoteOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    requester_id: uuid.UUID
+    mechanic_id: uuid.UUID
+    services: list[str]
+    comment: str
+    status: str
+    quote_price: Money | None
+    deal_id: uuid.UUID
+    created_at: datetime
+
+
+class VerificationDecision(Strict):
+    decision: Literal['approve', 'reject']
+
+
+KINDS = SERVICE_KINDS

@@ -1,0 +1,79 @@
+# NOMAD MECHANICS — backend (этап 16)
+
+FastAPI + PostgreSQL 16 / PostGIS 3.4 по утверждённому варианту A ([R-STACK](../docs/DECISIONS.md), [архитектура](../docs/stage-15/ARCHITECTURE.md)).
+Только **локальное окружение и синтетические данные**: без публикации API в интернет, облака, SMS и платежей.
+
+Контракты, форматы и что отложено — [docs/stage-16/API.md](../docs/stage-16/API.md); реальные примеры вызовов — [docs/stage-16/EXAMPLES.md](../docs/stage-16/EXAMPLES.md); OpenAPI — [openapi/openapi.yaml](openapi/openapi.yaml) (в работающем API: `/v1/openapi.json`, `/v1/docs`).
+
+## Требования
+
+- Python 3.12+ (проверено на 3.13)
+- PostgreSQL 16 + PostGIS 3.4: Docker (`docker compose`) **или** пакеты Ubuntu 24.04 `postgresql-16 postgresql-16-postgis-3`
+
+## Запуск с нуля
+
+```bash
+cd backend
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.lock          # закреплённые версии (прямые — requirements.txt)
+cp .env.example .env                      # APP_ENV=local, адреса БД, локальный секрет
+
+# База: вариант 1 — Docker
+docker compose up -d db                   # postgis/postgis:16-3.4 на 127.0.0.1:5433, базы nomad и nomad_test
+# База: вариант 2 — без Docker (Ubuntu)
+sudo apt-get install -y postgresql-16 postgresql-16-postgis-3
+sudo -u postgres bash scripts/local_pg.sh start
+
+alembic upgrade head                      # миграции на пустую БД (PostGIS, таблицы, справочники KZ/KZT/ставки)
+python -m app.seed                        # синтетические участники и техника (повторный запуск не дублирует)
+uvicorn app.main:app --reload             # http://127.0.0.1:8000/v1/docs
+```
+
+## Проверка состояния
+
+```bash
+curl -s http://127.0.0.1:8000/v1/health
+# {"status":"ok","env":"local","db":"PostgreSQL 16.x …","postgis":"3.4.x","migration":"0001"}
+alembic current                           # 0001 (head)
+alembic check                             # «No new upgrade operations detected» — модели и миграции совпадают
+```
+
+## Тесты
+
+```bash
+python -m pytest -q                       # интеграционные тесты на реальной PostgreSQL+PostGIS (TEST_DATABASE_URL, база очищается)
+python scripts/restart_check.py           # запись сохраняется после перезапуска API
+PG_RESTART_CMD="docker compose restart db" python scripts/restart_check.py           # …и PostgreSQL (Docker)
+PG_RESTART_CMD="sudo -u postgres bash scripts/local_pg.sh restart" python scripts/restart_check.py  # …без Docker
+python scripts/demo_flow.py http://127.0.0.1:8000 ../docs/stage-16/EXAMPLES.md      # сквозной сценарий + примеры
+python scripts/write_openapi.py          # обновить openapi/openapi.yaml
+```
+
+## Синтетические участники (`python -m app.seed`)
+
+| Ключ | Телефон | Роль | Профиль |
+|---|---|---|---|
+| ilya | +447700900001 | RIDER | гараж: Honda CRF1100L (adventure_touring, ice), Zero SR/F (naked, ev) |
+| dana | +447700900002 | RIDER | гараж: класс и силовая установка unknown |
+| askar | +447700900011 | RIDER + MECHANIC | выездной, ice/hybrid, все классы |
+| ruslan | +447700900012 | RIDER + MECHANIC | выездной, ice/ev/hybrid, adventure/enduro/naked |
+| steppe | +447700900013 | RIDER + MECHANIC | мастерская |
+| alatau, nurtow | +447700900014 / 15 | RIDER + MECHANIC | эвакуаторы |
+| marat | +447700900016 | RIDER | профиль механика на проверке (review) |
+
+Телефоны — из диапазона Ofcom (Великобритания), зарезервированного для вымышленных номеров: реальным абонентам не принадлежат. Вход — `POST /v1/auth/otp/request` → код в ответе (`test_code`, только local/test) → `POST /v1/auth/otp/verify`.
+
+## Структура
+
+```
+app/main.py          приложение, /v1, OpenAPI
+app/models.py        модель данных (SQLAlchemy 2 + GeoAlchemy2)
+app/rules.py         таблицы статусов (R-STATUS, R-ORDER, D-037)
+app/logic.py         серверные проверки и сборка ответов
+app/money.py         K15: сбор 5% и комиссия 10% из fee_schedule, тиын
+app/idempotency.py   Idempotency-Key
+app/routers/         auth, me (профиль, гараж), mechanics (поиск), sos, deals, quotes, system (health, тестовый контур)
+migrations/          Alembic
+tests/               интеграционные тесты
+scripts/             локальная БД, перезапуск, примеры, OpenAPI
+```
