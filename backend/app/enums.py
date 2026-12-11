@@ -13,7 +13,7 @@ SERVICE_KINDS = ('mobile', 'workshop', 'tow')
 
 VERIFICATION = ('draft', 'review', 'approved', 'rejected')
 
-SERVICE_STATUSES = ('searching', 'offers', 'assigned', 'on_way', 'arrived', 'picked_up', 'delivered',
+SERVICE_STATUSES = ('waiting', 'searching', 'offers', 'assigned', 'on_way', 'arrived', 'picked_up', 'delivered',
                     'received', 'estimate', 'approved', 'in_work', 'done', 'confirmed', 'paid', 'cancelled')
 OFFER_STATUSES = ('active', 'withdrawn', 'accepted', 'rejected')
 ASSIGNMENT_END = ('replaced', 'cancelled')

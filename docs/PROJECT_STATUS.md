@@ -11,13 +11,13 @@
 |---|---|
 | Фаза | Разработка MVP |
 | Последний принятый этап | 15 |
-| Текущий этап | 16 — Backend, API, база данных (Этап 16 (#18) сдан на независимую проверку: backend FastAPI, REST /v1, PostgreSQL/PostGIS. Этап 17 запланирован, не начат) |
+| Текущий этап | 16 — Backend, API, база данных (Этап 16 (#18), раунд 2: правила отмены и замены приведены к принятому прототипу — на независимой проверке. Этап 17 запланирован, не начат) |
 | Экраны на DS 1.0.2 | 44 из 55 (частично — 0, заглушки — 11) |
 | Осталось до релиза (утверждённый план) | 460–748 ч с резервом |
 | План MVP 1.1 (утверждён 08.12.2026, R-PLAN11) | 672–1104 ч с резервом |
-| Последний прогон QA | Этап 16 (#18), раунд 1 — backend: 23/23 |
+| Последний прогон QA | Этап 16 (#18), раунд 2 — backend: 29/29 |
 | Открытых дефектов | 0 |
-| Обновлено | 2026-12-11T13:25:14+05:00 (Claude) |
+| Обновлено | 2026-12-11T15:40:39+05:00 (Claude) |
 
 M1 достигнута 10.12.2026. Этап 15 (#14) принят, M2 достигнута 11.12.2026. Вариант A: Expo / React Native (TypeScript) для iOS и Android, FastAPI (Python) для API и серверной логики, PostgreSQL + PostGIS для данных с размещением в Казахстане. Провайдер и закупки требуют отдельного решения. Этап 17 (Expo) — только после приёмки этапа 16 и отдельной постановки. Backend — только локально, синтетические данные; без публикации API, облака, SMS и платежей.
 <!-- /AUTO:status -->
@@ -181,6 +181,7 @@ M1 достигнута 10.12.2026. Этап 15 (#14) принят, M2 дост�
 - [Контракт API /v1 и отложенное по этапам](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-16/API.md)
 - [Примеры запросов и ответов](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-16/EXAMPLES.md)
 - [OpenAPI (YAML)](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/backend/openapi/openapi.yaml)
+- [QA ChatGPT этапа 16, раунд 1 (FAIL P2: отмена/замена)](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/18#issuecomment-7615631319)
 <!-- /AUTO:links -->
 
 ## Как обновлять

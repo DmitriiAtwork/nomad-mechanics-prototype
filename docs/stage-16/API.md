@@ -47,13 +47,14 @@
 |---|---|---|
 | Выездной | searching → offers → assigned → on_way → arrived → estimate → approved → in_work → done → confirmed | `depart`, `arrive`, смета, согласование, `start`, `complete`, заказчик `confirm` |
 | Мастерская | searching → offers → assigned → received → estimate → approved → in_work → done → confirmed | `receive` (D-037), смета, согласование, `start`, `complete`, `confirm` |
-| Эвакуатор | searching → offers → assigned → on_way → picked_up → delivered → confirmed | `depart`, `load`, `deliver`, `confirm`; сметы ремонта нет (`409 no_repair_estimate`) |
+| Эвакуатор | (waiting →) searching → offers → assigned → on_way → picked_up → delivered → confirmed | `depart`, `load`, `deliver`, `confirm`; сметы ремонта нет (`409 no_repair_estimate`) |
 | Запрос стоимости | sent → quoted → estimate → approved → in_work → done → confirmed; `withdrawn` до ответа | `price`, смета, согласование, `start`, `complete`, `confirm` |
 
 - **D-037.** Мастерская, в заявке которой есть эвакуатор, принимает мотоцикл только после `delivered` у **действующего** эвакуатора (не отменён, назначение не закрыто). Отмена эвакуатора сохраняет мастерскую (`receive_blocked_reason: tow_cancelled`), повторный подбор (`/tow-again`) создаёт новую услугу в ту же мастерскую; назначение, замена и выезд нового эвакуатора приём не открывают (`tow_not_delivered`). Отменить мастерскую, пока к ней едет действующий эвакуатор, нельзя (`tow_depends`). Если эвакуатора в заявке не было — мотоцикл привозит заказчик, приём доступен после назначения.
 - **Замена исполнителя** закрывает назначение (`end_reason: replaced`), архивирует его сделку (`archive_reason: replaced`, только чтение для обоих участников) и возвращает услугу в `offers`/`searching`. История назначений — в `history`.
 - **Сметы.** Версии нумеруются в сделке; согласуется только последняя (`estimate_outdated`). Первое согласование создаёт заказ-наряд (`WO-<номер SOS>-S<n>` или `WO-RQ-<n>`); новая версия после согласования возвращает статус `estimate` и требует нового согласия, заказ-наряд не пересоздаётся. Ремонт (`start`) — только из `approved`.
-- **Предлагаемые правила, которых не было в прототипе явно** (на проверку): отмена заказчиком — выездной до `estimate`, мастерская до `assigned`, эвакуатор до `on_way`; замена — выездной и эвакуатор в `assigned`/`on_way`, мастерская в `assigned`. Таблицы — `backend/app/rules.py`.
+- **Отмена и замена — как в принятом прототипе** (`dev/sosx.js`, `svcCan`; раунд 2 по QA ChatGPT). Отмена заказчиком: `waiting`, `searching`, `offers`, `assigned`, `on_way`, `arrived`, `estimate`, `received`, `approved` — то есть до начала работ или погрузки, в том числе после согласованной сметы. Замена исполнителя: `assigned`, `on_way`, `arrived`, `estimate`, `received` — до согласования сметы. Мастерскую нельзя отменить, пока к ней назначен эвакуатор (`assigned`/`on_way`/`picked_up`) — `409 tow_depends`; ожидающий эвакуатор (`waiting`) отменяется вместе с мастерской. Таблицы — `backend/app/rules.py`.
+- **Эвакуатор до мастерской** создаётся в статусе `waiting` и начинает поиск (`searching`) только после выбора мастерской, как в прототипе («подтвердите сервис — затем мы уведомим эвакуаторы»); в ленте и для предложений он недоступен до этого. Повторный подбор после отмены: `searching`, если мастерская назначена, иначе `waiting`.
 
 ## Приватность
 

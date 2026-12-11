@@ -130,8 +130,12 @@ def tow_workshop(api):
     il, st, al = api('ilya'), api('steppe'), api('alatau')
     sos = new_sos(il, ['workshop', 'tow'])
     ws, tw = svc(sos, 'workshop')['id'], svc(sos, 'tow')['id']
-    assert svc(sos, 'tow')['dest_service_id'] == ws
-    pick(il, ws, offer(st, ws)['id'])
+    assert svc(sos, 'tow')['dest_service_id'] == ws and svc(sos, 'tow')['status'] == 'waiting'
+    # как в прототипе: до выбора мастерской эвакуатор ждёт — в ленте его нет, предложить нельзя
+    assert tw not in [x['service_id'] for x in al.get('/v1/mechanic/feed').json()]
+    assert al.post(f'/v1/services/{tw}/offers', json={'price': 1, 'eta_min': 1}).json()['code'] == 'service_not_open'
+    view = pick(il, ws, offer(st, ws)['id'])
+    assert svc(view, 'tow')['status'] == 'searching'
     pick(il, tw, offer(al, tw, 2_100_000, 40)['id'])
     return sos, ws, tw
 
@@ -167,6 +171,14 @@ def test_d037_workshop_cancel_blocked_while_tow_active(api):
     sos, ws, tw = tow_workshop(api)
     r = il.post(f'/v1/services/{ws}/cancel')
     assert r.status_code == 409 and r.json()['code'] == 'tow_depends'
+
+
+def test_workshop_cancel_takes_waiting_tow_along(api):
+    """Прототип: отмена мастерской до выбора отменяет и ожидающий эвакуатор до неё."""
+    il = api('ilya')
+    sos = new_sos(il, ['workshop', 'tow'])
+    view = il.post(f"/v1/services/{svc(sos, 'workshop')['id']}/cancel").json()
+    assert [s['status'] for s in view['services']] == ['cancelled', 'cancelled']
 
 
 def test_d037_replace_tow_keeps_history_and_blocks(api, ids):
@@ -260,3 +272,84 @@ def test_concurrent_pick_is_single_assignment(api, ids):
     assert codes[0] == 200 and codes[1] == 409, [r.text for r in res]
     view = il.get(f"/v1/sos/{sos['id']}").json()
     assert len(svc(view, 'mobile')['history']) == 1
+
+
+# ---------- Раунд 2 (QA ChatGPT): матрица отмены и замены как в принятом прототипе (dev/sosx.js, svcCan) ----------
+def mobile_to(api, upto):
+    """Выездной механик Askar доведён до статуса upto ∈ arrived | estimate | approved."""
+    il, ask = api('ilya'), api('askar')
+    sos = new_sos(il, ['mobile'])
+    s = sos['services'][0]['id']
+    deal = svc(pick(il, s, offer(ask, s)['id']), 'mobile')['assignment']['deal_id']
+    act(ask, s, 'depart')
+    act(ask, s, 'arrive')
+    if upto in ('estimate', 'approved'):
+        ask.post(f'/v1/deals/{deal}/estimates', json={'lines': LINES_V1})
+    if upto == 'approved':
+        il.post(f'/v1/deals/{deal}/approve', json={'version': 1})
+    return sos, s, deal
+
+
+def test_replace_mobile_after_arrive_keeps_history_and_isolates_old_deal(api, ids):
+    il, ask, rus = api('ilya'), api('askar'), api('ruslan')
+    sos, s, old = mobile_to(api, 'arrived')
+    r = il.post(f'/v1/services/{s}/replace')
+    assert r.status_code == 200, r.text
+    v = svc(r.json(), 'mobile')
+    assert v['status'] == 'searching' and v['assignment'] is None
+    assert [(h['executor_id'], h['end_reason']) for h in v['history']] == [(ids['askar'], 'replaced')]
+    assert il.get(f'/v1/deals/{old}').json()['archive_reason'] == 'replaced'
+    assert ask.post(f'/v1/services/{s}/actions', json={'action': 'start'}).status_code == 404  # снят с услуги
+    assert ask.post(f'/v1/deals/{old}/estimates', json={'lines': LINES_V1}).json()['code'] == 'deal_archived'
+    new = svc(pick(il, s, offer(rus, s)['id']), 'mobile')['assignment']['deal_id']
+    assert new != old and rus.get(f'/v1/deals/{old}').status_code == 404  # новый исполнитель не видит прежнюю сделку
+    assert il.get(f'/v1/deals/{new}').json()['estimates'] == []
+
+
+def test_replace_mobile_with_estimate_but_not_after_approval(api):
+    il = api('ilya')
+    _, s, _ = mobile_to(api, 'estimate')
+    assert il.post(f'/v1/services/{s}/replace').status_code == 200
+    _, s2, _ = mobile_to(api, 'approved')
+    r = il.post(f'/v1/services/{s2}/replace')
+    assert r.status_code == 409 and r.json()['details']['status'] == 'approved'
+
+
+def test_cancel_mobile_after_approved_estimate_before_start(api):
+    il, ask = api('ilya'), api('askar')
+    sos, s, deal = mobile_to(api, 'approved')
+    r = il.post(f'/v1/services/{s}/cancel')
+    assert r.status_code == 200, r.text
+    assert svc(r.json(), 'mobile', live=False)['status'] == 'cancelled'
+    d = il.get(f'/v1/deals/{deal}').json()
+    assert d['archive_reason'] == 'cancelled' and d['work_order'] is not None  # история и наряд сохранены
+    assert ask.post(f'/v1/services/{s}/actions', json={'action': 'start'}).status_code == 404
+
+
+def test_workshop_cancel_and_replace_after_receive(api, ids):
+    """Мастерская без эвакуатора (мотоцикл привёз заказчик): замена после приёма и отмена после согласования."""
+    il, st = api('ilya'), api('steppe')
+    sos = new_sos(il, ['workshop'])
+    ws = sos['services'][0]['id']
+    pick(il, ws, offer(st, ws)['id'])
+    act(st, ws, 'receive')
+    assert il.post(f'/v1/services/{ws}/replace').status_code == 200
+    sos = new_sos(il, ['workshop'])
+    ws = sos['services'][0]['id']
+    deal = svc(pick(il, ws, offer(st, ws)['id']), 'workshop')['assignment']['deal_id']
+    act(st, ws, 'receive')
+    st.post(f'/v1/deals/{deal}/estimates', json={'lines': LINES_V1})
+    il.post(f'/v1/deals/{deal}/approve', json={'version': 1})
+    assert il.post(f'/v1/services/{ws}/cancel').status_code == 200
+
+
+def test_tow_cannot_be_cancelled_after_loading(api):
+    il, al = api('ilya'), api('alatau')
+    sos = new_sos(il, ['tow'])
+    tw = sos['services'][0]['id']
+    pick(il, tw, offer(al, tw)['id'])
+    act(al, tw, 'depart')
+    act(al, tw, 'load')
+    for cmd in ('cancel', 'replace'):
+        r = il.post(f'/v1/services/{tw}/{cmd}')
+        assert r.status_code == 409 and r.json()['details']['status'] == 'picked_up'

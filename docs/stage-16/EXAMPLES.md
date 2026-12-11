@@ -16,7 +16,7 @@ curl -X GET '{API}/v1/health'
   "env": "local",
   "db": "PostgreSQL 16.16 (Ubuntu…",
   "postgis": "3.4.2",
-  "migration": "0001"
+  "migration": "0002"
 }
 ```
 
@@ -34,8 +34,8 @@ curl -X POST '{API}/v1/auth/otp/request' \
 ```json
 {
   "sent": false,
-  "test_code": "830020",
-  "expires_at": "2026-12-11T07:52:34.845795Z"
+  "test_code": "385538",
+  "expires_at": "2026-12-11T10:03:14.057384Z"
 }
 ```
 
@@ -43,7 +43,7 @@ curl -X POST '{API}/v1/auth/otp/request' \
 
 ```bash
 curl -X POST '{API}/v1/auth/otp/verify' \
-  -H 'Content-Type: application/json' -d '{"phone": "+447700900001", "code": "830020"}'
+  -H 'Content-Type: application/json' -d '{"phone": "+447700900001", "code": "385538"}'
 ```
 
 Ответ `200`:
@@ -51,10 +51,10 @@ curl -X POST '{API}/v1/auth/otp/verify' \
 ```json
 {
   "access_token": "<скрыто>",
-  "access_expires_at": "2026-12-11T08:02:34.905730Z",
+  "access_expires_at": "2026-12-11T10:13:14.091878Z",
   "refresh_token": "<скрыто>",
   "token_type": "bearer",
-  "account_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "account_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "created": false
 }
 ```
@@ -73,8 +73,8 @@ curl -X POST '{API}/v1/auth/otp/request' \
 ```json
 {
   "sent": false,
-  "test_code": "423102",
-  "expires_at": "2026-12-11T07:52:34.924571Z"
+  "test_code": "983868",
+  "expires_at": "2026-12-11T10:03:14.109474Z"
 }
 ```
 
@@ -82,7 +82,7 @@ curl -X POST '{API}/v1/auth/otp/request' \
 
 ```bash
 curl -X POST '{API}/v1/auth/otp/verify' \
-  -H 'Content-Type: application/json' -d '{"phone": "+447700900011", "code": "423102"}'
+  -H 'Content-Type: application/json' -d '{"phone": "+447700900011", "code": "983868"}'
 ```
 
 Ответ `200`:
@@ -90,10 +90,10 @@ curl -X POST '{API}/v1/auth/otp/verify' \
 ```json
 {
   "access_token": "<скрыто>",
-  "access_expires_at": "2026-12-11T08:02:34.947503Z",
+  "access_expires_at": "2026-12-11T10:13:14.129243Z",
   "refresh_token": "<скрыто>",
   "token_type": "bearer",
-  "account_id": "f1137639-bcaf-4398-85fd-27b480489619",
+  "account_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
   "created": false
 }
 ```
@@ -109,7 +109,7 @@ curl -X GET '{API}/v1/me' \
 
 ```json
 {
-  "id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "phone": "+447700900001",
   "name": "Ilya Sorokin",
   "locale": "ru",
@@ -133,7 +133,7 @@ curl -X GET '{API}/v1/me/vehicles' \
 ```json
 [
   {
-    "id": "6e52869b-43db-4286-ab58-02872e1326de",
+    "id": "c5319167-ee4f-4d34-be7d-c2ce0a4bbe59",
     "make": "Honda",
     "model": "CRF1100L Africa Twin",
     "year": 2021,
@@ -142,10 +142,10 @@ curl -X GET '{API}/v1/me/vehicles' \
     "powertrain": "ice",
     "vin": "SYNTH0000000000A1",
     "plate": "000 AAA 02",
-    "created_at": "2026-12-11T07:47:31.316523Z"
+    "created_at": "2026-12-11T09:58:10.384197Z"
   },
   {
-    "id": "66370008-050e-4eff-b152-25a0fcea5beb",
+    "id": "3339ee09-764d-4866-b9d7-daa1683ebaaf",
     "make": "Zero",
     "model": "SR/F",
     "year": 2023,
@@ -154,7 +154,7 @@ curl -X GET '{API}/v1/me/vehicles' \
     "powertrain": "ev",
     "vin": null,
     "plate": null,
-    "created_at": "2026-12-11T07:47:31.316523Z"
+    "created_at": "2026-12-11T09:58:10.384197Z"
   }
 ]
 ```
@@ -162,7 +162,7 @@ curl -X GET '{API}/v1/me/vehicles' \
 ### Поиск исполнителей рядом (PostGIS)
 
 ```bash
-curl -X GET '{API}/v1/mechanics/search?lat=43.238&lon=76.945&radius_km=20&kind=mobile&vehicle_id=6e52869b-43db-4286-ab58-02872e1326de' \
+curl -X GET '{API}/v1/mechanics/search?lat=43.238&lon=76.945&radius_km=20&kind=mobile&vehicle_id=c5319167-ee4f-4d34-be7d-c2ce0a4bbe59' \
   -H 'Authorization: Bearer $TOKEN_RIDER'
 ```
 
@@ -171,7 +171,7 @@ curl -X GET '{API}/v1/mechanics/search?lat=43.238&lon=76.945&radius_km=20&kind=m
 ```json
 [
   {
-    "id": "f1137639-bcaf-4398-85fd-27b480489619",
+    "id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
     "display_name": "Askar Nurlanov",
     "about": "Синтетический профиль для локальной проверки",
     "formats": [
@@ -193,7 +193,7 @@ curl -X GET '{API}/v1/mechanics/search?lat=43.238&lon=76.945&radius_km=20&kind=m
     "compatibility": "match"
   },
   {
-    "id": "39cea0e8-d337-455b-b1f0-3c78ae3f85cc",
+    "id": "e87742e0-f2a9-4381-9551-ed54b13f71dc",
     "display_name": "Ruslan B.",
     "about": "Синтетический профиль для локальной проверки",
     "formats": [
@@ -228,16 +228,16 @@ curl -X GET '{API}/v1/mechanics/search?lat=43.238&lon=76.945&radius_km=20&kind=m
 curl -X POST '{API}/v1/sos' \
   -H 'Authorization: Bearer $TOKEN_RIDER' \
   -H 'Idempotency-Key: <uuid>' \
-  -H 'Content-Type: application/json' -d '{"vehicle_id": "6e52869b-43db-4286-ab58-02872e1326de", "problem": "chain", "description": "Цепь слетела", "landmark": "Трасса A-2, 34 км", "point": {"lat": 43.238, "lon": 76.945}, "services": ["mobile"]}'
+  -H 'Content-Type: application/json' -d '{"vehicle_id": "c5319167-ee4f-4d34-be7d-c2ce0a4bbe59", "problem": "chain", "description": "Цепь слетела", "landmark": "Трасса A-2, 34 км", "point": {"lat": 43.238, "lon": 76.945}, "services": ["mobile"]}'
 ```
 
 Ответ `201`:
 
 ```json
 {
-  "id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+  "id": "197016d4-8637-4899-a887-e1a01cb156bc",
   "number": "SOS-45001",
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "vehicle": {
     "make": "Honda",
     "model": "CRF1100L Africa Twin",
@@ -252,17 +252,17 @@ curl -X POST '{API}/v1/sos' \
     "lon": 76.945
   },
   "landmark": "Трасса A-2, 34 км",
-  "created_at": "2026-12-11T07:47:35.093658Z",
+  "created_at": "2026-12-11T09:58:14.256028Z",
   "services": [
     {
-      "id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
-      "sos_id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+      "id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
+      "sos_id": "197016d4-8637-4899-a887-e1a01cb156bc",
       "code": "S1",
       "kind": "mobile",
       "status": "searching",
       "dest_service_id": null,
       "radius_km": 30,
-      "created_at": "2026-12-11T07:47:35.093658Z",
+      "created_at": "2026-12-11T09:58:14.256028Z",
       "cancelled_at": null,
       "assignment": null,
       "history": [],
@@ -275,13 +275,13 @@ curl -X POST '{API}/v1/sos' \
       "kind": "sos_created",
       "from_status": null,
       "to_status": null,
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {
         "services": [
           "mobile"
         ]
       },
-      "at": "2026-12-11T07:47:35.093658Z"
+      "at": "2026-12-11T09:58:14.256028Z"
     }
   ]
 }
@@ -299,7 +299,7 @@ curl -X GET '{API}/v1/mechanic/feed' \
 ```json
 [
   {
-    "service_id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
+    "service_id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
     "sos_number": "SOS-45001",
     "kind": "mobile",
     "status": "searching",
@@ -316,7 +316,7 @@ curl -X GET '{API}/v1/mechanic/feed' \
       "lon": 76.94
     },
     "distance_m": 602,
-    "created_at": "2026-12-11T07:47:35.093658Z",
+    "created_at": "2026-12-11T09:58:14.256028Z",
     "my_offer": null
   }
 ]
@@ -325,7 +325,7 @@ curl -X GET '{API}/v1/mechanic/feed' \
 ### Предложение исполнителя
 
 ```bash
-curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/offers' \
+curl -X POST '{API}/v1/services/1b23b7df-bffb-429d-ab04-12d18b941d09/offers' \
   -H 'Authorization: Bearer $TOKEN_ASKAR' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"price": 900000, "eta_min": 20, "comment": "Буду через 20 минут"}'
@@ -335,10 +335,10 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/offers' \
 
 ```json
 {
-  "id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-  "service_id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
+  "id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+  "service_id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
   "mechanic": {
-    "id": "f1137639-bcaf-4398-85fd-27b480489619",
+    "id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
     "display_name": "Askar Nurlanov",
     "about": "Синтетический профиль для локальной проверки",
     "formats": [
@@ -364,26 +364,26 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/offers' \
   "eta_min": 20,
   "comment": "Буду через 20 минут",
   "status": "active",
-  "created_at": "2026-12-11T07:47:35.212441Z"
+  "created_at": "2026-12-11T09:58:14.338352Z"
 }
 ```
 
 ### Явный выбор исполнителя заказчиком
 
 ```bash
-curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/pick' \
+curl -X POST '{API}/v1/services/1b23b7df-bffb-429d-ab04-12d18b941d09/pick' \
   -H 'Authorization: Bearer $TOKEN_RIDER' \
   -H 'Idempotency-Key: <uuid>' \
-  -H 'Content-Type: application/json' -d '{"offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6"}'
+  -H 'Content-Type: application/json' -d '{"offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939"}'
 ```
 
 Ответ `200`:
 
 ```json
 {
-  "id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+  "id": "197016d4-8637-4899-a887-e1a01cb156bc",
   "number": "SOS-45001",
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "vehicle": {
     "make": "Honda",
     "model": "CRF1100L Africa Twin",
@@ -398,46 +398,46 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/pick' \
     "lon": 76.945
   },
   "landmark": "Трасса A-2, 34 км",
-  "created_at": "2026-12-11T07:47:35.093658Z",
+  "created_at": "2026-12-11T09:58:14.256028Z",
   "services": [
     {
-      "id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
-      "sos_id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+      "id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
+      "sos_id": "197016d4-8637-4899-a887-e1a01cb156bc",
       "code": "S1",
       "kind": "mobile",
       "status": "assigned",
       "dest_service_id": null,
       "radius_km": 30,
-      "created_at": "2026-12-11T07:47:35.093658Z",
+      "created_at": "2026-12-11T09:58:14.256028Z",
       "cancelled_at": null,
       "assignment": {
-        "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-        "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+        "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+        "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
         "executor_name": "Askar Nurlanov",
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-        "created_at": "2026-12-11T07:47:35.248040Z",
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+        "created_at": "2026-12-11T09:58:14.372335Z",
         "ended_at": null,
         "end_reason": null,
-        "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+        "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
       },
       "history": [
         {
-          "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-          "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+          "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+          "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
           "executor_name": "Askar Nurlanov",
-          "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-          "created_at": "2026-12-11T07:47:35.248040Z",
+          "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+          "created_at": "2026-12-11T09:58:14.372335Z",
           "ended_at": null,
           "end_reason": null,
-          "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+          "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
         }
       ],
       "offers": [
         {
-          "id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-          "service_id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
+          "id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+          "service_id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
           "mechanic": {
-            "id": "f1137639-bcaf-4398-85fd-27b480489619",
+            "id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
             "display_name": "Askar Nurlanov",
             "about": "Синтетический профиль для локальной проверки",
             "formats": [
@@ -463,7 +463,7 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/pick' \
           "eta_min": 20,
           "comment": "Буду через 20 минут",
           "status": "accepted",
-          "created_at": "2026-12-11T07:47:35.212441Z"
+          "created_at": "2026-12-11T09:58:14.338352Z"
         }
       ],
       "receive_blocked_reason": null
@@ -474,24 +474,24 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/pick' \
       "kind": "sos_created",
       "from_status": null,
       "to_status": null,
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {
         "services": [
           "mobile"
         ]
       },
-      "at": "2026-12-11T07:47:35.093658Z"
+      "at": "2026-12-11T09:58:14.256028Z"
     },
     {
       "kind": "offer",
       "from_status": null,
       "to_status": null,
-      "actor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+      "actor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
       "data": {
         "price": 900000,
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6"
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939"
       },
-      "at": "2026-12-11T07:47:35.212441Z"
+      "at": "2026-12-11T09:58:14.338352Z"
     },
     "…"
   ]
@@ -501,7 +501,7 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/pick' \
 ### Недопустимый переход (ремонт до сметы)
 
 ```bash
-curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
+curl -X POST '{API}/v1/services/1b23b7df-bffb-429d-ab04-12d18b941d09/actions' \
   -H 'Authorization: Bearer $TOKEN_ASKAR' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"action": "start"}'
@@ -525,7 +525,7 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
 ### Исполнитель выехал
 
 ```bash
-curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
+curl -X POST '{API}/v1/services/1b23b7df-bffb-429d-ab04-12d18b941d09/actions' \
   -H 'Authorization: Bearer $TOKEN_ASKAR' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"action": "depart"}'
@@ -535,9 +535,9 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
 
 ```json
 {
-  "id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+  "id": "197016d4-8637-4899-a887-e1a01cb156bc",
   "number": "SOS-45001",
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "vehicle": {
     "make": "Honda",
     "model": "CRF1100L Africa Twin",
@@ -552,38 +552,38 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
     "lon": 76.945
   },
   "landmark": "Трасса A-2, 34 км",
-  "created_at": "2026-12-11T07:47:35.093658Z",
+  "created_at": "2026-12-11T09:58:14.256028Z",
   "services": [
     {
-      "id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
-      "sos_id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+      "id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
+      "sos_id": "197016d4-8637-4899-a887-e1a01cb156bc",
       "code": "S1",
       "kind": "mobile",
       "status": "on_way",
       "dest_service_id": null,
       "radius_km": 30,
-      "created_at": "2026-12-11T07:47:35.093658Z",
+      "created_at": "2026-12-11T09:58:14.256028Z",
       "cancelled_at": null,
       "assignment": {
-        "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-        "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+        "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+        "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
         "executor_name": "Askar Nurlanov",
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-        "created_at": "2026-12-11T07:47:35.248040Z",
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+        "created_at": "2026-12-11T09:58:14.372335Z",
         "ended_at": null,
         "end_reason": null,
-        "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+        "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
       },
       "history": [
         {
-          "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-          "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+          "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+          "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
           "executor_name": "Askar Nurlanov",
-          "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-          "created_at": "2026-12-11T07:47:35.248040Z",
+          "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+          "created_at": "2026-12-11T09:58:14.372335Z",
           "ended_at": null,
           "end_reason": null,
-          "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+          "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
         }
       ],
       "offers": null,
@@ -595,20 +595,20 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
       "kind": "offer",
       "from_status": null,
       "to_status": null,
-      "actor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+      "actor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
       "data": {
         "price": 900000,
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6"
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939"
       },
-      "at": "2026-12-11T07:47:35.212441Z"
+      "at": "2026-12-11T09:58:14.338352Z"
     },
     {
       "kind": "status",
       "from_status": "searching",
       "to_status": "offers",
-      "actor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+      "actor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
       "data": {},
-      "at": "2026-12-11T07:47:35.212441Z"
+      "at": "2026-12-11T09:58:14.338352Z"
     },
     "…"
   ]
@@ -618,7 +618,7 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
 ### Исполнитель на месте
 
 ```bash
-curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
+curl -X POST '{API}/v1/services/1b23b7df-bffb-429d-ab04-12d18b941d09/actions' \
   -H 'Authorization: Bearer $TOKEN_ASKAR' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"action": "arrive"}'
@@ -628,9 +628,9 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
 
 ```json
 {
-  "id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+  "id": "197016d4-8637-4899-a887-e1a01cb156bc",
   "number": "SOS-45001",
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
   "vehicle": {
     "make": "Honda",
     "model": "CRF1100L Africa Twin",
@@ -645,38 +645,38 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
     "lon": 76.945
   },
   "landmark": "Трасса A-2, 34 км",
-  "created_at": "2026-12-11T07:47:35.093658Z",
+  "created_at": "2026-12-11T09:58:14.256028Z",
   "services": [
     {
-      "id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
-      "sos_id": "6cb4b566-8eb1-4f9e-9324-0b460cc1dcbe",
+      "id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
+      "sos_id": "197016d4-8637-4899-a887-e1a01cb156bc",
       "code": "S1",
       "kind": "mobile",
       "status": "arrived",
       "dest_service_id": null,
       "radius_km": 30,
-      "created_at": "2026-12-11T07:47:35.093658Z",
+      "created_at": "2026-12-11T09:58:14.256028Z",
       "cancelled_at": null,
       "assignment": {
-        "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-        "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+        "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+        "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
         "executor_name": "Askar Nurlanov",
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-        "created_at": "2026-12-11T07:47:35.248040Z",
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+        "created_at": "2026-12-11T09:58:14.372335Z",
         "ended_at": null,
         "end_reason": null,
-        "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+        "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
       },
       "history": [
         {
-          "id": "dd7991e0-d9da-4d37-acd7-ce42efa86e62",
-          "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+          "id": "dd8d441e-4b1c-4f18-9b0a-eaa33f22577d",
+          "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
           "executor_name": "Askar Nurlanov",
-          "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-          "created_at": "2026-12-11T07:47:35.248040Z",
+          "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+          "created_at": "2026-12-11T09:58:14.372335Z",
           "ended_at": null,
           "end_reason": null,
-          "deal_id": "360283ec-f1b3-4fa9-86f8-79718762c3e0"
+          "deal_id": "9d058521-9eeb-404a-a484-6f618495d335"
         }
       ],
       "offers": null,
@@ -688,20 +688,20 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
       "kind": "offer",
       "from_status": null,
       "to_status": null,
-      "actor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+      "actor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
       "data": {
         "price": 900000,
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6"
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939"
       },
-      "at": "2026-12-11T07:47:35.212441Z"
+      "at": "2026-12-11T09:58:14.338352Z"
     },
     {
       "kind": "status",
       "from_status": "searching",
       "to_status": "offers",
-      "actor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+      "actor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
       "data": {},
-      "at": "2026-12-11T07:47:35.212441Z"
+      "at": "2026-12-11T09:58:14.338352Z"
     },
     "…"
   ]
@@ -711,7 +711,7 @@ curl -X POST '{API}/v1/services/f6a47278-9a9b-416f-bbfd-9d1bbef2d67a/actions' \
 ### Смета, версия 1
 
 ```bash
-curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/estimates' \
+curl -X POST '{API}/v1/deals/9d058521-9eeb-404a-a484-6f618495d335/estimates' \
   -H 'Authorization: Bearer $TOKEN_ASKAR' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"lines": [{"kind": "work", "title": "Диагностика", "qty": 1, "unit_price": 500000}, {"kind": "part", "title": "Цепь", "qty": 1, "unit_price": 1250000}]}'
@@ -721,19 +721,19 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/estimates' \
 
 ```json
 {
-  "id": "360283ec-f1b3-4fa9-86f8-79718762c3e0",
+  "id": "9d058521-9eeb-404a-a484-6f618495d335",
   "type": "sos_service",
   "status": "estimate",
-  "service_id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
+  "service_id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
   "quote_request_id": null,
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
-  "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
+  "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
   "currency": "KZT",
   "archived_at": null,
   "archive_reason": null,
   "estimates": [
     {
-      "id": "d38148fb-2466-4373-b63c-a83ea4b69860",
+      "id": "a3e7273d-73f2-4bbf-8d08-658660ee2d3b",
       "version": 1,
       "lines": [
         {
@@ -777,7 +777,7 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/estimates' \
         "rider_fee_bp": 500,
         "commission_bp": 1000
       },
-      "created_at": "2026-12-11T07:47:35.378060Z",
+      "created_at": "2026-12-11T09:58:14.525864Z",
       "approved_at": null
     }
   ],
@@ -787,20 +787,20 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/estimates' \
       "kind": "picked",
       "from_status": null,
       "to_status": null,
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-        "executor_id": "f1137639-bcaf-4398-85fd-27b480489619"
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+        "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5"
       },
-      "at": "2026-12-11T07:47:35.248040Z"
+      "at": "2026-12-11T09:58:14.372335Z"
     },
     {
       "kind": "status",
       "from_status": "offers",
       "to_status": "assigned",
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {},
-      "at": "2026-12-11T07:47:35.248040Z"
+      "at": "2026-12-11T09:58:14.372335Z"
     },
     "…"
   ]
@@ -810,7 +810,7 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/estimates' \
 ### Согласование сметы и заказ-наряд
 
 ```bash
-curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/approve' \
+curl -X POST '{API}/v1/deals/9d058521-9eeb-404a-a484-6f618495d335/approve' \
   -H 'Authorization: Bearer $TOKEN_RIDER' \
   -H 'Idempotency-Key: <uuid>' \
   -H 'Content-Type: application/json' -d '{"version": 1}'
@@ -820,19 +820,19 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/approve' \
 
 ```json
 {
-  "id": "360283ec-f1b3-4fa9-86f8-79718762c3e0",
+  "id": "9d058521-9eeb-404a-a484-6f618495d335",
   "type": "sos_service",
   "status": "approved",
-  "service_id": "f6a47278-9a9b-416f-bbfd-9d1bbef2d67a",
+  "service_id": "1b23b7df-bffb-429d-ab04-12d18b941d09",
   "quote_request_id": null,
-  "requester_id": "7525328c-8b32-4b32-999d-618a6281c5db",
-  "executor_id": "f1137639-bcaf-4398-85fd-27b480489619",
+  "requester_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
+  "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5",
   "currency": "KZT",
   "archived_at": null,
   "archive_reason": null,
   "estimates": [
     {
-      "id": "d38148fb-2466-4373-b63c-a83ea4b69860",
+      "id": "a3e7273d-73f2-4bbf-8d08-658660ee2d3b",
       "version": 1,
       "lines": [
         {
@@ -876,35 +876,35 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/approve' \
         "rider_fee_bp": 500,
         "commission_bp": 1000
       },
-      "created_at": "2026-12-11T07:47:35.378060Z",
-      "approved_at": "2026-12-11T07:47:35.446649Z"
+      "created_at": "2026-12-11T09:58:14.525864Z",
+      "approved_at": "2026-12-11T09:58:14.570606Z"
     }
   ],
   "work_order": {
-    "id": "d67d0434-669f-4298-afa9-0ed227b77d0e",
+    "id": "c4fc4eb0-9f18-41a3-a18a-a028dd5ba8b0",
     "number": "WO-45001-S1",
     "base_version": 1,
-    "created_at": "2026-12-11T07:47:35.438675Z"
+    "created_at": "2026-12-11T09:58:14.567289Z"
   },
   "events": [
     {
       "kind": "picked",
       "from_status": null,
       "to_status": null,
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {
-        "offer_id": "5ba72ee7-8bf4-4923-83cc-4d1166f377c6",
-        "executor_id": "f1137639-bcaf-4398-85fd-27b480489619"
+        "offer_id": "e4c5d87c-644a-4bc0-9611-9e2cf8127939",
+        "executor_id": "3c921009-9f2a-407b-9b4f-1cf8ddcb77e5"
       },
-      "at": "2026-12-11T07:47:35.248040Z"
+      "at": "2026-12-11T09:58:14.372335Z"
     },
     {
       "kind": "status",
       "from_status": "offers",
       "to_status": "assigned",
-      "actor_id": "7525328c-8b32-4b32-999d-618a6281c5db",
+      "actor_id": "c39de4b5-60ae-4940-b936-3a1fbc347c0c",
       "data": {},
-      "at": "2026-12-11T07:47:35.248040Z"
+      "at": "2026-12-11T09:58:14.372335Z"
     },
     "…"
   ]
@@ -914,7 +914,7 @@ curl -X POST '{API}/v1/deals/360283ec-f1b3-4fa9-86f8-79718762c3e0/approve' \
 ### Чужая сделка недоступна
 
 ```bash
-curl -X GET '{API}/v1/deals/d21bfffd-153c-45cc-8aee-c4b53f8feae8' \
+curl -X GET '{API}/v1/deals/3c13e30c-8ff9-49f5-b332-599246931b15' \
   -H 'Authorization: Bearer $TOKEN_ASKAR'
 ```
 

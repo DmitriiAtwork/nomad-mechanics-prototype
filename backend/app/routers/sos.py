@@ -64,6 +64,7 @@ def create_sos(body: SosIn, db: DB, me: Rider):
     db.flush()
     if 'tow' in svcs and 'workshop' in svcs:  # эвакуатор везёт в мастерскую этой же заявки
         svcs['tow'].dest_service_id = svcs['workshop'].id
+        svcs['tow'].status = 'waiting'  # как в прототипе: поиск эвакуатора — после выбора мастерской
     log(db, 'sos_created', me.id, sos=sos.id, services=list(body.services))
     db.commit()
     return sos_out(db, sos, me.id)
@@ -179,6 +180,10 @@ def pick(service_id: uuid.UUID, body: PickIn, db: DB, me: Rider):
     db.flush()
     log(db, 'picked', me.id, sos=sos.id, service=s.id, deal=d.id, executor_id=o.mechanic_id, offer_id=o.id)
     set_status(db, s, 'assigned', me.id)
+    if s.kind == 'workshop':  # мастерская выбрана — эвакуатор до неё начинает поиск
+        for t in db.scalars(select(Service).where(Service.dest_service_id == s.id, Service.status == 'waiting',
+                                                  Service.cancelled_at.is_(None))):
+            set_status(db, t, 'searching', me.id, reason='workshop_assigned')
     db.commit()
     return sos_out(db, sos, me.id)
 
@@ -188,10 +193,13 @@ def cancel(service_id: uuid.UUID, db: DB, me: Rider):
     s, sos = own_service(db, service_id, me)
     require_status(s.status, rules.CANCEL_FROM[s.kind], 'cancel')
     if s.kind == 'workshop':
-        dep = db.scalar(select(func.count()).select_from(Service).where(
-            Service.dest_service_id == s.id, Service.cancelled_at.is_(None)))
-        if dep:
-            raise conflict('tow_depends', 'cancel the tow to this workshop first')
+        tows = list(db.scalars(select(Service).where(Service.dest_service_id == s.id, Service.cancelled_at.is_(None))))
+        if any(t.status in rules.TOW_LOCKS_WORKSHOP for t in tows):
+            raise conflict('tow_depends', 'a tow truck is assigned to this workshop; cancel or replace the tow first')
+        for t in tows:  # как в прототипе: ожидающий эвакуатор отменяется вместе с мастерской
+            if t.status == 'waiting':
+                t.cancelled_at = now()
+                set_status(db, t, 'cancelled', me.id, reason='workshop_cancelled')
     end_assignment(db, s, 'cancelled', me.id)
     for o in db.scalars(select(Offer).where(Offer.service_id == s.id, Offer.status == 'active')):
         o.status = 'rejected'
@@ -203,8 +211,8 @@ def cancel(service_id: uuid.UUID, db: DB, me: Rider):
 
 @POST('/v1/services/{service_id}/replace', response_model=SosOut, responses=ERR)
 def replace(service_id: uuid.UUID, db: DB, me: Rider):
-    """Замена исполнителя: назначение закрывается (end_reason=replaced), сделка архивируется, услуга снова
-    открыта для выбора. Для мастерской заявки замена эвакуатора доставкой не считается (D-037)."""
+    """Замена исполнителя до согласования сметы: назначение закрывается (end_reason=replaced), сделка с её
+    сметами архивируется, услуга снова открыта для выбора. Замена эвакуатора доставкой не считается (D-037)."""
     s, sos = own_service(db, service_id, me)
     require_status(s.status, rules.REPLACE_FROM[s.kind], 'replace')
     end_assignment(db, s, 'replaced', me.id)
@@ -229,7 +237,8 @@ def tow_again(sos_id: uuid.UUID, db: DB, me: Rider):
     if ws is None or ws.cancelled_at is not None:
         raise conflict('workshop_not_active', 'the workshop of this request is not active')
     seq = db.scalar(select(func.max(Service.seq)).where(Service.sos_id == sos.id)) + 1
-    t = Service(sos_id=sos.id, seq=seq, kind='tow', dest_service_id=ws.id, radius_km=last.radius_km)
+    t = Service(sos_id=sos.id, seq=seq, kind='tow', dest_service_id=ws.id, radius_km=last.radius_km,
+                status='searching' if active_assignment(db, ws.id) else 'waiting')
     db.add(t)
     db.flush()
     log(db, 'tow_again', me.id, sos=sos.id, service=t.id, replaces_service=last.id)

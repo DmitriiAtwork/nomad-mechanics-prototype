@@ -9,7 +9,7 @@ def test_health_reports_db_postgis_and_migration(client):
     r = client.get('/v1/health')
     assert r.status_code == 200
     j = r.json()
-    assert j['status'] == 'ok' and j['postgis'].startswith('3.') and j['migration'] == '0001'
+    assert j['status'] == 'ok' and j['postgis'].startswith('3.') and j['migration'] == '0002'
     assert j['db'].startswith('PostgreSQL 16')
 
 

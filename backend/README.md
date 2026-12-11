@@ -33,8 +33,8 @@ uvicorn app.main:app --reload             # http://127.0.0.1:8000/v1/docs
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/health
-# {"status":"ok","env":"local","db":"PostgreSQL 16.x …","postgis":"3.4.x","migration":"0001"}
-alembic current                           # 0001 (head)
+# {"status":"ok","env":"local","db":"PostgreSQL 16.x …","postgis":"3.4.x","migration":"0002"}
+alembic current                           # 0002 (head)
 alembic check                             # «No new upgrade operations detected» — модели и миграции совпадают
 ```
 
