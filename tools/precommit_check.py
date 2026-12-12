@@ -9,7 +9,9 @@ import re
 import subprocess
 import sys
 
-JSON_OK = {'dashboard/project-data.json', 'dev/screens_meta.json', 'dev/icons.json', 'dev/package.json', 'dev/package-lock.json'}
+JSON_OK = {'dashboard/project-data.json', 'dev/screens_meta.json', 'dev/icons.json', 'dev/package.json', 'dev/package-lock.json',
+           # мобильный проект этапа 17 — конфигурации сборки (решение владельца 12.12.2026, #19)
+           'mobile/package.json', 'mobile/package-lock.json', 'mobile/eas.json', 'mobile/tsconfig.json'}
 DEMO_PATHS = ('dev/', 'unified/', 'versions/', 'index.html')
 files = [f for f in subprocess.run(['git', 'diff', '--cached', '--name-only', '--diff-filter=AM'],
                                    capture_output=True, text=True).stdout.split('\n') if f]

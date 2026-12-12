@@ -1,5 +1,12 @@
 # NOMAD MECHANICS — журнал изменений
 
+## Этап 17, первый срез: сквозной SOS в Expo через реальный FastAPI — 12 декабря 2026
+
+- `mobile/`: Expo SDK 58 / React Native 0.88 / TypeScript, Expo Router, тёмная тема DS 1.0.2; зависимости по `package-lock.json`, конфигурация `app.config.ts` и `eas.json` (профили `development`, `development-simulator`, `apk` — APK без Metro). Экраны: вход по коду тестового контура и выбор роли; райдер — SOS «выездной механик», заявка, цена и время, явный выбор, статус; механик — лента, предложение, «Выехал»/«На месте». Ядро клиента без RN (`src/core`): API `/v1`, отправки с `Idempotency-Key` (без сети — «НЕ отправлена», без автоотправки, повтор тем же ключом), адрес API по платформе и на экране входа. API этапа 16 не менялся.
+- Проверки Claude: `typecheck`, `lint`, `npm test` 8/8, JS-бандлы Hermes для Android и iOS (`export:native`), сквозной SOS ядром клиента в двух сессиях против реального FastAPI + PostgreSQL/PostGIS — 19/19 (`docs/stage-17/E2E_RESULT.md`), интерфейс в веб-рендере в двух сессиях браузера — 12/12 со скриншотами (`docs/stage-17/UI_WEB_CHECK.md`). Найдено и исправлено: `fetch` вызывался как метод класса («Illegal invocation»).
+- **BLOCKED:** нативные сборки Android и iOS и запуск на устройствах — в среде Claude закрыты Android SDK/Gradle/Maven и Expo, нет эмулятора и macOS; для iPhone нужен платный Apple Developer. Команды сборки (EAS или локально) и подключение телефона к тестовому FastAPI по Wi-Fi — `mobile/README.md`, статус — `docs/stage-17/README.md`. Этап 17 открыт до проверки на устройствах.
+- `tools/precommit_check.py`: в список разрешённых JSON добавлены ровно `mobile/package.json`, `mobile/package-lock.json`, `mobile/eas.json`, `mobile/tsconfig.json` (решение владельца 12.12.2026); проверка секретов и персональных данных для них сохраняется.
+
 ## Этап 16, раунд 2: правила отмены и замены как в принятом прототипе — 11 декабря 2026
 
 - По QA ChatGPT (раунд 1, P2, **D-044**): backend отклонял замену выездного механика после «На месте» и отмену после согласованной сметы. Матрица приведена к `dev/sosx.js` (`svcCan`): отмена — `waiting/searching/offers/assigned/on_way/arrived/estimate/received/approved` (до начала работ или погрузки), замена — `assigned/on_way/arrived/estimate/received` (до согласования сметы); отмена мастерской блокируется только при назначенном эвакуаторе (`assigned/on_way/picked_up`).

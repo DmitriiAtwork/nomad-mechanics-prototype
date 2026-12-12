@@ -23,5 +23,6 @@ MapLibre GL JS + OpenFreeMap, нужен интернет.
   - [BUDGET](docs/BUDGET.md)
   - [Этап 15: выбор стека и архитектуры](docs/stage-15/DECISION_BRIEF.md) — принят, M2 (вариант A)
   - [Этап 16: backend FastAPI + PostgreSQL/PostGIS](backend/README.md) — запуск, тесты; [контракт API /v1](docs/stage-16/API.md), [примеры](docs/stage-16/EXAMPLES.md)
+  - [Этап 17: мобильное приложение Expo](mobile/README.md) — сборки, подключение телефона к тестовому API; [первый срез: сквозной SOS](docs/stage-17/README.md)
 - **Автономный цикл ChatGPT ↔ Claude:** [docs/AUTOMATION.md](docs/AUTOMATION.md); состояние — [docs/AUTOMATION_STATUS.md](docs/AUTOMATION_STATUS.md). Исходники, сборка и тесты прототипа — в `dev/`.
 - **Источник показателей:** [`dashboard/project-data.json`](dashboard/project-data.json). Таблицы в `docs/` обновляет `python3 tools/sync_docs.py`; проверка — `python3 tools/sync_docs.py --check`.

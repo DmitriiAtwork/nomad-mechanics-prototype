@@ -4,8 +4,8 @@
     "slogan": "RIDE. REPAIR. ANYWHERE.",
     "roadmapVersion": "MASTER ROADMAP 1.1 — утверждён владельцем 08.12.2026 для планирования (560–920 ч, 672–1104 ч с резервом) · план 1.0 в архиве",
     "dataVersion": 1,
-    "updated": "2026-12-12T09:43:37+05:00",
-    "updatedBy": "ChatGPT",
+    "updated": "2026-12-12T12:16:18+05:00",
+    "updatedBy": "Claude",
     "currency": "USD",
     "timezone": "Asia/Qyzylorda (UTC+05:00)",
     "note": "Единый источник показателей. Изменять здесь, затем запускать tools/sync_docs.py."
@@ -15,7 +15,7 @@
     "health": "green",
     "lastAccepted": "16",
     "currentStage": "17",
-    "currentState": "Этап 16 (#18) принят. Этап 17 (#19) в работе: первая сдача — сквозной SOS в Expo через реальный FastAPI",
+    "currentState": "Этап 17 (#19): первый срез — сквозной SOS в Expo — на проверке; нативные сборки и устройства BLOCKED в среде Claude, нужна сборка владельцем (EAS или локально)",
     "summary": "M1 достигнута 10.12.2026. Этап 15 (#14) принят, M2 достигнута 11.12.2026. Вариант A: Expo / React Native (TypeScript) для iOS и Android, FastAPI (Python) для API и серверной логики, PostgreSQL + PostGIS для данных с размещением в Казахстане. Провайдер и закупки требуют отдельного решения. Этап 16 (#18) принят 11.12.2026 после независимой проверки FastAPI, миграций и SOS.",
     "gate": "Этап 17 — только тестовый контур и синтетические данные; без публикации в магазинах, пушей, SMS, платежей и открытия backend в интернет. Этапы 18+ не начинаются"
   },
@@ -399,7 +399,7 @@
     {
       "id": "17",
       "title": "Мобильное приложение Android / iOS",
-      "status": "active",
+      "status": "qa",
       "group": "build",
       "hours": {
         "min": 75,
@@ -413,8 +413,8 @@
         "15"
       ],
       "screens": [],
-      "note": "В работе с 12.12.2026 (#19). Первая сдача — сквозной SOS через реальный FastAPI: райдер создаёт SOS «выездной механик» → механик видит заявку и отправляет предложение → райдер выбирает → механик обновляет статус. Expo / React Native / TypeScript, development-сборки iOS и Android. Только тестовый контур и синтетические данные",
-      "actualHours": null
+      "note": "Первый срез этапа 17 на проверке (#19): mobile/ — Expo SDK 58 / RN 0.88 / TypeScript, сквозной SOS «выездной механик» (райдер и механик) через реальный FastAPI. Claude: typecheck, lint, npm test 8/8, JS-бандлы Android/iOS, ядро клиента в двух сессиях 19/19, веб-рендер в двух сессиях 12/12 со скриншотами. Нативные сборки Android/iOS и запуск на устройствах — BLOCKED в среде Claude (нет Android SDK/Gradle, Expo, эмулятора, macOS; для iPhone — платный Apple Developer); команды EAS/локальной сборки и подключение телефона по Wi-Fi — mobile/README.md. Весь этап не принят: открыт до проверки на устройствах",
+      "actualHours": 2.0
     },
     {
       "id": "18",
@@ -631,9 +631,14 @@
   ],
   "nextTasks": [
     {
-      "t": "Этап 17 (#19): первый срез — сквозной SOS в Expo через реальный FastAPI",
+      "t": "Этап 17 (#19): независимая проверка первого среза и сборка APK владельцем (EAS или локально) с запуском на телефоне",
       "stage": "17",
-      "owner": "Claude"
+      "owner": "ChatGPT / Владелец"
+    },
+    {
+      "t": "Решение по Apple Developer Program ($99/год) для установки на iPhone",
+      "stage": "17",
+      "owner": "Владелец"
     },
     {
       "t": "Выбор провайдера в РК, юридическая консультация по ПДн до этапа 21 и переговоры по эквайрингу до этапа 20",
@@ -1447,6 +1452,13 @@
         "who": "Claude",
         "hours": 0.74,
         "note": "Этап 16 (#18), раунд 2 по команде владельца gitcheck: сверка матрицы отмены/замены с dev/sosx.js, D-044 и D-045 (миграция 0002), 6 тестов регрессии, документация API и примеры, регрессия прототипа (~44 мин). Время сессии по часам сессии 14:56:16–15:40 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
+      },
+      {
+        "date": "2026-12-12",
+        "stage": "17",
+        "who": "Claude",
+        "hours": 2.0,
+        "note": "Этап 17 (#19), первый срез по команде владельца gitcheck: старт в Control Center, проверка среды (сборка APK/iOS невозможна — BLOCKED, решение владельца «BLOCKED + инструкция»), проект Expo mobile/, экраны SOS райдера и механика, ядро клиента, eas.json, README, e2e 19/19 и веб-рендер 12/12 против реального FastAPI, исключения JSON в precommit по решению владельца; две полные регрессии прототипа (первая прервана перезапуском среды ~10:58, вторая — 1267/1267). Ожидание ответов владельца ~20 мин включено. Время сессии по часам сессии 10:16:06–12:16 (UTC+5), от claim до фиксации данных; коммит и отчёт — несколько минут позже"
       }
     ]
   },
@@ -1848,6 +1860,14 @@
         "passed": 29,
         "total": 29,
         "note": "PASS. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/18#issuecomment-7618248159"
+      },
+      {
+        "release": "Этап 17 (#19), первый срез — сквозной SOS в Expo",
+        "date": "2026-12-12",
+        "suite": "mobile: npm ci, typecheck, lint, npm test 8/8, export:native (JS-бандлы Hermes Android/iOS); ядро клиента в двух сессиях против реального FastAPI + PostgreSQL 16.16/PostGIS 3.4.2 — 19/19 (SOS-45001: searching → offers → assigned → on_way → arrived; без сети, потерянный ответ и повтор с тем же ключом, перезапуск); интерфейс в веб-рендере, две сессии Chrome 390 × 844 — 12/12 (SOS-45002)",
+        "passed": 39,
+        "total": 39,
+        "note": "8 + 19 + 12. Нативные сборки Android/iOS и устройства — BLOCKED в среде Claude. Регрессия прототипа dev/run_tests.py — 1267/1267 (прототип не менялся). Прогон Claude, не независимый"
       }
     ],
     "priorityNote": "Приоритеты присвоены Claude ретроспективно: P0 — приложение не работает или риск безопасности; P1 — сценарий недоступен; P2 — неверное поведение с обходом; P3 — косметика.",
@@ -2915,6 +2935,26 @@
       "group": "Этап 16",
       "t": "Независимая приёмка этапа 16, раунд 2 — PASS",
       "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/18#issuecomment-7618248159"
+    },
+    {
+      "group": "Этап 17",
+      "t": "Мобильное приложение: сборки и подключение телефона",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/mobile/README.md"
+    },
+    {
+      "group": "Этап 17",
+      "t": "Первый срез: статус по платформам и проверки",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-17/README.md"
+    },
+    {
+      "group": "Этап 17",
+      "t": "Сквозной SOS через реальный FastAPI (две сессии)",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-17/E2E_RESULT.md"
+    },
+    {
+      "group": "Этап 17",
+      "t": "Интерфейс в веб-рендере, скриншоты",
+      "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-17/UI_WEB_CHECK.md"
     }
   ],
   "automation": {
@@ -2959,14 +2999,14 @@
       }
     ],
     "snapshot": {
-      "at": "2026-12-12T09:43:37+05:00",
+      "at": "2026-12-12T12:16:18+05:00",
       "issues": [
         {
           "number": 19,
           "title": "Этап 17 — первая сборка Expo для iOS и Android, сквозной SOS",
           "state": "open",
           "labels": [
-            "claude:in-progress"
+            "claude:review"
           ],
           "created": "2026-12-12T05:11:50Z",
           "closed": null
@@ -3138,12 +3178,17 @@
       "current": {
         "number": 19,
         "round": 1,
-        "reports": 0,
+        "reports": 1,
         "verdict": null
       },
       "events": [
         {
-          "at": "2026-12-12T05:16:21Z",
+          "at": "2026-12-12T07:16:18Z",
+          "t": "Claude: отчёт по #19, раунд 1 — первый срез этапа 17 (сквозной SOS в Expo), e2e 19/19, веб-рендер 12/12; нативные сборки BLOCKED (claude:review)",
+          "ref": 19
+        },
+        {
+          "at": "2026-12-12T05:16:06Z",
           "t": "Claude взял задачу #19 — этап 17, первый срез: сквозной SOS (gitcheck)",
           "ref": 19
         },

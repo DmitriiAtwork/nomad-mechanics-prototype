@@ -1,0 +1,62 @@
+// Типы ответов API /v1 этапа 16 (docs/stage-16/API.md, backend/openapi/openapi.yaml) — только то, что нужно срезу SOS.
+
+export type Money = { amount: number; currency: string };
+export type Point = { lat: number; lon: number };
+export type ServiceKind = 'mobile' | 'workshop' | 'tow';
+export type ServiceStatus =
+  | 'waiting' | 'searching' | 'offers' | 'assigned' | 'on_way' | 'arrived' | 'picked_up' | 'delivered'
+  | 'received' | 'estimate' | 'approved' | 'in_work' | 'done' | 'confirmed' | 'paid' | 'cancelled';
+export type ExecutorAction = 'depart' | 'arrive' | 'load' | 'deliver' | 'receive' | 'start' | 'complete';
+
+export type Tokens = {
+  access_token: string; access_expires_at: string; refresh_token: string; account_id: string; created: boolean;
+};
+export type OtpRequestOut = { sent: boolean; test_code: string | null; expires_at: string };
+export type Me = {
+  id: string; phone: string; name: string; locale: string; country: string;
+  roles: ('RIDER' | 'MECHANIC')[]; mechanic_verification: string | null;
+};
+export type MechanicPublic = {
+  id: string; display_name: string; about: string; formats: string[]; classes: string[]; powertrains: string[];
+  radius_km: number; available: boolean; verified: boolean; price_from: Money | null;
+};
+export type MechanicOwn = MechanicPublic & { verification: string; base: Point | null };
+export type Vehicle = {
+  id: string; make: string; model: string; year: number | null; mileage_km: number | null;
+  vclass: string; powertrain: string; vin: string | null; plate: string | null; created_at: string;
+};
+export type VehicleShared = { make: string; model: string; year: number | null; vclass: string; powertrain: string };
+export type Offer = {
+  id: string; service_id: string; mechanic: MechanicPublic; price: Money; eta_min: number; comment: string;
+  status: 'active' | 'withdrawn' | 'accepted' | 'rejected'; created_at: string;
+};
+export type Assignment = {
+  id: string; executor_id: string; executor_name: string; offer_id: string; created_at: string;
+  ended_at: string | null; end_reason: string | null; deal_id: string | null;
+};
+export type Service = {
+  id: string; sos_id: string; code: string; kind: ServiceKind; status: ServiceStatus; dest_service_id: string | null;
+  radius_km: number; created_at: string; cancelled_at: string | null; assignment: Assignment | null;
+  history: Assignment[]; offers: Offer[] | null; receive_blocked_reason: string | null;
+};
+export type ApiEvent = {
+  kind: string; from_status: string | null; to_status: string | null; actor_id: string | null;
+  data: Record<string, unknown>; at: string;
+};
+export type Sos = {
+  id: string; number: string; requester_id: string; vehicle: VehicleShared | null; problem: string;
+  description: string; point: Point; landmark: string; created_at: string; services: Service[]; events: ApiEvent[];
+};
+export type SosIn = {
+  vehicle_id?: string | null; problem: string; description?: string; point: Point; landmark?: string;
+  services: ServiceKind[]; radius_km?: number;
+};
+export type FeedItem = {
+  service_id: string; sos_number: string; kind: ServiceKind; status: ServiceStatus; problem: string;
+  vehicle: VehicleShared | null; approx_point: Point; distance_m: number; created_at: string; my_offer: Offer | null;
+};
+export type Deal = {
+  id: string; type: 'sos_service' | 'quote'; status: string; service_id: string | null; quote_request_id: string | null;
+  requester_id: string; executor_id: string; currency: string; archived_at: string | null; archive_reason: string | null;
+};
+export type ApiErrorBody = { code: string; message: string; details?: unknown };
