@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -21,8 +21,9 @@ const config: ExpoConfig = {
     }
   },
   "android": {
-    // 0.17.2 (3) — #20 раунд 2, автоскрытие панели навигации; ставится поверх 0.17.0 (1) и 0.17.1 (2)
-    "versionCode": 3,
+    // 0.17.3 (4) — #22 фирменная иконка, экран запуска, микротизер + #20 раунд 2 (панель навигации);
+    // ставится поверх 0.17.0 (1) … 0.17.2 (3)
+    "versionCode": 4,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",
@@ -60,7 +61,17 @@ const config: ExpoConfig = {
     ],
     // #20, раунд 2: режим «показ по свайпу и автоскрытие» задаётся нативно в MainActivity
     // (onCreate и каждый возврат фокуса окну), а не только из JS — см. plugins/withImmersiveNavigationBar.js
-    "./plugins/withImmersiveNavigationBar"
+    "./plugins/withImmersiveNavigationBar",
+    // #22: экран запуска — оригинальная эмблема на Carbon Black #080808 (раньше фон был белым — светлая вспышка)
+    [
+      "expo-splash-screen",
+      {
+        "backgroundColor": "#080808",
+        "image": "./assets/splash-icon.png",
+        "imageWidth": 240,
+        "resizeMode": "contain"
+      }
+    ]
   ],
   "experiments": {
     "typedRoutes": false

@@ -25,8 +25,15 @@ async def tid(p, t):
     return p.locator(f'[data-testid="{t}"]').first
 
 
+async def no_teaser(p):
+    # #22: на чистом контексте первое открытие показывает микротизер ~1 с — ждём, пока он уйдёт
+    await p.wait_for_timeout(300)
+    await p.locator('[data-testid="first-run-teaser"]').wait_for(state='detached', timeout=4000)
+
+
 async def login(p, phone, shot):
     await p.goto(BASE)
+    await no_teaser(p)
     await (await tid(p, 'api-url')).fill(BASE)
     await (await tid(p, 'api-save')).click()
     await p.wait_for_timeout(600)
@@ -171,6 +178,43 @@ async def main():
         await d.wait_for_timeout(1200)
         await d.get_by_text('Удалить черновик').first.click()
         await d.wait_for_timeout(600)
+
+        # --- #22: микротизер первого открытия (веб-рендер — без блика; блик по металлу только в нативной сборке) ---
+        import time
+        tc = await b.new_context(viewport=vp, device_scale_factor=2, record_video_dir=f'{OUT}/video', record_video_size={'width': 390, 'height': 844})
+        t = await tc.new_page()
+        t.on('pageerror', lambda e: errs.append(str(e)))
+        t0 = time.monotonic()
+        await t.goto(BASE)
+        seen = await t.locator('[data-testid="first-run-teaser"]').wait_for(state='visible', timeout=3000) is None
+        txt = await body(t)
+        await t.screenshot(path=f'{OUT}/teaser_01_first_open.png')
+        await t.locator('[data-testid="first-run-teaser"]').wait_for(state='detached', timeout=4000)
+        dt_ms = int((time.monotonic() - t0) * 1000)
+        ok('первое открытие: тизер (эмблема + RIDE. REPAIR. ANYWHERE.), затем экран входа',
+           seen and 'RIDE. REPAIR. ANYWHERE.' in txt and await (await tid(t, 'phone')).is_visible(), f'от открытия до входа {dt_ms} мс')
+        await t.screenshot(path=f'{OUT}/teaser_02_login_after.png')
+        await t.wait_for_timeout(500)
+        await t.reload()
+        await t.wait_for_timeout(1200)
+        again = await t.locator('[data-testid="first-run-teaser"]').count()
+        ok('повторное открытие: без тизера, сразу экран входа', again == 0 and await (await tid(t, 'phone')).is_visible())
+        await t.wait_for_timeout(600)
+        await tc.close()
+        rc = await b.new_context(viewport=vp, device_scale_factor=2, reduced_motion='reduce')
+        r = await rc.new_page()
+        await r.goto(BASE)
+        await r.locator('[data-testid="first-run-teaser"]').wait_for(state='visible', timeout=3000)
+        t1 = time.monotonic()
+        await r.locator('[data-testid="first-run-teaser"]').wait_for(state='detached', timeout=3000)
+        ok('«уменьшить движение»: статичный кадр, короче полного', (time.monotonic() - t1) < 0.9, f'{int((time.monotonic() - t1) * 1000)} мс')
+        await rc.close()
+        dc2 = await b.new_context(viewport=vp, device_scale_factor=2)
+        q = await dc2.new_page()
+        await q.goto(BASE + '/rider/new')
+        await q.wait_for_timeout(1200)
+        ok('открытие по ссылке сразу в SOS — без тизера', await q.locator('[data-testid="first-run-teaser"]').count() == 0)
+        await dc2.close()
         ok('без ошибок страницы', not errs, errs[:2])
         await b.close()
     n = sum(1 for x in R if x[0])

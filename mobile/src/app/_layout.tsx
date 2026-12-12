@@ -1,11 +1,19 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/lib/session';
+import { FirstRunTeaser } from '@/ui/FirstRunTeaser';
 import { AndroidSystemBars } from '@/ui/SystemBars';
 import { T } from '@/ui/theme';
+
+// #22: системный экран запуска (знак на #080808) держится, пока не решено, показывать ли микротизер,
+// и пока не восстановлена сессия; страховка — не дольше SPLASH_MAX_MS.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const SPLASH_MAX_MS = 3000;
+setTimeout(() => { try { SplashScreen.hide(); } catch { /* уже скрыт */ } }, SPLASH_MAX_MS);
 
 export default function RootLayout() {
   return (
@@ -25,6 +33,7 @@ export default function RootLayout() {
           <Stack.Screen name="mechanic/index" options={{ title: 'Кабинет механика' }} />
         </Stack>
         </Ready>
+        <Teaser />
       </SessionProvider>
     </SafeAreaProvider>
   );
@@ -35,4 +44,9 @@ export default function RootLayout() {
 function Ready({ children }: { children: React.ReactNode }) {
   const S = useSession();
   return S.ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: T.bg }} />;
+}
+
+function Teaser() {
+  const S = useSession();
+  return <FirstRunTeaser appReady={S.ready} />;
 }
