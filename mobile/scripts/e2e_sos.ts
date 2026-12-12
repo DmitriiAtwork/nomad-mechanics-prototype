@@ -43,7 +43,7 @@ async function main() {
   const rider = await session(RIDER);
   const mech = await session(MECH);
   const riderKV = new MemoryKV();
-  const rbox = new Outbox(riderKV, randomUUID);
+  const rbox = new Outbox(riderKV, randomUUID, { userId: rider.account, apiUrl: BASE });
   check('две сессии с разными аккаунтами', rider.account !== mech.account, `райдер ${rider.account.slice(0, 8)}…, механик ${mech.account.slice(0, 8)}…`);
   const me = await mech.api.me();
   check('механик верифицирован (роль MECHANIC от сервера)', me.roles.includes('MECHANIC'));
@@ -62,6 +62,24 @@ async function main() {
   check('без сети: на сервере новых заявок нет', (await rider.api.mySos()).length === before);
   await new Promise((r) => setTimeout(r, 1500)); // «связь вернулась»: ничего не отправляется само
   check('после восстановления связи нет самопроизвольной отправки', (await rider.api.mySos()).length === before && (await rbox.get('sos-new'))?.state === 'failed');
+
+  // 1б) ИЗОЛЯЦИЯ ЧЕРНОВИКОВ (QA r1, P2): на том же устройстве (общее хранилище) черновик райдера
+  //     не виден другому аккаунту и другому адресу API; старая запись без владельца не восстанавливается
+  const rKey = (await rbox.get('sos-new'))!.idempotencyKey;
+  const mbox = new Outbox(riderKV, randomUUID, { userId: mech.account, apiUrl: BASE });
+  const mSees = await mbox.get('sos-new');
+  const mDraft = await mbox.confirm('sos-new', 'sos', { ...body, description: 'чужой черновик' });
+  await mbox.clear('sos-new');
+  const otherApi = new Outbox(riderKV, randomUUID, { userId: rider.account, apiUrl: 'http://192.0.2.10:8000' });
+  await riderKV.set('outbox:sos-new', JSON.stringify({ id: 'sos-new', kind: 'sos', body, idempotencyKey: 'legacy-key', state: 'failed', confirmedAt: started, attempts: 1 }));
+  const legacySeen = await rbox.get('sos-new');
+  await Outbox.dropLegacy(riderKV, ['sos-new']);
+  const back = await rbox.get('sos-new');
+  check('смена аккаунта / адреса API: чужой черновик не виден, старая запись без владельца не восстанавливается',
+    mSees === null && mDraft.idempotencyKey !== rKey && (await otherApi.get('sos-new')) === null
+      && legacySeen?.idempotencyKey === rKey && (await riderKV.get('outbox:sos-new')) === null
+      && back?.state === 'failed' && back.idempotencyKey === rKey && (await rider.api.mySos()).length === before,
+    `механик: ${mSees === null ? 'нет' : 'ВИДИТ'}; другой API: нет; исходная сессия: тот же ключ ${rKey.slice(0, 8)}…`);
 
   // 2) ПОТЕРЯННЫЙ ОТВЕТ: запрос дошёл, ответ потерян → повтор пользователем с тем же ключом → один SOS
   const lossy: FetchLike = async (u, i) => { await fetch(u, i as RequestInit); throw new TypeError('response lost'); };

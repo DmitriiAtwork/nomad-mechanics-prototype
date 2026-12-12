@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
-import { SessionProvider } from '@/lib/session';
+import { SessionProvider, useSession } from '@/lib/session';
 import { T } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -10,6 +11,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="light" />
+        <Ready>
         <Stack screenOptions={{
           headerStyle: { backgroundColor: T.bg }, headerTintColor: T.ink, headerShadowVisible: false,
           contentStyle: { backgroundColor: T.bg }, headerTitleStyle: { fontWeight: '600' },
@@ -20,7 +22,15 @@ export default function RootLayout() {
           <Stack.Screen name="rider/sos/[id]" options={{ title: 'Заявка' }} />
           <Stack.Screen name="mechanic/index" options={{ title: 'Кабинет механика' }} />
         </Stack>
+        </Ready>
       </SessionProvider>
     </SafeAreaProvider>
   );
+}
+
+// Экраны открываются только после восстановления сессии (токен, аккаунт, владелец черновиков):
+// иначе прямой переход/перезапуск успевал сделать запрос без токена и показать ложное «Сессия истекла».
+function Ready({ children }: { children: React.ReactNode }) {
+  const S = useSession();
+  return S.ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: T.bg }} />;
 }
