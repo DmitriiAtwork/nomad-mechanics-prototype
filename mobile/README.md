@@ -77,6 +77,10 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo run:android --variant rele
 # или APK-файл: cd android && ./gradlew assembleRelease → android/app/build/outputs/apk/release/app-release.apk
 ```
 
+### Системная панель навигации Android (#20, с версии 0.17.1)
+
+Нижняя панель Android скрыта: появляется по свайпу от нижнего края и сама скрывается. Если прошивка оставляет её видимой, она прозрачная поверх тёмного фона, со светлыми кнопками. Настройки — плагин `expo-navigation-bar` в `app.config.ts` и `src/ui/SystemBars.tsx`; это нативная настройка, поэтому нужна **новая APK** (той же командой EAS, профиль `apk`). Версия 0.17.1 (versionCode 2) ставится поверх 0.17.0 (1) при той же подписи EAS. Чек-лист проверки на телефоне — `docs/stage-17/ANDROID_NAV_BAR.md`.
+
 ## 4. iOS
 
 | Цель | Что нужно |

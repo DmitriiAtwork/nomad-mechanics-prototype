@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/lib/session';
+import { AndroidSystemBars } from '@/ui/SystemBars';
 import { T } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -11,6 +12,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="light" />
+        <AndroidSystemBars />
         <Ready>
         <Stack screenOptions={{
           headerStyle: { backgroundColor: T.bg }, headerTintColor: T.ink, headerShadowVisible: false,

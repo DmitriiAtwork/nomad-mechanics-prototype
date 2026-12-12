@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -21,6 +21,8 @@ const config: ExpoConfig = {
     }
   },
   "android": {
+    // 0.17.1 (2) — #20, панель навигации; APK 0.17.0 (1) ставится поверх
+    "versionCode": 2,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",
@@ -44,6 +46,16 @@ const config: ExpoConfig = {
         "android": {
           "usesCleartextTraffic": true
         }
+      }
+    ],
+    // #20: панель навигации Android скрыта с первого кадра, прозрачная и со светлыми кнопками,
+    // если показана (свайп снизу или прошивка не даёт скрыть). Требует новой нативной сборки (APK).
+    [
+      "expo-navigation-bar",
+      {
+        "hidden": true,
+        "enforceContrast": false,
+        "style": "light"
       }
     ]
   ],

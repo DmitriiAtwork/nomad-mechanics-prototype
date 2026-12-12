@@ -2,6 +2,8 @@
 
 Задача [#19](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/19). Проект — [`mobile/`](../../mobile/README.md) (Expo SDK 58, React Native 0.88, TypeScript, Expo Router). API — принятый этап 16 без изменений ([контракт](../stage-16/API.md)). Только тестовый контур и синтетические данные. **Этап 17 открыт** до проверки на устройствах; дальнейшие экраны — отдельной постановкой.
 
+**12.12, после раунда 3:** независимая проверка ChatGPT и владельца на физическом Android — APK 0.17.0 (1), коммит `881c442`, сборка EAS профиль `apk`: сквозной SOS и интерфейс механика — PASS (комментарий в #19). iOS — BLOCKED. Замечание о системной панели навигации — [#20](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/20), исправление и чек-лист — [ANDROID_NAV_BAR.md](ANDROID_NAV_BAR.md).
+
 ## Статус по платформам
 
 | Платформа | Нативная сборка | Запуск сценария на устройстве / симуляторе | Причина и следующий шаг |
