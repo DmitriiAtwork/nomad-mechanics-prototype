@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -21,8 +21,8 @@ const config: ExpoConfig = {
     }
   },
   "android": {
-    // 0.17.1 (2) — #20, панель навигации; APK 0.17.0 (1) ставится поверх
-    "versionCode": 2,
+    // 0.17.2 (3) — #20 раунд 2, автоскрытие панели навигации; ставится поверх 0.17.0 (1) и 0.17.1 (2)
+    "versionCode": 3,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",
@@ -57,7 +57,10 @@ const config: ExpoConfig = {
         "enforceContrast": false,
         "style": "light"
       }
-    ]
+    ],
+    // #20, раунд 2: режим «показ по свайпу и автоскрытие» задаётся нативно в MainActivity
+    // (onCreate и каждый возврат фокуса окну), а не только из JS — см. plugins/withImmersiveNavigationBar.js
+    "./plugins/withImmersiveNavigationBar"
   ],
   "experiments": {
     "typedRoutes": false
