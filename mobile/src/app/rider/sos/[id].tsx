@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
 import { KIND_RU, STATUS_RU, fmtMoney } from '@/core/labels';
+import { confirmAndPick, pickDraftId } from '@/core/pick';
 import type { Offer, Sos } from '@/core/types';
 import { useSession } from '@/lib/session';
 import { Banner, Btn, Card, H1, Label, Lead, Mono, Row, Screen, Tag } from '@/ui/kit';
@@ -33,24 +34,23 @@ export default function SosScreen() {
   }, [load]));
 
   const svc = sos?.services.find((s) => s.kind === 'mobile') ?? sos?.services[0];
-  const pickId = svc ? `pick:${svc.id}` : '';
+  const pickId = svc ? pickDraftId(svc.id) : '';
 
   useEffect(() => {
     if (!pickId) return;
-    S.outbox.get(pickId).then((p) => { if (p && p.state === 'failed') setMsg('Выбор исполнителя НЕ отправлен (не было связи). Нажмите «Выбрать» ещё раз — повтор безопасен.'); });
+    S.outbox.get(pickId).then((p) => { if (p && p.state !== 'sent') setMsg('Выбор исполнителя НЕ подтверждён сервером (не было связи). Нажмите «Выбрать» у нужного предложения ещё раз: то же предложение уйдёт с прежним ключом, другое — только после сверки с сервером.'); });
   }, [S, pickId]);
 
   async function pick(o: Offer) {
-    if (!svc) return;
+    if (!svc || !sos) return;
     setBusy(true); setMsg(null);
-    await S.outbox.confirm(pickId, 'pick', { offer_id: o.id });
-    const r = await S.outbox.send<{ offer_id: string }, Sos>(pickId, (b, key) => S.api.pick(svc.id, b.offer_id, key));
+    const r = await confirmAndPick(S.outbox, S.api, sos.id, svc.id, o.id);
     setBusy(false);
-    if (r.result) { await S.outbox.clear(pickId); setSos(r.result); setAsk(null); setAt(new Date()); }
-    else {
-      setMsg(S.explain(r.error));
-      if (r.pending.reason !== 'offline') await S.outbox.clear(pickId); // сервер отказал — подтверждение больше не действует
-    }
+    if (r.kind === 'picked') { setSos(r.sos); setAsk(null); setAt(new Date()); }
+    else if (r.kind === 'already_assigned') {
+      setSos(r.sos); setAsk(null); setAt(new Date());
+      setMsg(`Исполнитель уже назначен: ${r.executor}. Прежний выбор дошёл до сервера, новый выбор не отправлялся.`);
+    } else setMsg(S.explain(r.error));
   }
 
   if (!sos || !svc) {

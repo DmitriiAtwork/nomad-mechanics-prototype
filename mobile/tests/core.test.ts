@@ -145,3 +145,95 @@ test('изоляция: запись под ключом A, но с чужим o
   kv.m.set(k, '{broken');
   assert.equal(await a.get('x'), null);
 });
+
+// --- явный выбор предложения (#19, QA раунд 2, P2) — фейковый сервер с идемпотентностью и назначением ---
+import { confirmAndPick } from '../src/core/pick';
+import type { Sos } from '../src/core/types';
+
+function fakeServer() {
+  const st = { assigned: null as null | string, keys: new Map<string, string>(), picks: [] as { offer: string; key: string }[] };
+  const sos = (): Sos => ({
+    id: 'SOS', number: 'SOS-1', requester_id: 'r', vehicle: null, problem: 'chain', description: '', landmark: '', created_at: '',
+    point: { lat: 0, lon: 0 }, events: [],
+    services: [{
+      id: 'svc', sos_id: 'SOS', code: 'A', kind: 'mobile', status: st.assigned ? 'assigned' : 'offers', dest_service_id: null, radius_km: 30,
+      created_at: '', cancelled_at: null, receive_blocked_reason: null, offers: [], history: [],
+      assignment: st.assigned ? { id: 'as', executor_id: 'm', executor_name: `исполнитель ${st.assigned}`, offer_id: st.assigned, created_at: '', ended_at: null, end_reason: null, deal_id: null } : null,
+    }],
+  } as unknown as Sos);
+  const apply = (offer: string, key: string) => {
+    st.picks.push({ offer, key });
+    if (st.keys.has(key)) return sos();               // идемпотентный повтор
+    if (st.assigned) throw new ApiError(409, 'invalid_transition', 'already assigned');
+    st.assigned = offer; st.keys.set(key, offer); return sos();
+  };
+  return { st, sos, apply };
+}
+
+test('выбор: повтор ТОГО ЖЕ предложения после сбоя — прежний ключ, одно назначение', async () => {
+  const srv = fakeServer(); const box = new Outbox(new MemoryKV(), randomUUID, A);
+  let net = false;
+  const api = { sos: async () => srv.sos(), pick: async (_s: string, o: string, k: string) => { if (!net) throw new NetworkError(); return srv.apply(o, k); } };
+  const r1 = await confirmAndPick(box, api, 'SOS', 'svc', 'A');
+  assert.equal(r1.kind, 'failed');
+  const k1 = r1.kind === 'failed' ? r1.pending?.idempotencyKey : '';
+  net = true;
+  const r2 = await confirmAndPick(box, api, 'SOS', 'svc', 'A');
+  assert.equal(r2.kind, 'picked');
+  assert.deepEqual(srv.st.picks, [{ offer: 'A', key: k1 }]);
+  assert.equal(srv.st.assigned, 'A');
+});
+
+test('выбор: запрос A НЕ дошёл → подтверждение B отправляет B с новым ключом, A не уходит', async () => {
+  const srv = fakeServer(); const box = new Outbox(new MemoryKV(), randomUUID, A);
+  let net = false;
+  const api = { sos: async () => srv.sos(), pick: async (_s: string, o: string, k: string) => { if (!net) throw new NetworkError(); return srv.apply(o, k); } };
+  const r1 = await confirmAndPick(box, api, 'SOS', 'svc', 'A');
+  const kA = r1.kind === 'failed' ? r1.pending?.idempotencyKey : '';
+  net = true;
+  const r2 = await confirmAndPick(box, api, 'SOS', 'svc', 'B');
+  assert.equal(r2.kind, 'picked');
+  assert.equal(srv.st.picks.length, 1);
+  assert.equal(srv.st.picks[0].offer, 'B');
+  assert.notEqual(srv.st.picks[0].key, kA);
+  assert.equal(srv.st.assigned, 'B');
+  assert.equal(await box.get('pick:svc'), null);
+});
+
+test('выбор: A назначен, но ответ потерян → подтверждение B ничего не отправляет и показывает действующее назначение A', async () => {
+  const srv = fakeServer(); const box = new Outbox(new MemoryKV(), randomUUID, A);
+  let lose = true;
+  const api = { sos: async () => srv.sos(), pick: async (_s: string, o: string, k: string) => { const r = srv.apply(o, k); if (lose) throw new NetworkError(); return r; } };
+  const r1 = await confirmAndPick(box, api, 'SOS', 'svc', 'A');
+  assert.equal(r1.kind, 'failed');
+  lose = false;
+  const r2 = await confirmAndPick(box, api, 'SOS', 'svc', 'B');
+  assert.equal(r2.kind, 'already_assigned');
+  if (r2.kind === 'already_assigned') { assert.equal(r2.offerId, 'A'); assert.equal(r2.executor, 'исполнитель A'); }
+  assert.deepEqual(srv.st.picks.map((x) => x.offer), ['A']);   // B не отправлялся
+  assert.equal(await box.get('pick:svc'), null);
+});
+
+test('выбор: сверка невозможна (нет связи) → ничего не отправляется, прежний черновик A сохраняется; автоотправки нет', async () => {
+  const srv = fakeServer(); const box = new Outbox(new MemoryKV(), randomUUID, A);
+  const api = { sos: async (): Promise<Sos> => { throw new NetworkError(); }, pick: async (): Promise<Sos> => { throw new NetworkError(); } };
+  const r1 = await confirmAndPick(box, api, 'SOS', 'svc', 'A');
+  const kA = r1.kind === 'failed' ? r1.pending?.idempotencyKey : '';
+  const calls: string[] = [];
+  const api2 = { sos: async (): Promise<Sos> => { calls.push('sos'); throw new NetworkError(); }, pick: async (_s: string, o: string): Promise<Sos> => { calls.push(`pick ${o}`); return srv.sos(); } };
+  const r2 = await confirmAndPick(box, api2, 'SOS', 'svc', 'B');
+  assert.equal(r2.kind, 'failed');
+  if (r2.kind === 'failed') assert.equal(r2.reconciled, false);
+  assert.deepEqual(calls, ['sos']);
+  const p = await box.get<{ offer_id: string }>('pick:svc');
+  assert.equal(p?.body.offer_id, 'A'); assert.equal(p?.idempotencyKey, kA);
+});
+
+test('выбор: черновик выбора другого аккаунта не влияет (граница аккаунта сохранена)', async () => {
+  const srv = fakeServer(); const kv = new MemoryKV();
+  const api = { sos: async () => srv.sos(), pick: async (_s: string, o: string, k: string) => srv.apply(o, k) };
+  await new Outbox(kv, randomUUID, B).confirm('pick:svc', 'pick', { offer_id: 'A' });
+  const r = await confirmAndPick(new Outbox(kv, randomUUID, A), api, 'SOS', 'svc', 'B');
+  assert.equal(r.kind, 'picked');
+  assert.deepEqual(srv.st.picks.map((x) => x.offer), ['B']);
+});

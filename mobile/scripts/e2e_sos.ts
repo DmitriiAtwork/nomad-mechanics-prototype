@@ -9,12 +9,14 @@ import { writeFileSync } from 'node:fs';
 
 import { Api, NetworkError, type FetchLike } from '../src/core/api';
 import { MemoryKV, Outbox } from '../src/core/outbox';
+import { confirmAndPick } from '../src/core/pick';
 import type { Sos, SosIn } from '../src/core/types';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:8000';
 const OUT = process.argv[3] ?? 'E2E_RESULT.md';
 const RIDER = '+447700900001';
 const MECH = '+447700900011';
+const MECH2 = '+447700900012'; // второй верифицированный выездной механик (Ruslan B.) — для проверки выбора другого предложения
 const rows: string[] = [];
 let fails = 0;
 
@@ -107,11 +109,25 @@ async function main() {
   const v1 = await rider.api.sos(sos.id);
   const o = svcOf(v1).offers?.find((x) => x.id === offer.id);
   check('райдер видит цену и время прибытия', !!o && o.price.amount === 900000 && o.eta_min === 20, o ? `${o.price.amount / 100} ${o.price.currency}, ${o.eta_min} мин, статус ${svcOf(v1).status}` : 'нет');
-  await rbox.confirm(`pick:${s.id}`, 'pick', { offer_id: offer.id });
-  const pr = await rbox.send<{ offer_id: string }, Sos>(`pick:${s.id}`, (b, k) => rider.api.pick(s.id, b.offer_id, k));
-  const pr2 = await rider.api.pick(s.id, offer.id, (await rbox.get(`pick:${s.id}`))!.idempotencyKey);
-  check('явный выбор → assigned; повтор выбора с тем же ключом — без второго назначения', svcOf(pr.result as Sos).status === 'assigned' && svcOf(pr2).history.length === 1,
-    `исполнитель ${svcOf(pr.result as Sos).assignment?.executor_name}`);
+
+  // 4б) ВЫБОР ДРУГОГО ПРЕДЛОЖЕНИЯ (QA r2, P2), случай «запрос не дошёл»: выбор A (Ruslan) без сети,
+  //     затем явное подтверждение B (Askar) — сверка с сервером, A не уходит, B — со своим телом и новым ключом
+  const mech2 = await session(MECH2);
+  const offerA = await mech2.api.offer(s.id, 1100000, 35, randomUUID(), 'Второе предложение (e2e)');
+  const offlinePick = { sos: (id: string) => offline.sos(id), pick: (sv: string, of: string, k: string) => offline.pick(sv, of, k) };
+  const a1 = await confirmAndPick(rbox, offlinePick, sos.id, s.id, offerA.id);
+  const kA = a1.kind === 'failed' ? a1.pending?.idempotencyKey : undefined;
+  const midA = svcOf(await rider.api.sos(sos.id));
+  check('выбор A без сети: не отправлен, назначения на сервере нет', a1.kind === 'failed' && !!kA && !midA.assignment, `A = ${offerA.id.slice(0, 8)}… (Ruslan B.)`);
+  const b1 = await confirmAndPick(rbox, rider.api, sos.id, s.id, offer.id);
+  const pr = b1.kind === 'picked' ? b1.sos : null;
+  const kB = b1.kind === 'picked' ? b1.pending.idempotencyKey : '';
+  check('явное подтверждение B после несостоявшегося A → назначен B, A не отправлялся, ключ новый',
+    !!pr && svcOf(pr).status === 'assigned' && svcOf(pr).assignment?.offer_id === offer.id && kB !== kA && svcOf(pr).history.length === 1,
+    pr ? `исполнитель ${svcOf(pr).assignment?.executor_name}, ключ B ${kB.slice(0, 8)}… ≠ A ${kA?.slice(0, 8)}…` : b1.kind);
+  const pr2 = await rider.api.pick(s.id, offer.id, kB);
+  check('явный выбор → assigned; повтор выбора с тем же ключом — без второго назначения', svcOf(pr2).status === 'assigned' && svcOf(pr2).history.length === 1,
+    `исполнитель ${svcOf(pr2).assignment?.executor_name}`);
 
   // 5) механик обновляет статус, райдер видит его после обновления
   const deal = (await mech.api.deals()).find((d) => d.service_id === s.id);
@@ -129,6 +145,24 @@ async function main() {
   check('после перезапуска клиента статус читается с сервера', svcOf(v3).status === 'arrived', `статус ${svcOf(v3).status}`);
   const statuses = v3.events.filter((e) => e.to_status).map((e) => e.to_status).join(' → ');
   check('история статусов с сервера', statuses.endsWith('arrived'), statuses);
+
+  // 7) ВЫБОР ДРУГОГО ПРЕДЛОЖЕНИЯ, случай «ответ потерян после назначения»: отдельная заявка; выбор A дошёл
+  //    и применён, ответ потерян → подтверждение B ничего не отправляет и показывает действующее назначение A
+  const sos2 = await rider.api.createSos({ ...body, description: 'Вторая заявка: потерянный ответ выбора (e2e)' }, randomUUID());
+  const s2 = svcOf(sos2);
+  const oA2 = await mech2.api.offer(s2.id, 1100000, 35, randomUUID(), 'A (e2e)');
+  const oB2 = await mech.api.offer(s2.id, 900000, 20, randomUUID(), 'B (e2e)');
+  const lossyPick = { sos: (id: string) => rider.api.sos(id), pick: (sv: string, of: string, k: string) => lossyApi.pick(sv, of, k) };
+  const a2 = await confirmAndPick(rbox, lossyPick, sos2.id, s2.id, oA2.id);
+  const onServer = svcOf(await rider.api.sos(sos2.id));
+  check('выбор A: запрос дошёл, ответ потерян — клиент не знает результата, на сервере назначен A',
+    a2.kind === 'failed' && onServer.assignment?.offer_id === oA2.id, `${sos2.number}, исполнитель на сервере ${onServer.assignment?.executor_name}`);
+  const b2 = await confirmAndPick(rbox, rider.api, sos2.id, s2.id, oB2.id);
+  const after2 = svcOf(await rider.api.sos(sos2.id));
+  check('подтверждение B после потерянного ответа → B не отправлен, показано действующее назначение A',
+    b2.kind === 'already_assigned' && b2.offerId === oA2.id && after2.assignment?.offer_id === oA2.id && after2.history.length === 1
+      && !(await mech.api.deals()).some((d) => d.service_id === s2.id) && (await rbox.get(`pick:${s2.id}`)) === null,
+    b2.kind === 'already_assigned' ? `показано: ${b2.executor}; у Askar сделки по ${sos2.number} нет` : b2.kind);
 
   const md = [
     '# Этап 17 — сквозной SOS через реальный FastAPI (ядро клиента, две сессии)', '',
