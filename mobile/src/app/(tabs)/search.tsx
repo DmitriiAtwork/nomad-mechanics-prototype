@@ -1,6 +1,7 @@
 // Экран 08 «Поиск услуг» + фильтры (04) в одном списке (этап 18, #24): строка поиска, вид услуги, радиус,
 // «только с точкой на карте», мотоцикл из гаража (совместимость по данным профиля). Результат → карточка (05/06).
 import { router } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -21,6 +22,8 @@ export default function SearchScreen() {
   const M = useMapState();
   const [q, setQ] = useState(M.filters.q);
   const [garage, setGarage] = useState<Vehicle[]>([]);
+  const [online, setOnline] = useState<boolean | null>(null);
+  useEffect(() => NetInfo.addEventListener((x) => setOnline(x.isConnected !== false)), []);
   useEffect(() => { S.api.vehicles().then(setGarage).catch(() => setGarage([])); }, [S]);
   const F = M.filters;
   const active = [F.withPoint && 'точка на карте', F.vehicleId && 'мой мотоцикл', F.radiusKm !== 30 && `${F.radiusKm} км`].filter(Boolean);
@@ -62,6 +65,7 @@ export default function SearchScreen() {
               </Text>
               <DemoTag>ДЕМО-данные</DemoTag>
             </View>
+            {online === false ? <Text testID="search-offline" style={s.err}>Без сети поиск не работает: он идёт на сервере. Ниже — результаты последнего поиска, если были.</Text> : null}
             {M.searchError ? <Text style={s.err}>{M.searchError}</Text> : null}
             <Text style={s.hint}>Центр поиска — центр карты{M.geoDenied ? ' (геопозиция не разрешена — тестовая точка)' : ''}. Записи синтетические.</Text>
           </View>

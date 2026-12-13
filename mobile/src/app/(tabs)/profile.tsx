@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { useSession } from '@/lib/session';
 import { TabHeader } from '@/ui/Chrome';
-import { Btn, Card, Label, Lead, Mono, Row, Screen, Tag } from '@/ui/kit';
+import { Btn, Card, Label, Lead, Mono, Row, Screen } from '@/ui/kit';
 import { T } from '@/ui/theme';
 
 export default function ProfileScreen() {
@@ -24,9 +24,10 @@ export default function ProfileScreen() {
         {isMech
           ? <Btn testID="profile-mechanic" title="Кабинет механика" kind="secondary" onPress={() => { S.setRole('MECHANIC'); router.push('/mechanic'); }} />
           : <Card><Label>Механик</Label><Lead>Анкета и проверка механика — отдельный этап. <Text style={s.tag}>НЕ ПОДКЛЮЧЕНО</Text></Lead></Card>}
+        <Btn testID="profile-offline" title="Офлайн-карты" kind="secondary" onPress={() => router.push('/offline')} />
         <Card>
           <Label>Карта и маршруты</Label>
-          <Lead>Подложка — OpenFreeMap, данные © OpenStreetMap. Офлайн-регионы — отдельная поставка этапа 18. <Tag tone="demo">ПОЗЖЕ</Tag></Lead>
+          <Lead>Подложка онлайн — OpenFreeMap, без сети — скачанный офлайн-регион (Protomaps). Данные © участники OpenStreetMap.</Lead>
         </Card>
         <Btn testID="profile-account" title="Аккаунт и вход" kind="secondary" onPress={() => router.push('/')} />
       </Screen>

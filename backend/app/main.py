@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from . import errors
 from .config import get_settings
 from .idempotency import IdempotencyMiddleware
-from .routers import auth, deals, me, mechanics, quotes, route, sos, system
+from .routers import auth, deals, me, mechanics, offline, quotes, route, sos, system
 
 API_VERSION = '0.18.0'  # 0.18: публичная точка исполнителя, поиск q/with_point, /v1/route (этап 18)
 
@@ -30,7 +30,7 @@ def create_app() -> FastAPI:
     errors.install(app)
     app.add_middleware(IdempotencyMiddleware)
     for r in (system.router, auth.router, me.router, mechanics.router, sos.router, deals.router, quotes.router,
-              route.router):
+              route.router, offline.router):
         app.include_router(r)
     if get_settings().test_contour:
         app.include_router(system.test_router)

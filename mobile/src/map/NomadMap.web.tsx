@@ -5,6 +5,7 @@ import maplibregl, { type GeoJSONSource as GLSource, type Map as GLMap } from 'm
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 import type { LngLat } from '@/core/mapdata';
+import { registerWebProtocols } from './webProtocols';
 import { CLUSTER_PAINT, CLUSTER_TEXT_LAYOUT, LINE_LAYOUT, ME_PAINT, PIN_CORE_PAINT, PIN_DOT_PAINT, ROUTE_CASING, ROUTE_END_FILTER, ROUTE_END_PAINT, ROUTE_LINE_FILTER, ROUTE_PAINT, pinPaint, type FC, type NomadMapProps, type NomadMapRef } from './types';
 
 const EMPTY: FC = { type: 'FeatureCollection', features: [] };
@@ -23,11 +24,13 @@ export const NomadMap = forwardRef<NomadMapRef, NomadMapProps>(function NomadMap
 
   useEffect(() => {
     if (!el.current) return;
-    const m = new maplibregl.Map({ container: el.current, style: p.styleUrl, center: p.initial.center, zoom: p.initial.zoom, attributionControl: { compact: true } });
+    registerWebProtocols();
+    const m = new maplibregl.Map({ container: el.current, style: p.mapStyle as any, center: p.initial.center, zoom: p.initial.zoom, attributionControl: { compact: true } });
     map.current = m;
     (window as any).__nomadMap = m; // для проверок в браузере
     m.on('error', (e: any) => { if (!ready.current && /style|Failed to fetch|NetworkError/i.test(String(e?.error?.message ?? e?.error ?? ''))) latest.current.onStyle('failed'); });
-    m.on('load', () => {
+    let handlersBound = false;
+    m.on('style.load', () => {
       ready.current = true;
       m.addSource('route', { type: 'geojson', data: latest.current.route as any });
       m.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: ROUTE_LINE_FILTER as any, paint: ROUTE_CASING as any, layout: LINE_LAYOUT as any });
@@ -41,6 +44,8 @@ export const NomadMap = forwardRef<NomadMapRef, NomadMapProps>(function NomadMap
       m.addLayer({ id: 'pins-dot', type: 'circle', source: 'mechanics', filter: ['!', ['has', 'point_count']], paint: PIN_DOT_PAINT as any });
       m.addSource('me', { type: 'geojson', data: EMPTY as any });
       m.addLayer({ id: 'me-dot', type: 'circle', source: 'me', paint: ME_PAINT as any });
+      if (handlersBound) { latest.current.onStyle('loaded'); sync(); return; }
+      handlersBound = true;
       m.on('click', 'clusters', async (e: any) => {
         const f = e.features?.[0]; if (!f) return;
         const z = await (m.getSource('mechanics') as GLSource).getClusterExpansionZoom(f.properties.cluster_id);
@@ -71,6 +76,15 @@ export const NomadMap = forwardRef<NomadMapRef, NomadMapProps>(function NomadMap
     for (const k of Object.keys(sel)) m.setPaintProperty('pins', k, sel[k]);
   }
   useEffect(sync, [p.markers, p.route, p.me, p.selectedId]);
+
+  // смена источника подложки (онлайн ↔ офлайн-регион): камера сохраняется, свои слои добавляются заново на style.load
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const m = map.current; if (!m) return;
+    ready.current = false;
+    m.setStyle(p.mapStyle as any, { diff: false });
+  }, [p.mapStyle]);
 
   return createElement('div', { ref: el, 'data-testid': 'nomad-map', style: { position: 'absolute', inset: 0, background: '#0d0e0f' } });
 });

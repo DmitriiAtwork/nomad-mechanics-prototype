@@ -2413,6 +2413,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Service Unavailable
+  /v1/offline/regions:
+    get:
+      tags:
+      - offline
+      summary: Regions
+      operationId: regions_v1_offline_regions_get
+      responses:
+        '200':
+          description: 'Каталог регионов: manifest + адрес файлов'
+          content:
+            application/json:
+              schema: {}
+  /v1/offline/files/{region_id}/{file_path}:
+    get:
+      tags:
+      - offline
+      summary: Region File
+      operationId: region_file_v1_offline_files__region_id___file_path__get
+      parameters:
+      - name: region_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Region Id
+      - name: file_path
+        in: path
+        required: true
+        schema:
+          type: string
+          title: File Path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/test-contour/verification/{account_id}:
     post:
       tags:

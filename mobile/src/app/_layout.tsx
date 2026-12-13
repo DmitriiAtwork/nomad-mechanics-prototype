@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
 import { MapStateProvider } from '@/lib/mapstate';
+import { OfflineProvider } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
 import { FirstRunTeaser } from '@/ui/FirstRunTeaser';
 import { AndroidSystemBars } from '@/ui/SystemBars';
@@ -24,6 +25,7 @@ export default function RootLayout() {
         <AndroidSystemBars />
         <Ready>
         <MapStateProvider>
+        <OfflineProvider>
         <Stack screenOptions={{
           headerStyle: { backgroundColor: T.bg }, headerTintColor: T.ink, headerShadowVisible: false,
           contentStyle: { backgroundColor: T.bg }, headerTitleStyle: { fontWeight: '600' },
@@ -35,7 +37,9 @@ export default function RootLayout() {
           <Stack.Screen name="mechanic/index" options={{ title: 'Кабинет механика' }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="m/[id]" options={{ title: 'Карточка исполнителя' }} />
+          <Stack.Screen name="offline" options={{ title: 'Офлайн-карты' }} />
         </Stack>
+        </OfflineProvider>
         </MapStateProvider>
         </Ready>
         <Teaser />

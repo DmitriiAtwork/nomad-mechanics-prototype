@@ -13,6 +13,8 @@ import {
 import type { ServiceKind } from '@/core/types';
 import { GEO_TEXT, locateMe } from '@/lib/geo';
 import { useMapState } from '@/lib/mapstate';
+import { useOffline } from '@/lib/offline';
+import { baseSource, baseSourceText } from '@/core/offline';
 import { useSession } from '@/lib/session';
 import { NomadMap } from '@/map/NomadMap';
 import { MAP_STYLE_URL, type NomadMapRef } from '@/map/types';
@@ -34,6 +36,20 @@ export default function MapScreen() {
   const [routing, setRouting] = useState(false);
   const [q, setQ] = useState(M.filters.q);
   const [initial] = useState(() => M.camera); // камера восстанавливается при возврате на экран
+  const O = useOffline();
+  // #25: без сети подложка — скачанный офлайн-регион (стиль с локальными файлами); камера при смене не сбрасывается
+  const [regionStyle, setRegionStyle] = useState<{ id: string; style: object } | null>(null);
+  const src = baseSource({ online, regions: O.installed, center: M.camera.center, current: regionStyle?.id });
+  const wantRegion = src.kind === 'region' ? src.region.id : null;
+  const { styleOf } = O;
+  useEffect(() => {
+    if (!wantRegion || regionStyle?.id === wantRegion) return;
+    let alive = true;
+    styleOf(wantRegion).then((st) => { if (alive && st) setRegionStyle({ id: wantRegion, style: st }); });
+    return () => { alive = false; };
+  }, [wantRegion, regionStyle?.id, styleOf]);
+  const offlineRegion = src.kind === 'region' && regionStyle?.id === src.region.id;
+  const mapStyle = offlineRegion ? regionStyle!.style : MAP_STYLE_URL;
 
   useEffect(() => NetInfo.addEventListener((s) => setOnline(s.isConnected !== false)), []);
   const { search, hits, filters } = M;
@@ -70,6 +86,15 @@ export default function MapScreen() {
   useEffect(() => {
     if (pendingRoute && pendingRoute.n !== handled.current) { handled.current = pendingRoute.n; buildRoute(pendingRoute.id); }
   }, [pendingRoute, buildRoute]);
+  // «Показать на карте» из «Офлайн-карт»
+  const { flyRequest } = M;
+  const flown = useRef(0);
+  useEffect(() => {
+    if (!flyRequest || flyRequest.n === flown.current) return;
+    flown.current = flyRequest.n;
+    const t = setTimeout(() => map.current?.flyTo(flyRequest.center, flyRequest.zoom), 300);
+    return () => clearTimeout(t);
+  }, [flyRequest]);
   // весь маршрут в кадре — после того, как экран карты снова на переднем плане и линия передана карте
   useEffect(() => {
     const b = M.route ? boundsOf(M.route.route.geometry) : null;
@@ -94,7 +119,7 @@ export default function MapScreen() {
 
   return (
     <View style={s.root} testID="map-screen">
-      <NomadMap ref={map} styleUrl={MAP_STYLE_URL} initial={initial} markers={markers} route={routeFc} selectedId={M.selectedId}
+      <NomadMap ref={map} mapStyle={mapStyle} initial={initial} markers={markers} route={routeFc} selectedId={M.selectedId}
         me={M.myPos} onMarker={(id) => { M.select(id); setNote(null); }} onMapPress={() => M.select(null)}
         onCamera={M.setCamera} onStyle={(st) => setStyle((o) => (st === 'loaded' ? { loaded: true, failed: false } : { ...o, failed: true }))} />
 
@@ -123,12 +148,21 @@ export default function MapScreen() {
 
       <View style={s.bottom} pointerEvents="box-none">
         <View style={s.statusRow} pointerEvents="none">
-          <Text testID="map-data-state" numberOfLines={1} style={[s.pill, dataState === 'none' && { borderColor: T.red, color: T.ink }]}>
-            {dataState === 'network' ? '● ' : dataState === 'loading' ? '' : '○ '}{mapDataText(dataState, MAP_STYLE_URL)}
-          </Text>
+          {src.kind === 'online' ? (
+            <Text testID="map-data-state" numberOfLines={1} style={[s.pill, dataState === 'none' && { borderColor: T.red, color: T.ink }]}>
+              {dataState === 'network' ? '● ' : dataState === 'loading' ? '' : '○ '}{mapDataText(dataState, MAP_STYLE_URL)}
+            </Text>
+          ) : (
+            <Text testID="map-data-state" numberOfLines={3} style={[s.pill, (src.kind === 'none' || (src.kind === 'region' && src.outside)) && { borderColor: T.busy, color: T.ink }]}>
+              {src.kind === 'region' && !src.outside ? '◆ ' : '○ '}{src.kind === 'region' && !offlineRegion ? 'Загрузка офлайн-региона…' : baseSourceText(src)}
+            </Text>
+          )}
           <DemoTag>ДЕМО-объекты</DemoTag>
         </View>
         <View style={s.sheet} testID="map-sheet">
+          {online === false ? (
+            <Text testID="offline-limits" style={s.note}>Без сети: поиск, карточки, маршрут и SOS недоступны — им нужен сервер. SOS не отправится и не встанет в очередь — отправка только вручную при связи.</Text>
+          ) : null}
           {note ? <Text testID="map-note" style={s.note}>{note}</Text> : null}
           {M.route ? (
             <View testID="route-summary">

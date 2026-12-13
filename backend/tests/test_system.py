@@ -53,6 +53,7 @@ def test_openapi_published(client):
     s = client.get('/v1/openapi.json').json()
     assert s['info']['version'] == '0.18.0'
     for p in ('/v1/sos', '/v1/services/{service_id}/pick', '/v1/deals/{deal_id}/approve', '/v1/mechanics/search',
-              '/v1/test-contour/verification/{account_id}', '/v1/route', '/v1/route/config'):
+              '/v1/test-contour/verification/{account_id}', '/v1/route', '/v1/route/config',
+              '/v1/offline/regions', '/v1/offline/files/{region_id}/{file_path}'):
         assert p in s['paths'], p
     assert 'Money' in s['components']['schemas'] and 'Error' in s['components']['schemas']

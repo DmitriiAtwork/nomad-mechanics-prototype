@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -23,9 +23,9 @@ const config: ExpoConfig = {
     }
   },
   "android": {
-    // 0.18.0 (6) — этап 18, #24: каркас, карта MapLibre/OpenFreeMap, поиск, карточка, маршрут «В NOMAD».
-    // Включает 0.17.4 (5): клавиатура, иконка, тёмный запуск, микротизер, автоскрытие панели. Ставится поверх 0.17.x
-    "versionCode": 6,
+    // 0.18.1 (7) — этап 18, #25: офлайн-регионы (PMTiles, «Офлайн-карты»). Включает 0.18.0 (6) — #24: каркас,
+    // карта, поиск, карточка, маршрут — и всё из 0.17.x. Ставится обновлением поверх 0.18.0
+    "versionCode": 7,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",

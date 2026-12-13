@@ -21,6 +21,8 @@ type Ctx = {
   geoDenied: boolean; setGeoDenied: (v: boolean) => void;
   // «В NOMAD» из карточки: запрос маршрута, который выполнит экран карты после возврата на него
   pendingRoute: { id: string; n: number } | null; requestRoute: (mechanicId: string) => void;
+  // «Показать на карте» (офлайн-регион): перелёт камеры при следующем показе карты
+  flyRequest: { center: LngLat; zoom: number; n: number } | null; requestFly: (center: LngLat, zoom: number) => void;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -38,6 +40,8 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
   const [myPos, setMyPos] = useState<LngLat | null>(null);
   const [geoDenied, setGeoDenied] = useState(false);
   const [pendingRoute, setPending] = useState<{ id: string; n: number } | null>(null);
+  const [flyRequest, setFly] = useState<{ center: LngLat; zoom: number; n: number } | null>(null);
+  const requestFly = useCallback((center: LngLat, zoom: number) => setFly((o) => ({ center, zoom, n: (o?.n ?? 0) + 1 })), []);
   const requestRoute = useCallback((id: string) => setPending((o) => ({ id, n: (o?.n ?? 0) + 1 })), []);
   const seq = useRef(0);
 
@@ -63,8 +67,8 @@ export function MapStateProvider({ children }: { children: ReactNode }) {
 
   const v = useMemo<Ctx>(() => ({
     camera, setCamera, filters, setFilters, hits, searching, searchError, search, selectedId, select,
-    route, setRoute, myPos, setMyPos, geoDenied, setGeoDenied, pendingRoute, requestRoute,
-  }), [requestRoute, camera, setCamera, filters, setFilters, hits, searching, searchError, search, selectedId, route, myPos, geoDenied, pendingRoute]);
+    route, setRoute, myPos, setMyPos, geoDenied, setGeoDenied, pendingRoute, requestRoute, flyRequest, requestFly,
+  }), [requestRoute, requestFly, flyRequest, camera, setCamera, filters, setFilters, hits, searching, searchError, search, selectedId, route, myPos, geoDenied, pendingRoute]);
   return <C.Provider value={v}>{children}</C.Provider>;
 }
 

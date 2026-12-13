@@ -91,6 +91,10 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo run:android --variant rele
 
 Проверки без устройства: `python ../backend/scripts/fake_osrm.py 5005` + API с `ROUTER_URL=http://127.0.0.1:5005`, веб-рендер со стилем `EXPO_PUBLIC_MAP_STYLE_URL=http://127.0.0.1:8081/test-style.json` и `python scripts/ui_map_check.py http://127.0.0.1:8081 <каталог> ../backend/scripts/fake_osrm.py ../backend/.venv/bin/python`.
 
+### Офлайн-регионы (#25, 0.18.1)
+
+Профиль → «Офлайн-карты»: регион PMTiles с нашего API, прогресс, повтор, удаление; без сети подложка — скачанный регион. 0.18.1 (versionCode 7) ставится поверх 0.18.0. Подготовка региона — `node tools/offline/build_region.mjs …` (Алматы — из сборки Protomaps, тестовый — `--test-firenze`), проверка в браузере — `python scripts/ui_offline_check.py http://127.0.0.1:8081 <каталог>`. Подробно — `docs/stage-18/OFFLINE.md`.
+
 ## 4. iOS
 
 | Цель | Что нужно |

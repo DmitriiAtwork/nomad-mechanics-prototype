@@ -4,7 +4,7 @@ import type { LngLat } from '@/core/mapdata';
 
 export type FC = { type: 'FeatureCollection'; features: unknown[] };
 export type NomadMapProps = {
-  styleUrl: string;
+  mapStyle: string | object;           // URL стиля (OpenFreeMap) или объект стиля офлайн-региона
   initial: { center: LngLat; zoom: number };
   markers: FC;
   route: FC;

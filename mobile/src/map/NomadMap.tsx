@@ -15,7 +15,7 @@ export const NomadMap = forwardRef<NomadMapRef, NomadMapProps>(function NomadMap
   }));
   const me = p.me ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p.me } }] } : null;
   return (
-    <Map style={{ flex: 1 }} mapStyle={p.styleUrl} logo={false} compass={false} attribution attributionPosition={{ bottom: 6, left: 6 } as any}
+    <Map style={{ flex: 1 }} mapStyle={p.mapStyle as any} logo={false} compass={false} attribution attributionPosition={{ bottom: 6, left: 6 } as any}
       onPress={() => p.onMapPress?.()}
       onRegionDidChange={(e: any) => { const v = e.nativeEvent; p.onCamera({ center: v.center as LngLat, zoom: v.zoom }); }}
       onDidFinishLoadingStyle={() => p.onStyle('loaded')} onDidFailLoadingMap={() => p.onStyle('failed')}>

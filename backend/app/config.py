@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     route_allow_device_origin: bool = False
     route_synthetic_origin_lat: float = 43.2380
     route_synthetic_origin_lon: float = 76.9450
+    # офлайн-регионы (этап 18, #25): папка с собранными регионами (mobile/tools/offline/build_region.mjs)
+    offline_dir: str = 'offline_data'
 
     @property
     def test_contour(self) -> bool:

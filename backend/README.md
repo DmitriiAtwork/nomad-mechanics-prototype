@@ -64,6 +64,10 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 `ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
 
+## Офлайн-регионы (этап 18, #25)
+
+`GET /v1/offline/regions` — каталог собранных регионов (manifest.json каждой папки), `GET /v1/offline/files/<id>/<файл>` — только файлы из манифеста, с поддержкой Range. Папка — `OFFLINE_DIR` (по умолчанию `backend/offline_data/`, в git не попадает). Сборка региона — `mobile/tools/offline/build_region.mjs`, порядок и источники — `docs/stage-18/OFFLINE.md`.
+
 ## Синтетические участники (`python -m app.seed`)
 
 | Ключ | Телефон | Роль | Профиль |
@@ -90,7 +94,7 @@ app/rules.py         таблицы статусов (R-STATUS, R-ORDER, D-037)
 app/logic.py         серверные проверки и сборка ответов
 app/money.py         K15: сбор 5% и комиссия 10% из fee_schedule, тиын
 app/idempotency.py   Idempotency-Key
-app/routers/         auth, me (профиль, гараж), mechanics (поиск), sos, deals, quotes, route (этап 18), system (health, тестовый контур)
+app/routers/         auth, me (профиль, гараж), mechanics (поиск), sos, deals, quotes, route и offline (этап 18), system (health, тестовый контур)
 migrations/          Alembic
 tests/               интеграционные тесты
 scripts/             локальная БД, перезапуск, примеры, OpenAPI
