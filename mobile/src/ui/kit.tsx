@@ -1,18 +1,33 @@
 // Базовые элементы интерфейса в стиле прототипа (DS 1.0.2): карточки, кнопки, метки, поля, баннеры.
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { useContext, type ReactNode } from 'react';
+import {
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  type TextInputProps,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { T } from './theme';
 
+// Клавиатура (#20, раунд 3, QA r2 P2): в Expo SDK 58 Android работает edge-to-edge, и окно больше НЕ сжимается
+// под клавиатуру (adjustResize не действует) — без своей обработки нижняя часть формы («Далее») оставалась под ней.
+// KeyboardAvoidingView с behavior="padding" на Android и iOS (рекомендация Expo для edge-to-edge) добавляет снизу
+// отступ высотой с клавиатуру: ScrollView укорачивается и прокручивается до последней кнопки; после закрытия
+// клавиатуры отступ снимается — обычная геометрия. Смещение — высота заголовка Stack (включает строку состояния).
+// softwareKeyboardLayoutMode не «pan» — иначе поле поднималось бы дважды. На web клавиатура системная — без обработки.
+export const KEYBOARD_BEHAVIOR = Platform.OS === 'web' ? undefined : ('padding' as const);
+
 export function Screen({ children, onRefresh, refreshing }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
+  const header = useContext(HeaderHeightContext) ?? 0;
   return (
-    <SafeAreaView style={s.safe} edges={['bottom']}>
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={T.ink} /> : undefined}>
-        {children}
-      </ScrollView>
-    </SafeAreaView>
+    <KeyboardAvoidingView style={s.safe} behavior={KEYBOARD_BEHAVIOR} keyboardVerticalOffset={header}>
+      <SafeAreaView style={s.safe} edges={['bottom']}>
+        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={T.ink} /> : undefined}>
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.17.3",
+  "version": "0.17.4",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -21,9 +21,9 @@ const config: ExpoConfig = {
     }
   },
   "android": {
-    // 0.17.3 (4) — #22 фирменная иконка, экран запуска, микротизер + #20 раунд 2 (панель навигации);
-    // ставится поверх 0.17.0 (1) … 0.17.2 (3)
-    "versionCode": 4,
+    // 0.17.4 (5) — #20 раунд 3: клавиатура не закрывает нижние кнопки форм (edge-to-edge);
+    // включает 0.17.3 (4): иконка, тёмный запуск, микротизер, автоскрытие панели. Ставится поверх 0.17.0–0.17.3
+    "versionCode": 5,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",
