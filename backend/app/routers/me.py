@@ -63,6 +63,12 @@ def put_mp(body: MechanicProfileIn, db: DB, me: Me):
     for k in ('display_name', 'about', 'formats', 'classes', 'powertrains', 'radius_km', 'price_from'):
         setattr(p, k, d[k])
     p.base = wkt(d['base']['lat'], d['base']['lon'])
+    # этап 18: публичные точка и адрес меняются, только если переданы (клиенты этапа 16 их не знают — не стираем)
+    if 'public_point' in body.model_fields_set:
+        pp = d['public_point']
+        p.public_point = wkt(pp['lat'], pp['lon']) if pp else None
+    if 'public_address' in body.model_fields_set:
+        p.public_address = (d['public_address'] or '').strip() or None
     if p.verification in ('rejected',):
         p.verification = 'draft'
     db.commit()

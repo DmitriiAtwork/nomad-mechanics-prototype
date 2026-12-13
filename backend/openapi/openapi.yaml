@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.16.0
+  version: 0.18.0
 paths:
   /v1/health:
     get:
@@ -842,6 +842,26 @@ paths:
           - type: string
           - type: 'null'
           title: Powertrain
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 60
+          - type: 'null'
+          description: 'Этап 18: часть имени или описания'
+          title: Q
+        description: 'Этап 18: часть имени или описания'
+      - name: with_point
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: 'Этап 18: только с опубликованной точкой (для карты)'
+          default: false
+          title: With Point
+        description: 'Этап 18: только с опубликованной точкой (для карты)'
       - name: authorization
         in: header
         required: false
@@ -2262,6 +2282,137 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Unprocessable Content
+  /v1/route/config:
+    get:
+      tags:
+      - route
+      summary: Route Config
+      operationId: route_config_v1_route_config_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteConfig'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Service Unavailable
+  /v1/route:
+    get:
+      tags:
+      - route
+      summary: Build Route
+      operationId: build_route_v1_route_get
+      parameters:
+      - name: mechanic_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Mechanic Id
+      - name: from_lat
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 90
+            minimum: -90
+          - type: 'null'
+          title: From Lat
+      - name: from_lon
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+            maximum: 180
+            minimum: -180
+          - type: 'null'
+          title: From Lon
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Service Unavailable
   /v1/test-contour/verification/{account_id}:
     post:
       tags:
@@ -2790,6 +2941,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Money'
           - type: 'null'
+        public_point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+          description: Опубликованная точка; null — точка не опубликована
+        public_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Public Address
+          description: Опубликованный адрес; null — адрес не опубликован
         verification:
           type: string
           title: Verification
@@ -2876,6 +3038,18 @@ components:
           - type: 'null'
           title: Price From
           description: Тиын
+        public_point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+          description: Публичная точка для карты и маршрута (этап 18); не база
+        public_address:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Public Address
+          description: Публичный адрес (этап 18)
       additionalProperties: false
       type: object
       required:
@@ -2924,6 +3098,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Money'
           - type: 'null'
+        public_point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+          description: Опубликованная точка; null — точка не опубликована
+        public_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Public Address
+          description: Опубликованный адрес; null — адрес не опубликован
       type: object
       required:
       - id
@@ -3217,6 +3402,73 @@ components:
       required:
       - refresh_token
       title: RefreshIn
+    RouteConfig:
+      properties:
+        provider:
+          type: string
+          title: Provider
+          description: '''none'' — поставщик не настроен; иначе имя OSRM-совместимого поставщика'
+        available:
+          type: boolean
+          title: Available
+        allow_device_origin:
+          type: boolean
+          title: Allow Device Origin
+          description: 'false: старт маршрута — синтетическая точка; геопозиция устройства поставщику не передаётся (до решения
+            владельца)'
+        synthetic_origin:
+          $ref: '#/components/schemas/Point'
+        attribution:
+          type: string
+          title: Attribution
+      type: object
+      required:
+      - provider
+      - available
+      - allow_device_origin
+      - synthetic_origin
+      - attribution
+      title: RouteConfig
+    RouteOut:
+      properties:
+        provider:
+          type: string
+          title: Provider
+        distance_m:
+          type: integer
+          title: Distance M
+        duration_s:
+          type: integer
+          title: Duration S
+        origin:
+          $ref: '#/components/schemas/Point'
+        destination:
+          $ref: '#/components/schemas/Point'
+        origin_synthetic:
+          type: boolean
+          title: Origin Synthetic
+        geometry:
+          items:
+            items:
+              type: number
+            type: array
+          type: array
+          title: Geometry
+          description: Линия маршрута [[lon, lat], …] по дорожной сети
+        attribution:
+          type: string
+          title: Attribution
+      type: object
+      required:
+      - provider
+      - distance_m
+      - duration_s
+      - origin
+      - destination
+      - origin_synthetic
+      - geometry
+      - attribution
+      title: RouteOut
     SearchHit:
       properties:
         id:
@@ -3257,6 +3509,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Money'
           - type: 'null'
+        public_point:
+          anyOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+          description: Опубликованная точка; null — точка не опубликована
+        public_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Public Address
+          description: Опубликованный адрес; null — адрес не опубликован
         distance_m:
           type: integer
           title: Distance M

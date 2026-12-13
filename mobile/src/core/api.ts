@@ -1,6 +1,7 @@
 // Клиент REST API /v1. Без зависимостей от React Native — проверяется в Node (tests/, scripts/e2e_sos.ts).
 import type {
-  Deal, ExecutorAction, FeedItem, Me, MechanicOwn, Offer, OtpRequestOut, Sos, SosIn, Tokens, Vehicle,
+  Deal, ExecutorAction, FeedItem, Me, MechanicOwn, MechanicPublic, Offer, OtpRequestOut, Point, RouteConfig, RouteOut,
+  SearchHit, SearchParams, Sos, SosIn, Tokens, Vehicle,
 } from './types';
 
 /** Сервер ответил ошибкой в едином формате {code, message, details}. */
@@ -83,6 +84,18 @@ export class Api {
     return this.call<Sos>('POST', `/v1/services/${serviceId}/pick`, { offer_id: offerId }, key);
   }
   // механик
+  // этап 18: карта, поиск, карточка, маршрут
+  search(p: SearchParams) {
+    const qs = Object.entries(p).filter(([, v]) => v !== undefined && v !== '' && v !== false)
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
+    return this.call<SearchHit[]>('GET', `/v1/mechanics/search?${qs}`);
+  }
+  mechanic(id: string) { return this.call<MechanicPublic>('GET', `/v1/mechanics/${id}`); }
+  routeConfig() { return this.call<RouteConfig>('GET', '/v1/route/config'); }
+  route(mechanicId: string, from?: Point | null) {
+    const f = from ? `&from_lat=${from.lat}&from_lon=${from.lon}` : '';
+    return this.call<RouteOut>('GET', `/v1/route?mechanic_id=${encodeURIComponent(mechanicId)}${f}`);
+  }
   feed() { return this.call<FeedItem[]>('GET', '/v1/mechanic/feed'); }
   offer(serviceId: string, price: number, etaMin: number, key: string, comment = '') {
     return this.call<Offer>('POST', `/v1/services/${serviceId}/offers`, { price, eta_min: etaMin, comment }, key);

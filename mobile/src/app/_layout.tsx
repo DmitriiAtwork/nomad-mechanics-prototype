@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
+import { MapStateProvider } from '@/lib/mapstate';
 import { SessionProvider, useSession } from '@/lib/session';
 import { FirstRunTeaser } from '@/ui/FirstRunTeaser';
 import { AndroidSystemBars } from '@/ui/SystemBars';
@@ -22,6 +23,7 @@ export default function RootLayout() {
         <StatusBar style="light" />
         <AndroidSystemBars />
         <Ready>
+        <MapStateProvider>
         <Stack screenOptions={{
           headerStyle: { backgroundColor: T.bg }, headerTintColor: T.ink, headerShadowVisible: false,
           contentStyle: { backgroundColor: T.bg }, headerTitleStyle: { fontWeight: '600' },
@@ -31,7 +33,10 @@ export default function RootLayout() {
           <Stack.Screen name="rider/new" options={{ title: 'SOS · выездной механик' }} />
           <Stack.Screen name="rider/sos/[id]" options={{ title: 'Заявка' }} />
           <Stack.Screen name="mechanic/index" options={{ title: 'Кабинет механика' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="m/[id]" options={{ title: 'Карточка исполнителя' }} />
         </Stack>
+        </MapStateProvider>
         </Ready>
         <Teaser />
       </SessionProvider>

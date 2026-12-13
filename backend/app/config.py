@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     refresh_token_days: int = 30
     otp_attempts: int = 5
     otp_ttl_minutes: int = 5
+    # маршруты (этап 18, R-ROUTE-2): OSRM-совместимый поставщик; пусто — маршрутизация не настроена
+    router_url: str = ''
+    router_name: str = 'osrm'
+    router_attribution: str = 'Маршрут: OSRM · данные © участники OpenStreetMap'
+    router_timeout_s: float = 8.0
+    # false (по умолчанию): старт маршрута — синтетическая точка, геопозиция устройства поставщику не передаётся.
+    # Передача реальных координат стороннему поставщику — только по решению владельца.
+    route_allow_device_origin: bool = False
+    route_synthetic_origin_lat: float = 43.2380
+    route_synthetic_origin_lon: float = 76.9450
 
     @property
     def test_contour(self) -> bool:

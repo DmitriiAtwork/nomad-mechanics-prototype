@@ -85,6 +85,12 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo run:android --variant rele
 
 Фирменная иконка из утверждённой эмблемы и экран запуска на `#080808` — нативные ресурсы, нужна новая APK. Микротизер показывается один раз при первом открытии чистой установки. Ресурсы генерирует `python3 tools/make_brand_assets.py`. Шаги проверки — `docs/stage-17/BRAND_LAUNCH.md`. 0.17.3 (versionCode 4) ставится поверх 0.17.0–0.17.2. Клавиатура в формах (#20, раунд 3) — 0.17.4 (versionCode 5): общий `Screen` поднимает содержимое над клавиатурой, т. к. при edge-to-edge окно под неё не сжимается.
 
+### Этап 18: карта, поиск, карточка, маршрут (#24, 0.18.0)
+
+Вкладки «Карта · Поиск · Чат · Профиль», карта MapLibre Native со стилем OpenFreeMap (`EXPO_PUBLIC_MAP_STYLE_URL` — другой стиль), маркеры с кластерами, публичная карточка исполнителя, «Маршрут» → «В NOMAD» (линия от сервера `/v1/route`) или внешняя карта. Новые нативные модули (`@maplibre/maplibre-react-native`, `expo-location`) — нужна новая APK. 0.18.0 (versionCode 6) ставится поверх 0.17.x. Backend для маршрутов по дорогам: `ROUTER_URL=https://router.project-osrm.org` (только синтетические точки). Проверка — `docs/stage-18/README.md`.
+
+Проверки без устройства: `python ../backend/scripts/fake_osrm.py 5005` + API с `ROUTER_URL=http://127.0.0.1:5005`, веб-рендер со стилем `EXPO_PUBLIC_MAP_STYLE_URL=http://127.0.0.1:8081/test-style.json` и `python scripts/ui_map_check.py http://127.0.0.1:8081 <каталог> ../backend/scripts/fake_osrm.py ../backend/.venv/bin/python`.
+
 ## 4. iOS
 
 | Цель | Что нужно |

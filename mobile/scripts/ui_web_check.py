@@ -64,7 +64,9 @@ async def main():
         await login(r, '+447700900001', 'rider')
         ok('rider: вход по тестовому коду и выбор роли', 'Райдер' in await body(r))
         await (await tid(r, 'role-rider')).click()
-        await r.wait_for_timeout(800)
+        await r.wait_for_timeout(1500)  # этап 18: роль «Райдер» открывает карту; SOS — отдельная кнопка
+        await (await tid(r, 'sos-map')).click()
+        await r.wait_for_timeout(1000)
         await (await tid(r, 'new-sos')).click()
         await r.wait_for_timeout(800)
         await (await tid(r, 'description')).fill('Слетела цепь (веб-рендер)')
@@ -140,7 +142,9 @@ async def main():
         d.on('pageerror', lambda e: errs.append(str(e)))
         await login(d, '+447700900001', 'device_rider')
         await (await tid(d, 'role-rider')).click()
-        await d.wait_for_timeout(800)
+        await d.wait_for_timeout(1500)  # этап 18: роль «Райдер» открывает карту; SOS — отдельная кнопка
+        await (await tid(d, 'sos-map')).click()
+        await d.wait_for_timeout(1000)
         await (await tid(d, 'new-sos')).click()
         await d.wait_for_timeout(800)
         await (await tid(d, 'description')).fill('Черновик на общем устройстве')

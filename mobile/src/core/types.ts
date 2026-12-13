@@ -19,6 +19,20 @@ export type Me = {
 export type MechanicPublic = {
   id: string; display_name: string; about: string; formats: string[]; classes: string[]; powertrains: string[];
   radius_km: number; available: boolean; verified: boolean; price_from: Money | null;
+  // этап 18: опубликованные точка и адрес; null — не опубликованы (старые ответы API могут их не содержать)
+  public_point?: Point | null; public_address?: string | null;
+};
+export type SearchHit = MechanicPublic & { distance_m: number; compatibility: 'match' | 'needs_confirmation' };
+export type SearchParams = {
+  lat: number; lon: number; radius_km?: number; kind?: ServiceKind; q?: string; with_point?: boolean;
+  vclass?: string; powertrain?: string; vehicle_id?: string;
+};
+export type RouteConfig = {
+  provider: string; available: boolean; allow_device_origin: boolean; synthetic_origin: Point; attribution: string;
+};
+export type RouteOut = {
+  provider: string; distance_m: number; duration_s: number; origin: Point; destination: Point;
+  origin_synthetic: boolean; geometry: [number, number][]; attribution: string;
 };
 export type MechanicOwn = MechanicPublic & { verification: string; base: Point | null };
 export type Vehicle = {

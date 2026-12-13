@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from . import errors
 from .config import get_settings
 from .idempotency import IdempotencyMiddleware
-from .routers import auth, deals, me, mechanics, quotes, sos, system
+from .routers import auth, deals, me, mechanics, quotes, route, sos, system
 
-API_VERSION = '0.16.0'
+API_VERSION = '0.18.0'  # 0.18: публичная точка исполнителя, поиск q/with_point, /v1/route (этап 18)
 
 DESCRIPTION = """
 REST API NOMAD MECHANICS, версия `/v1`. Только локальное окружение и синтетические данные (этап 16).
@@ -29,7 +29,8 @@ def create_app() -> FastAPI:
                   openapi_url='/v1/openapi.json', docs_url='/v1/docs', redoc_url=None)
     errors.install(app)
     app.add_middleware(IdempotencyMiddleware)
-    for r in (system.router, auth.router, me.router, mechanics.router, sos.router, deals.router, quotes.router):
+    for r in (system.router, auth.router, me.router, mechanics.router, sos.router, deals.router, quotes.router,
+              route.router):
         app.include_router(r)
     if get_settings().test_contour:
         app.include_router(system.test_router)

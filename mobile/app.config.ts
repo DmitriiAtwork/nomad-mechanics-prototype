@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.17.4",
+  "version": "0.18.0",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -17,13 +17,15 @@ const config: ExpoConfig = {
     "infoPlist": {
       "NSAppTransportSecurity": {
         "NSAllowsLocalNetworking": true
-      }
+      },
+      // этап 18: проверка, установлено ли приложение Google Maps (иначе — веб-версия)
+      "LSApplicationQueriesSchemes": ["comgooglemaps"]
     }
   },
   "android": {
-    // 0.17.4 (5) — #20 раунд 3: клавиатура не закрывает нижние кнопки форм (edge-to-edge);
-    // включает 0.17.3 (4): иконка, тёмный запуск, микротизер, автоскрытие панели. Ставится поверх 0.17.0–0.17.3
-    "versionCode": 5,
+    // 0.18.0 (6) — этап 18, #24: каркас, карта MapLibre/OpenFreeMap, поиск, карточка, маршрут «В NOMAD».
+    // Включает 0.17.4 (5): клавиатура, иконка, тёмный запуск, микротизер, автоскрытие панели. Ставится поверх 0.17.x
+    "versionCode": 6,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",
@@ -62,6 +64,16 @@ const config: ExpoConfig = {
     // #20, раунд 2: режим «показ по свайпу и автоскрытие» задаётся нативно в MainActivity
     // (onCreate и каждый возврат фокуса окну), а не только из JS — см. plugins/withImmersiveNavigationBar.js
     "./plugins/withImmersiveNavigationBar",
+    // этап 18: нативная карта MapLibre (тайлы OpenFreeMap) и геопозиция только «при использовании»
+    "@maplibre/maplibre-react-native",
+    [
+      "expo-location",
+      {
+        "locationWhenInUsePermission": "NOMAD показывает вашу точку на карте и ищет помощь рядом. Координаты не передаются сторонним сервисам без вашего согласия.",
+        "isAndroidBackgroundLocationEnabled": false,
+        "isIosBackgroundLocationEnabled": false
+      }
+    ],
     // #22: экран запуска — оригинальная эмблема на Carbon Black #080808 (раньше фон был белым — светлая вспышка)
     [
       "expo-splash-screen",

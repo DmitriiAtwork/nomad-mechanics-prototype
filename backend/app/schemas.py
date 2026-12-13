@@ -90,6 +90,8 @@ class MechanicProfileIn(Strict):
     base: Point
     radius_km: int = Field(20, ge=1, le=300)
     price_from: int | None = Field(None, ge=0, description='Тиын')
+    public_point: Point | None = Field(None, description='Публичная точка для карты и маршрута (этап 18); не база')
+    public_address: str | None = Field(None, max_length=200, description='Публичный адрес (этап 18)')
 
 
 class MechanicPublic(BaseModel):
@@ -104,6 +106,8 @@ class MechanicPublic(BaseModel):
     available: bool
     verified: bool
     price_from: Money | None = None
+    public_point: Point | None = Field(None, description='Опубликованная точка; null — точка не опубликована')
+    public_address: str | None = Field(None, description='Опубликованный адрес; null — адрес не опубликован')
 
 
 class MechanicOwn(MechanicPublic):
@@ -343,3 +347,24 @@ class VerificationDecision(Strict):
 
 
 KINDS = SERVICE_KINDS
+
+
+# ---------- маршрут (этап 18, R-ROUTE-2) ----------
+class RouteConfig(BaseModel):
+    provider: str = Field(description="'none' — поставщик не настроен; иначе имя OSRM-совместимого поставщика")
+    available: bool
+    allow_device_origin: bool = Field(description='false: старт маршрута — синтетическая точка; геопозиция '
+                                                  'устройства поставщику не передаётся (до решения владельца)')
+    synthetic_origin: Point
+    attribution: str
+
+
+class RouteOut(BaseModel):
+    provider: str
+    distance_m: int
+    duration_s: int
+    origin: Point
+    destination: Point
+    origin_synthetic: bool
+    geometry: list[list[float]] = Field(description='Линия маршрута [[lon, lat], …] по дорожной сети')
+    attribution: str

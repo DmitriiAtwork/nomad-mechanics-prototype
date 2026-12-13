@@ -107,6 +107,9 @@ class MechanicProfile(Base):
     classes: Mapped[list[str]] = mapped_column(ARRAY(String(24)), default=list)       # обслуживаемые классы
     powertrains: Mapped[list[str]] = mapped_column(ARRAY(String(8)), default=list)    # ice / ev / hybrid
     base = mapped_column(Geography('POINT', srid=4326, spatial_index=False), nullable=True)
+    # этап 18 (#24): публичная точка и адрес — только то, что исполнитель сам опубликовал для карты и маршрута
+    public_point = mapped_column(Geography('POINT', srid=4326, spatial_index=False), nullable=True)
+    public_address: Mapped[str | None] = mapped_column(String(200), nullable=True)
     radius_km: Mapped[int] = mapped_column(Integer, default=20)
     available: Mapped[bool] = mapped_column(Boolean, default=False)
     verification: Mapped[str] = mapped_column(String(10), default='draft')

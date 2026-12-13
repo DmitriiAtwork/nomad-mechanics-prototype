@@ -32,7 +32,28 @@ PEOPLE = [
      (['tow'], [], ['ice', 'ev', 'hybrid'], (43.2500, 76.9900), 60, 1_800_000, 'approved')),
     ('marat', '+447700900016', 'Marat (на проверке)',
      (['mobile'], [], ['ice'], (43.2400, 76.9400), 20, None, 'review')),
+    # этап 18 (#24): плотная группа мастерских — проверка кластеризации маркеров на карте
+    ('garage1', '+447700900017', 'Test Garage North',
+     (['workshop'], [], ['ice'], (43.2560, 76.9280), 30, 800_000, 'approved')),
+    ('garage2', '+447700900018', 'Test Garage Bazaar',
+     (['workshop'], ['naked', 'sport'], ['ice', 'ev'], (43.2575, 76.9310), 30, 700_000, 'approved')),
+    ('garage3', '+447700900019', 'Test Garage Ring',
+     (['workshop'], [], ['ice', 'hybrid'], (43.2548, 76.9322), 30, None, 'approved')),
+    ('garage4', '+447700900020', 'Test Garage Depot',
+     (['workshop'], [], ['ice'], (43.2590, 76.9265), 30, 950_000, 'approved')),
 ]
+
+# этап 18 (#24): опубликованные точки/адреса (синтетические, Алматы). Ruslan B. и Nur Tow точку не публикуют —
+# для проверки состояния «точка не опубликована».
+PUBLIC = {
+    'askar': ((43.2445, 76.9540), 'Точка встречи: парковка у ТЦ (синтетический адрес)'),
+    'steppe': ((43.2300, 76.9100), 'ул. Тестовая, 18, бокс 3 (синтетический адрес)'),
+    'alatau': ((43.2200, 76.9700), 'База эвакуатора: пр. Примерный, 7 (синтетический адрес)'),
+    'garage1': ((43.2560, 76.9280), 'Тестовая ул., 1 (синтетический адрес)'),
+    'garage2': ((43.2575, 76.9310), 'Тестовая ул., 2 (синтетический адрес)'),
+    'garage3': ((43.2548, 76.9322), None),   # точка без адреса
+    'garage4': ((43.2590, 76.9265), 'Тестовая ул., 4 (синтетический адрес)'),
+}
 
 VEHICLES = {
     'ilya': [dict(make='Honda', model='CRF1100L Africa Twin', year=2021, mileage_km=30500,
@@ -61,6 +82,12 @@ def run(session: Session) -> dict[str, str]:
                     session.add(RoleGrant(account_id=acc.id, role='MECHANIC'))
             for v in VEHICLES.get(key, []):
                 session.add(Vehicle(owner_id=acc.id, **v))
+        if key in PUBLIC:
+            session.flush()
+            mp = session.get(MechanicProfile, acc.id)
+            if mp is not None and mp.public_point is None:
+                (plat, plon), addr = PUBLIC[key]
+                mp.public_point, mp.public_address = wkt(plat, plon), addr
         ids[key] = str(acc.id)
     session.commit()
     return ids

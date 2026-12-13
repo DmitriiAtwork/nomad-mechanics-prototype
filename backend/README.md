@@ -49,6 +49,21 @@ python scripts/demo_flow.py http://127.0.0.1:8000 ../docs/stage-16/EXAMPLES.md  
 python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 ```
 
+## Маршрут «В NOMAD» (этап 18, R-ROUTE-2)
+
+`GET /v1/route?mechanic_id=…` — линия по дорожной сети до ПУБЛИЧНОЙ точки исполнителя через OSRM-совместимый сервер; `GET /v1/route/config` — настройки для клиента. Переменные окружения:
+
+| Переменная | По умолчанию | Смысл |
+|---|---|---|
+| `ROUTER_URL` | пусто | OSRM-совместимый сервер; пусто — маршрутизация не настроена (503 `route_provider_not_configured`) |
+| `ROUTER_NAME`, `ROUTER_ATTRIBUTION` | `osrm`, «Маршрут: OSRM · данные © участники OpenStreetMap» | подпись в приложении |
+| `ROUTE_ALLOW_DEVICE_ORIGIN` | `false` | `false`: старт — синтетическая точка, геопозиция устройства поставщику НЕ передаётся (до решения владельца) |
+| `ROUTE_SYNTHETIC_ORIGIN_LAT/LON` | 43.2380 / 76.9450 | синтетический старт (Алматы) |
+
+Тест на реальной дорожной сети (только синтетические точки, демо-сервер FOSSGIS — без гарантий, не для нагрузки):
+`ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
+
 ## Синтетические участники (`python -m app.seed`)
 
 | Ключ | Телефон | Роль | Профиль |
@@ -60,6 +75,9 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 | steppe | +447700900013 | RIDER + MECHANIC | мастерская |
 | alatau, nurtow | +447700900014 / 15 | RIDER + MECHANIC | эвакуаторы |
 | marat | +447700900016 | RIDER | профиль механика на проверке (review) |
+| garage1…garage4 | +447700900017…20 | RIDER + MECHANIC | этап 18: близкие мастерские — кластер на карте |
+
+Публичные точки (этап 18, миграция 0003): askar, steppe, alatau, garage1…4 — опубликованы (синтетические адреса Алматы; у garage3 только точка); ruslan, nurtow — не публикуют (проверка «точка не опубликована»).
 
 Телефоны — из диапазона Ofcom (Великобритания), зарезервированного для вымышленных номеров: реальным абонентам не принадлежат. Вход — `POST /v1/auth/otp/request` → код в ответе (`test_code`, только local/test) → `POST /v1/auth/otp/verify`.
 
@@ -72,7 +90,7 @@ app/rules.py         таблицы статусов (R-STATUS, R-ORDER, D-037)
 app/logic.py         серверные проверки и сборка ответов
 app/money.py         K15: сбор 5% и комиссия 10% из fee_schedule, тиын
 app/idempotency.py   Idempotency-Key
-app/routers/         auth, me (профиль, гараж), mechanics (поиск), sos, deals, quotes, system (health, тестовый контур)
+app/routers/         auth, me (профиль, гараж), mechanics (поиск), sos, deals, quotes, route (этап 18), system (health, тестовый контур)
 migrations/          Alembic
 tests/               интеграционные тесты
 scripts/             локальная БД, перезапуск, примеры, OpenAPI

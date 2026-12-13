@@ -21,6 +21,14 @@ http.createServer((req, res) => {
     req.pipe(p);
     return;
   }
+  if (req.url.split('?')[0] === '/test-style.json') {
+    // Этап 18: стиль карты ДЛЯ ПРОВЕРОК без сети — только фон (тайлы OpenFreeMap в среде проверки недоступны).
+    // В сборке приложения используется OpenFreeMap (EXPO_PUBLIC_MAP_STYLE_URL не задан).
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ version: 8, name: 'nomad-test-offline', sources: {},
+      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#16181a' } }] }));
+    return;
+  }
   let f = normalize(join(ROOT, decodeURIComponent(req.url.split('?')[0])));
   if (!f.startsWith(ROOT) || !existsSync(f) || statSync(f).isDirectory()) f = join(ROOT, 'index.html');
   res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' });

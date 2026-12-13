@@ -40,7 +40,9 @@ def search(db: DB, me: Me,
            radius_km: float = Query(30, gt=0, le=300),
            kind: Literal['mobile', 'workshop', 'tow'] = Query('mobile'),
            vehicle_id: uuid.UUID | None = None,
-           vclass: str | None = None, powertrain: str | None = None):
+           vclass: str | None = None, powertrain: str | None = None,
+           q: str | None = Query(None, max_length=60, description='Этап 18: часть имени или описания'),
+           with_point: bool = Query(False, description='Этап 18: только с опубликованной точкой (для карты)')):
     """Подтверждённые и доступные исполнители нужного вида в радиусе от точки, по возрастанию расстояния."""
     if vehicle_id is not None:
         v = db.get(Vehicle, vehicle_id)
@@ -49,13 +51,20 @@ def search(db: DB, me: Me,
         vclass, powertrain = v.vclass, v.powertrain
     pt = cast(wkt(lat, lon), Geography)
     dist = func.ST_Distance(MechanicProfile.base, pt)
-    q = (select(MechanicProfile, dist.label('d'))
-         .where(MechanicProfile.verification == 'approved', MechanicProfile.available.is_(True),
-                kind == any_(MechanicProfile.formats),
-                func.ST_DWithin(MechanicProfile.base, pt, radius_km * 1000.0))
-         .order_by(dist))
+    stmt = (select(MechanicProfile, dist.label('d'))
+            .where(MechanicProfile.verification == 'approved', MechanicProfile.available.is_(True),
+                   kind == any_(MechanicProfile.formats),
+                   func.ST_DWithin(MechanicProfile.base, pt, radius_km * 1000.0))
+            .order_by(dist))
+    if q and q.strip():
+        esc = q.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        like = f'%{esc}%'
+        stmt = stmt.where(MechanicProfile.display_name.ilike(like, escape='\\')
+                          | MechanicProfile.about.ilike(like, escape='\\'))
+    if with_point:
+        stmt = stmt.where(MechanicProfile.public_point.is_not(None))
     out = []
-    for p, d in db.execute(q):
+    for p, d in db.execute(stmt):
         c = compatibility(p, vclass, powertrain)
         if c is not None:
             out.append({**mech_public(p), 'distance_m': int(round(d)), 'compatibility': c})

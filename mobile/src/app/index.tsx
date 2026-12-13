@@ -22,7 +22,7 @@ export default function Index() {
 
   if (!S.ready) return <View style={{ flex: 1, backgroundColor: T.bg, justifyContent: 'center' }}><ActivityIndicator color={T.ink} /></View>;
 
-  const go = (r: Role) => S.setRole(r).then(() => router.replace(r === 'RIDER' ? '/rider' : '/mechanic'));
+  const go = (r: Role) => S.setRole(r).then(() => router.replace(r === 'RIDER' ? '/map' : '/mechanic'));
 
   if (S.me) {
     const isMech = S.me.roles.includes('MECHANIC');

@@ -32,7 +32,8 @@ def mech_public(p: MechanicProfile) -> dict:
     return {'id': p.account_id, 'display_name': p.display_name, 'about': p.about, 'formats': list(p.formats or []),
             'classes': list(p.classes or []), 'powertrains': list(p.powertrains or []), 'radius_km': p.radius_km,
             'available': p.available, 'verified': p.verification == 'approved',
-            'price_from': money(p.price_from, p.currency) if p.price_from is not None else None}
+            'price_from': money(p.price_from, p.currency) if p.price_from is not None else None,
+            'public_point': point_of(p.public_point), 'public_address': p.public_address}
 
 
 def vehicle_shared(v: Vehicle | None) -> dict | None:
