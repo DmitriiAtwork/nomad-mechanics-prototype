@@ -108,6 +108,8 @@ async def main():
         err = await txt(p, f'region-{RID}-error')
         show = await p.get_by_test_id(f'region-{RID}-show').count()
         ok('обрыв загрузки: «не удалась», понятная ошибка, «Повторить», регион не доступен', 'не удалась' in st and 'Повторить' in await txt(p, f'region-{RID}-download') and show == 0, err)
+        det = await txt(p, f'region-{RID}-error-detail')
+        ok('причина различима: шаг «скачивание» и файл, без адресов', 'Шаг: скачивание' in det and 'tiles.pmtiles' in det and '://' not in det, det)
         await p.screenshot(path=f'{OUT}/25_03_download_failed.png')
         await p.unroute('**/v1/offline/files/test-firenze/tiles.pmtiles')
 

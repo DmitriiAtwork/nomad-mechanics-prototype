@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fmtBytes, JOB_ERROR_RU, needBytes, regionView, type RegionManifest } from '@/core/offline';
+import { fmtBytes, JOB_ERROR_RU, jobDiagText, needBytes, regionView, type RegionManifest } from '@/core/offline';
 import { useMapState } from '@/lib/mapstate';
 import { useOffline } from '@/lib/offline';
 import { Banner, Btn, Card, Label, Lead, Screen } from '@/ui/kit';
@@ -52,7 +52,10 @@ export default function OfflineMaps() {
               {job?.state === 'downloading' ? (
                 <View style={s.bar}><View testID={`region-${id}-bar`} style={[s.fill, { width: `${pct}%` }]} /></View>
               ) : null}
-              {job?.state === 'failed' && job.error ? <Banner testID={`region-${id}-error`}>{JOB_ERROR_RU[job.error]}</Banner> : null}
+              {job?.state === 'failed' && job.error ? <Banner testID={`region-${id}-error`}>{JOB_ERROR_RU[job.error] ?? JOB_ERROR_RU.unknown}</Banner> : null}
+              {job?.state === 'failed' && (jobDiagText(job) || (job.error === 'unknown' && job.detail)) ? (
+                <Text testID={`region-${id}-error-detail`} style={s.hint}>{jobDiagText(job) || job.detail}</Text>
+              ) : null}
               {m && (view === 'available' || view === 'failed' || view === 'ready-update' || view === 'ready-failed-update') ? (
                 <Btn testID={`region-${id}-download`} disabled={!!O.busy}
                   title={view === 'failed' || view === 'ready-failed-update' ? 'Повторить' : view === 'ready-update' ? `Обновить · ${fmtBytes(m.total_bytes)}` : `Скачать · ${fmtBytes(m.total_bytes)}`}

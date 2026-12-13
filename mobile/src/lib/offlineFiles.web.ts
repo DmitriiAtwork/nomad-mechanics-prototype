@@ -1,11 +1,10 @@
 // Web-рендер (проверки в браузере): файлы офлайн-региона в Cache Storage — та же логика, что на телефоне:
 // загрузка во временный кэш, проверка размеров, затем замена готового кэша. md5 в браузере не считается (только размер).
-import { localizeStyle, type JobError, type RegionManifest } from '@/core/offline';
+import { localizeStyle, type RegionManifest } from '@/core/offline';
+import { OfflineError, safeDetail } from '@/core/offlineInstall';
 import { attachRegionArchive, cacheKey, cacheName } from '@/map/webProtocols';
 
-export class OfflineError extends Error {
-  constructor(readonly code: JobError) { super(code); }
-}
+export { OfflineError };
 const partName = (id: string) => `${cacheName(id)}.partial`;
 
 export async function freeBytes(): Promise<number | null> {
@@ -29,8 +28,8 @@ export async function download(m: RegionManifest, filesUrl: string, onBytes: (do
   let doneFiles = 0;
   for (const f of m.files) {
     let res: Response;
-    try { res = await fetch(filesUrl + f.path.split('/').map(encodeURIComponent).join('/'), { cache: 'no-store' }); } catch { throw new OfflineError('network'); }
-    if (!res.ok || !res.body) throw new OfflineError(res.status >= 500 ? 'server' : 'network');
+    try { res = await fetch(filesUrl + f.path.split('/').map(encodeURIComponent).join('/'), { cache: 'no-store' }); } catch (e) { throw new OfflineError('network', 'download', f.path, safeDetail(e)); }
+    if (!res.ok || !res.body) throw new OfflineError(res.status >= 500 ? 'server' : 'network', 'download', f.path, `HTTP ${res.status}`);
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
     let got = 0;
@@ -41,9 +40,9 @@ export async function download(m: RegionManifest, filesUrl: string, onBytes: (do
         chunks.push(value); got += value.length;
         onBytes(doneFiles + got);
       }
-    } catch { throw new OfflineError('network'); }
-    if (got !== f.bytes) throw new OfflineError('verify');
-    try { await part.put(cacheKey(m.id, f.path), new Response(new Blob(chunks as BlobPart[]))); } catch { throw new OfflineError('storage'); }
+    } catch (e) { throw new OfflineError('network', 'download', f.path, safeDetail(e)); }
+    if (got !== f.bytes) throw new OfflineError('verify', 'verify', f.path, `размер ${got} из ${f.bytes}`);
+    try { await part.put(cacheKey(m.id, f.path), new Response(new Blob(chunks as BlobPart[]))); } catch (e) { throw new OfflineError('storage', 'download', f.path, safeDetail(e)); }
     doneFiles += f.bytes;
   }
   try {
@@ -52,7 +51,7 @@ export async function download(m: RegionManifest, filesUrl: string, onBytes: (do
     const fin = await caches.open(cacheName(m.id));
     for (const req of await part.keys()) await fin.put(req, (await part.match(req))!);
     await caches.delete(partName(m.id));
-  } catch { throw new OfflineError('storage'); }
+  } catch (e) { throw new OfflineError('storage', 'install', undefined, safeDetail(e)); }
 }
 
 export async function discardPartial(id: string): Promise<void> { await caches.delete(partName(id)); }
@@ -60,7 +59,7 @@ export async function remove(id: string): Promise<void> { await caches.delete(pa
 
 export async function styleFor(id: string): Promise<object> {
   const res = await (await caches.open(cacheName(id))).match(cacheKey(id, 'style.json'));
-  if (!res) throw new OfflineError('storage');
+  if (!res) throw new OfflineError('storage', 'install', 'style.json');
   const key = await attachRegionArchive(id);
   const st = localizeStyle(await res.json(), `nomadoff://${id}`);
   return JSON.parse(JSON.stringify(st).split(`pmtiles://nomadoff://${id}/tiles.pmtiles`).join(`pmtiles://${key}`));

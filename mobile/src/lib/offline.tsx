@@ -6,6 +6,7 @@ import {
   completeJob, failJob, hasSpace, OFFLINE_STATE_KEY, progressJob, recoverOnStart, removeRegion, startJob,
   type Installed, type OfflineState, type RegionManifest,
 } from '@/core/offline';
+import { safeDetail } from '@/core/offlineInstall';
 import * as Files from './offlineFiles';
 import { useSession } from './session';
 import { kv } from './storage';
@@ -85,7 +86,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       save(completeJob(ref.current, m, now()));
     } catch (e) {
       await Files.discardPartial(m.id).catch(() => {});
-      save(failJob(ref.current, m.id, e instanceof Files.OfflineError ? e.code : 'network', now()));
+      // неизвестная ошибка — не «сеть»: показываем шаг и короткую причину (без адресов и токенов)
+      save(e instanceof Files.OfflineError
+        ? failJob(ref.current, m.id, e.code, now(), { stage: e.stage, file: e.file, detail: e.detail })
+        : failJob(ref.current, m.id, 'unknown', now(), { detail: safeDetail(e) }));
     } finally { setBusy(null); }
   }, [busy, S.apiUrl, save]);
 

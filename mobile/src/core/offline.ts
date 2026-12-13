@@ -12,8 +12,10 @@ export type RegionManifest = {
 };
 
 export type Installed = Pick<RegionManifest, 'id' | 'name' | 'version' | 'bounds' | 'minzoom' | 'maxzoom' | 'center' | 'attribution' | 'total_bytes' | 'test'> & { installedAt: string };
-export type JobError = 'network' | 'no_space' | 'verify' | 'interrupted' | 'server' | 'storage';
-export type Job = { version: string; state: 'downloading' | 'failed'; done: number; total: number; error?: JobError; at: string };
+export type JobError = 'network' | 'no_space' | 'verify' | 'interrupted' | 'server' | 'storage' | 'unknown';
+/** Диагностика неудачи: шаг, файл региона и короткая причина без адресов и токенов (поля необязательны — старое состояние читается). */
+export type JobDiag = { stage?: 'prepare' | 'download' | 'verify' | 'install'; file?: string; detail?: string };
+export type Job = { version: string; state: 'downloading' | 'failed'; done: number; total: number; error?: JobError; at: string } & JobDiag;
 export type RegionRecord = { installed: Installed | null; job: Job | null };
 export type OfflineState = Record<string, RegionRecord>;
 
@@ -27,8 +29,18 @@ export const JOB_ERROR_RU: Record<JobError, string> = {
   verify: 'Файл скачан с ошибкой (не совпала контрольная сумма). Повторите загрузку.',
   interrupted: 'Загрузка не завершилась (приложение было закрыто). Нажмите «Повторить».',
   server: 'Сервер не отдал файлы региона. Повторите позже.',
-  storage: 'Не удалось записать файлы на телефон. Повторите загрузку.',
+  storage: 'Не удалось записать или установить файлы на телефоне. Повторите загрузку.',
+  unknown: 'Загрузка не удалась по внутренней причине. Повторите; если повторится — сообщите подробности ниже.',
 };
+
+const STAGE_RU: Record<NonNullable<JobDiag['stage']>, string> = {
+  prepare: 'подготовка папки', download: 'скачивание', verify: 'проверка файла', install: 'установка региона',
+};
+/** Строка подробностей под ошибкой: «Шаг: установка региона · файл … · причина». Пусто, если шага нет. */
+export function jobDiagText(j: JobDiag | null | undefined): string {
+  if (!j?.stage) return '';
+  return [`Шаг: ${STAGE_RU[j.stage]}`, j.file ? `файл ${j.file}` : '', j.detail ?? ''].filter(Boolean).join(' · ');
+}
 
 export function fmtBytes(b: number): string {
   if (b < 1048576) return `${Math.max(1, Math.round(b / 1024))} КБ`;
@@ -60,10 +72,11 @@ export function progressJob(s: OfflineState, id: string, done: number): OfflineS
   if (!r?.job || r.job.state !== 'downloading') return s;
   return { ...s, [id]: { ...r, job: { ...r.job, done: Math.min(done, r.job.total) } } };
 }
-export function failJob(s: OfflineState, id: string, error: JobError, now: string): OfflineState {
+export function failJob(s: OfflineState, id: string, error: JobError, now: string, diag: JobDiag = {}): OfflineState {
   const r = s[id];
   if (!r?.job) return s;
-  return { ...s, [id]: { ...r, job: { ...r.job, state: 'failed', error, at: now } } };
+  const { stage, file, detail } = diag;
+  return { ...s, [id]: { ...r, job: { ...r.job, state: 'failed', error, at: now, stage, file, detail } } };
 }
 /** Успех — только после проверки всех файлов и переименования папки. */
 export function completeJob(s: OfflineState, m: RegionManifest, now: string): OfflineState {
