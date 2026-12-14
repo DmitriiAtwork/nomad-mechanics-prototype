@@ -110,3 +110,29 @@ def test_fetch_osrm_real_function_unreachable_is_503():
         assert e.status == 503 and e.code == 'route_provider_unavailable'
     else:
         raise AssertionError('expected AppError')
+
+
+def test_route_outside_coverage_is_422(api, ids, monkeypatch):
+    """#26: OSRM притягивает точку к ближайшей дороге даже за сотни км — такой «маршрут» не выдаём."""
+    _cfg(monkeypatch)
+    ok = {'code': 'Ok', 'routes': [{'distance': 9e5, 'duration': 3e4, 'geometry': {'coordinates': [[0, 0], [1, 1]]}}]}
+    monkeypatch.setattr(route_mod, 'fetch_osrm', lambda *a: {**ok, 'waypoints': [{'distance': 3.2}, {'distance': 812000.0}]})
+    r = api('ilya').get('/v1/route', params={'mechanic_id': ids['steppe']})
+    assert r.status_code == 422 and r.json()['code'] == 'route_not_found'
+    assert r.json()['details'] == {'provider_code': 'OutsideCoverage', 'snap_m': 812000}
+    monkeypatch.setattr(route_mod, 'fetch_osrm', lambda *a: {**ok, 'waypoints': [{'distance': 3.2}, {'distance': 40.0}]})
+    assert api('ilya').get('/v1/route', params={'mechanic_id': ids['steppe']}).status_code == 200
+
+
+def test_access_log_coordinates_are_coarse():
+    import logging
+    from app.logsafe import CoarseCoordsFilter, coarse_path
+    assert coarse_path('/v1/route?mechanic_id=x&from_lat=43.238123&from_lon=76.945678') == \
+        '/v1/route?mechanic_id=x&from_lat=43.24~&from_lon=76.95~'
+    assert coarse_path('/v1/mechanics/search?lat=-43.2&lon=76&radius_km=10') == \
+        '/v1/mechanics/search?lat=-43.20~&lon=76.00~&radius_km=10'
+    assert coarse_path('/v1/route/config') == '/v1/route/config'
+    rec = logging.LogRecord('uvicorn.access', logging.INFO, '', 0, '%s - "%s %s HTTP/%s" %d',
+                            ('127.0.0.1:5', 'GET', '/v1/route?from_lat=43.2381&from_lon=76.9456', '1.1', 200), None)
+    CoarseCoordsFilter().filter(rec)
+    assert '43.2381' not in rec.getMessage() and 'from_lat=43.24~' in rec.getMessage()

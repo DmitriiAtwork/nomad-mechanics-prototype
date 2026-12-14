@@ -64,6 +64,10 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 `ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
 
+## Свой OSRM (этап 18, #26)
+
+`scripts/osrm_prepare.sh almaty|kazakhstan|test-monaco` — OSRM v26.4.0 (npm `@project-osrm/osrm`), данные OSM с Geofabrik, граф в `osrm_data/` (в git не попадает). Запуск: `osrm-routed --algorithm ch --verbosity WARNING -i 127.0.0.1 -p 5000 …`, API — `ROUTER_URL=http://127.0.0.1:5000`. Точка дальше `ROUTER_MAX_SNAP_M` (1500 м) от дорог графа — `422 route_not_found` (`OutsideCoverage`). Журнал доступа огрубляет координаты (`app/logsafe.py`). Сквозная проверка — `scripts/osrm_check.py`. Подробно — `docs/stage-18/OSRM.md`.
+
 ## Офлайн-регионы (этап 18, #25)
 
 `GET /v1/offline/regions` — каталог собранных регионов (manifest.json каждой папки), `GET /v1/offline/files/<id>/<файл>` — только файлы из манифеста, с поддержкой Range. Папка — `OFFLINE_DIR` (по умолчанию `backend/offline_data/`, в git не попадает). Сборка региона — `mobile/tools/offline/build_region.mjs`, порядок и источники — `docs/stage-18/OFFLINE.md`.

@@ -10,3 +10,4 @@ backend/.pytest_cache/
 # этап 18 (#25): собранные офлайн-регионы (крупные файлы, не коммитятся)
 backend/offline_data/
 *.pmtiles
+backend/osrm_data/

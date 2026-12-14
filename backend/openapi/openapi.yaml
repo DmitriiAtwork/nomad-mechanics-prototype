@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.18.0
+  version: 0.18.1
 paths:
   /v1/health:
     get:

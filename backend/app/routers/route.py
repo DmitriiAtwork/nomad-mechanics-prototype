@@ -81,6 +81,10 @@ def build_route(db: DB, me: Me, mechanic_id: uuid.UUID,
         raise AppError(422, 'route_not_found', 'no road route between the points', {'provider_code': code})
     if code != 'Ok' or not data.get('routes'):
         raise AppError(503, 'route_provider_unavailable', f'routing provider error: {code}')
+    snaps = [float(w.get('distance') or 0) for w in data.get('waypoints') or []]
+    if snaps and max(snaps) > s.router_max_snap_m:  # точка вне покрытия данных поставщика
+        raise AppError(422, 'route_not_found', 'point is outside the routing coverage',
+                       {'provider_code': 'OutsideCoverage', 'snap_m': int(max(snaps))})
     r = data['routes'][0]
     coords = r.get('geometry', {}).get('coordinates') or []
     if len(coords) < 2:
