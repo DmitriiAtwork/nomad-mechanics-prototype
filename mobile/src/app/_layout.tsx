@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
 import { MapStateProvider } from '@/lib/mapstate';
+import { NotifyProvider } from '@/lib/notify';
 import { OfflineProvider } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
 import { FirstRunTeaser } from '@/ui/FirstRunTeaser';
@@ -26,6 +27,7 @@ export default function RootLayout() {
         <Ready>
         <MapStateProvider>
         <OfflineProvider>
+        <NotifyProvider>
         <Stack screenOptions={{
           headerStyle: { backgroundColor: T.bg }, headerTintColor: T.ink, headerShadowVisible: false,
           contentStyle: { backgroundColor: T.bg }, headerTitleStyle: { fontWeight: '600' },
@@ -38,7 +40,10 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="m/[id]" options={{ title: 'Карточка исполнителя' }} />
           <Stack.Screen name="offline" options={{ title: 'Офлайн-карты' }} />
+          <Stack.Screen name="chat/[id]" options={{ title: 'Переписка' }} />
+          <Stack.Screen name="notifications" options={{ title: 'Уведомления' }} />
         </Stack>
+        </NotifyProvider>
         </OfflineProvider>
         </MapStateProvider>
         </Ready>

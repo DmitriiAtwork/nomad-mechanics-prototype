@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   "name": "NOMAD MECHANICS (dev)",
   "slug": "nomad-mechanics",
-  "version": "0.18.2",
+  "version": "0.19.0",
   "orientation": "portrait",
   "icon": "./assets/icon.png",
   "scheme": "nomadmechanics",
@@ -23,10 +23,11 @@ const config: ExpoConfig = {
     }
   },
   "android": {
+    // 0.19.0 (9) — этап 19, #27: чат по заказу и уведомления внутри приложения. minSdk 24 (Android 7) — по умолчанию RN.
     // 0.18.2 (8) — #25 раунд 2: установка офлайн-региона на Android (шрифты с пробелами), диагностика шага ошибки.
     // 0.18.1 (7) — этап 18, #25: офлайн-регионы (PMTiles, «Офлайн-карты»). Включает 0.18.0 (6) — #24: каркас,
     // карта, поиск, карточка, маршрут — и всё из 0.17.x. Ставится обновлением поверх 0.18.0
-    "versionCode": 8,
+    "versionCode": 9,
     "package": "kz.nomadmechanics.dev",
     "adaptiveIcon": {
       "backgroundColor": "#080808",

@@ -91,6 +91,10 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8000 npx expo run:android --variant rele
 
 Проверки без устройства: `python ../backend/scripts/fake_osrm.py 5005` + API с `ROUTER_URL=http://127.0.0.1:5005`, веб-рендер со стилем `EXPO_PUBLIC_MAP_STYLE_URL=http://127.0.0.1:8081/test-style.json` и `python scripts/ui_map_check.py http://127.0.0.1:8081 <каталог> ../backend/scripts/fake_osrm.py ../backend/.venv/bin/python`.
 
+### Чат и уведомления (#27, 0.19.0)
+
+Вкладка «Чат» — переписка по заказу (после выбора исполнителя или запроса стоимости), экран «Уведомления», баннеры внутри приложения, настройка в профиле. Отправка без автоповтора: «Не отправлено» → «Повторить» с тем же `client_msg_id`. Проверки: `npm run e2e:chat -- http://127.0.0.1:8000 ../docs/stage-19/E2E_CHAT.md`, `python scripts/ui_chat_check.py http://127.0.0.1:8081 ../docs/stage-19/screens`. 0.19.0 (versionCode 9, minSdk 24) ставится поверх 0.18.2. Подробно — `docs/stage-19/README.md`.
+
 ### Офлайн-регионы (#25, 0.18.2)
 
 Профиль → «Офлайн-карты»: регион PMTiles с нашего API, прогресс, повтор, удаление; без сети подложка — скачанный регион. 0.18.2 (versionCode 8) ставится поверх 0.18.1 и 0.18.0. Подготовка региона — `node tools/offline/build_region.mjs …` (Алматы — из сборки Protomaps, тестовый — `--test-firenze`), проверка в браузере — `python scripts/ui_offline_check.py http://127.0.0.1:8081 <каталог>`. Подробно — `docs/stage-18/OFFLINE.md`.

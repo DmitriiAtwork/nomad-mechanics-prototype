@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from .. import rules
+from ..chat import ensure_deal_conversation
 from ..deps import DB, Me, Mechanic, Rider
 from ..errors import AppError, forbidden, not_found
 from ..logic import log, require_status
@@ -63,6 +64,7 @@ def create(body: QuoteIn, db: DB, me: Rider):
     d = Deal(type='quote', quote_request_id=q.id, requester_id=me.id, executor_id=body.mechanic_id, currency=p.currency)
     db.add(d)
     db.flush()
+    ensure_deal_conversation(db, d)  # переписка по запросу стоимости (#27)
     log(db, 'quote_sent', me.id, deal=d.id, to='sent')
     db.commit()
     return q_out(db, q)

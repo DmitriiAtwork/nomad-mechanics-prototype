@@ -81,6 +81,10 @@ export default function MechanicHome() {
     else { setMsg(S.explain(r.error)); if (r.pending.reason !== 'offline') await S.outbox.clear(id); }
   }
 
+  async function openChat(dealId: string) {
+    try { const c = await S.api.dealConversation(dealId); router.push(`/chat/${c.id}`); } catch (e) { setMsg(S.explain(e)); }
+  }
+
   return (
     <Screen onRefresh={load} refreshing={loading}>
       {msg && <Banner testID="error">{msg}</Banner>}
@@ -93,7 +97,8 @@ export default function MechanicHome() {
             <Row k="Статус" v={<Tag tone="ok"><Text testID={`deal-status-${d.id}`}>{STATUS_RU[d.status as ServiceStatus] ?? d.status}</Text></Tag>} />
             <Mono>Сделка {d.id.slice(0, 8)} · статус в API: {d.status}</Mono>
             {next ? <Btn testID={`act-${next.action}`} title={next.label} busy={busy === d.id} onPress={() => act(d)} />
-              : <Lead>Смета и дальнейшие шаги — следующими срезами этапа 17.</Lead>}
+              : <Lead>Смета и дальнейшие шаги — следующими срезами.</Lead>}
+            <Btn testID={`deal-chat-${d.id.slice(0, 8)}`} title="Чат с заказчиком" kind="secondary" onPress={() => openChat(d.id)} />
           </Card>
         );
       })}

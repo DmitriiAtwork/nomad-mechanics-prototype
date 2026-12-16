@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.18.1
+  version: 0.19.0
 paths:
   /v1/health:
     get:
@@ -2462,6 +2462,482 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/conversations:
+    get:
+      tags:
+      - chat
+      summary: Conversations
+      description: 'Мои диалоги: сначала с последней активностью. Только те, где я участник.'
+      operationId: conversations_v1_conversations_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationOut'
+                title: Response Conversations V1 Conversations Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/conversations/{conv_id}:
+    get:
+      tags:
+      - chat
+      summary: Conversation
+      operationId: conversation_v1_conversations__conv_id__get
+      parameters:
+      - name: conv_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Conv Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals/{deal_id}/conversation:
+    get:
+      tags:
+      - chat
+      summary: Deal Conversation
+      description: Диалог по сделке (из экрана заявки или заказа). Доступ — участникам сделки.
+      operationId: deal_conversation_v1_deals__deal_id__conversation_get
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/conversations/{conv_id}/messages:
+    get:
+      tags:
+      - chat
+      summary: Messages
+      description: По возрастанию id. `after` — дозагрузка новых (после обрыва или перезапуска), `before` — история назад.
+      operationId: messages_v1_conversations__conv_id__messages_get
+      parameters:
+      - name: conv_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Conv Id
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          title: After
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          title: Before
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MessageOut'
+                title: Response Messages V1 Conversations  Conv Id  Messages Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    post:
+      tags:
+      - chat
+      summary: Send
+      operationId: send_v1_conversations__conv_id__messages_post
+      parameters:
+      - name: conv_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Conv Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/conversations/{conv_id}/read:
+    post:
+      tags:
+      - chat
+      summary: Read
+      description: 'Отметка прочтения: только вперёд и не дальше последнего сообщения. Уведомления о сообщениях до неё — прочитаны.'
+      operationId: read_v1_conversations__conv_id__read_post
+      parameters:
+      - name: conv_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Conv Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/notifications:
+    get:
+      tags:
+      - chat
+      summary: Notifications
+      description: '`after` — только новее курсора (опрос и дозагрузка после перезапуска); без него — последние `limit`.'
+      operationId: notifications_v1_notifications_get
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          title: After
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationsOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/notifications/read:
+    post:
+      tags:
+      - chat
+      summary: Notifications Read
+      operationId: notifications_read_v1_notifications_read_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationsReadIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationsOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
   /v1/test-contour/verification/{account_id}:
     post:
       tags:
@@ -2603,6 +3079,35 @@ components:
       - end_reason
       - deal_id
       title: AssignmentOut
+    AttachmentRef:
+      properties:
+        kind:
+          type: string
+          enum:
+          - image
+          - file
+          title: Kind
+        object_key:
+          type: string
+          maxLength: 200
+          title: Object Key
+        mime:
+          type: string
+          maxLength: 80
+          title: Mime
+        bytes:
+          type: integer
+          minimum: 0.0
+          title: Bytes
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - object_key
+      - mime
+      - bytes
+      title: AttachmentRef
+      description: 'Интерфейс вложения (объект хранилища). В этом блоке загрузка не включена: сервер принимает только [].'
     Availability:
       properties:
         available:
@@ -2613,6 +3118,112 @@ components:
       required:
       - available
       title: Availability
+    ConversationDeal:
+      properties:
+        deal_id:
+          type: string
+          format: uuid
+          title: Deal Id
+        deal_type:
+          type: string
+          title: Deal Type
+        status:
+          type: string
+          title: Status
+        archived:
+          type: boolean
+          title: Archived
+        sos_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Sos Id
+        sos_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sos Number
+        service_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Service Id
+        service_kind:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Service Kind
+      type: object
+      required:
+      - deal_id
+      - deal_type
+      - status
+      - archived
+      - sos_id
+      - sos_number
+      - service_id
+      - service_kind
+      title: ConversationDeal
+    ConversationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        my_role:
+          type: string
+          title: My Role
+        participants:
+          items:
+            $ref: '#/components/schemas/Participant'
+          type: array
+          title: Participants
+        last_message:
+          anyOf:
+          - $ref: '#/components/schemas/MessageOut'
+          - type: 'null'
+        unread:
+          type: integer
+          title: Unread
+        last_read_id:
+          type: integer
+          title: Last Read Id
+        open:
+          type: boolean
+          title: Open
+          description: false — сделка в архиве, переписка только для чтения
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        deal:
+          anyOf:
+          - $ref: '#/components/schemas/ConversationDeal'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - kind
+      - title
+      - my_role
+      - participants
+      - last_message
+      - unread
+      - last_read_id
+      - open
+      - updated_at
+      - deal
+      title: ConversationOut
     DealOut:
       properties:
         id:
@@ -3171,6 +3782,78 @@ components:
       - verified
       title: MechanicPublic
       description: Открытые поля профиля. Телефон, документы и точный адрес базы сюда не попадают.
+    MessageIn:
+      properties:
+        client_msg_id:
+          type: string
+          maxLength: 80
+          minLength: 8
+          title: Client Msg Id
+          description: 'UUID клиента: повтор с тем же id не создаёт дубль'
+        text:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Text
+        attachments:
+          items:
+            $ref: '#/components/schemas/AttachmentRef'
+          type: array
+          title: Attachments
+      additionalProperties: false
+      type: object
+      required:
+      - client_msg_id
+      - text
+      title: MessageIn
+    MessageOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: Порядок сообщений в диалоге; курсор after/before
+        conversation_id:
+          type: string
+          format: uuid
+          title: Conversation Id
+        author_id:
+          type: string
+          format: uuid
+          title: Author Id
+        mine:
+          type: boolean
+          title: Mine
+        client_msg_id:
+          type: string
+          title: Client Msg Id
+        text:
+          type: string
+          title: Text
+        attachments:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Attachments
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        replayed:
+          type: boolean
+          title: Replayed
+          default: false
+      type: object
+      required:
+      - id
+      - conversation_id
+      - author_id
+      - mine
+      - client_msg_id
+      - text
+      - attachments
+      - created_at
+      title: MessageOut
     Money:
       properties:
         amount:
@@ -3187,6 +3870,88 @@ components:
       - amount
       - currency
       title: Money
+    NotificationOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: 'Курсор: GET /v1/notifications?after=<id>'
+        kind:
+          type: string
+          enum:
+          - message
+          - offer
+          - assigned
+          - unassigned
+          - status
+          - deal
+          title: Kind
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+      type: object
+      required:
+      - id
+      - kind
+      - data
+      - created_at
+      - read_at
+      title: NotificationOut
+    NotificationsOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/NotificationOut'
+          type: array
+          title: Items
+        unread:
+          type: integer
+          title: Unread
+          description: Непрочитанные уведомления
+        unread_messages:
+          type: integer
+          title: Unread Messages
+          description: Непрочитанные сообщения во всех диалогах
+        cursor:
+          type: integer
+          title: Cursor
+          description: Наибольший id уведомления аккаунта (для следующего after)
+      type: object
+      required:
+      - items
+      - unread
+      - unread_messages
+      - cursor
+      title: NotificationsOut
+    NotificationsReadIn:
+      properties:
+        up_to:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Up To
+          description: Отметить прочитанными все до этого id
+        ids:
+          items:
+            type: integer
+          type: array
+          maxItems: 200
+          title: Ids
+      additionalProperties: false
+      type: object
+      title: NotificationsReadIn
     OfferIn:
       properties:
         price:
@@ -3305,6 +4070,24 @@ components:
       - phone
       - code
       title: OtpVerify
+    Participant:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        role:
+          type: string
+          title: Role
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - account_id
+      - role
+      - name
+      title: Participant
     PickIn:
       properties:
         offer_id:
@@ -3441,6 +4224,18 @@ components:
       required:
       - price
       title: QuotePriceIn
+    ReadIn:
+      properties:
+        up_to:
+          type: integer
+          minimum: 0.0
+          title: Up To
+          description: id последнего прочитанного сообщения
+      additionalProperties: false
+      type: object
+      required:
+      - up_to
+      title: ReadIn
     RefreshIn:
       properties:
         refresh_token:

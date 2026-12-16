@@ -41,6 +41,10 @@ export const ERROR_RU: Record<string, string> = {
   validation_error: 'Проверьте заполненные поля.',
   not_found: 'Не найдено или нет доступа.',
   mechanic_not_verified: 'Нужна подтверждённая роль механика.',
+  conversation_closed: 'Переписка закрыта: исполнитель заменён или заказ отменён. История доступна только для чтения.',
+  message_id_reused: 'Сообщение изменилось после неудачной отправки. Удалите его и напишите заново.',
+  empty_message: 'Пустое сообщение не отправляется.',
+  attachments_not_enabled: 'Вложения пока не поддерживаются.',
 };
 
 export function errorText(code: string | undefined): string {

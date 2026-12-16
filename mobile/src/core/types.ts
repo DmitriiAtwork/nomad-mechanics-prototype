@@ -74,3 +74,23 @@ export type Deal = {
   requester_id: string; executor_id: string; currency: string; archived_at: string | null; archive_reason: string | null;
 };
 export type ApiErrorBody = { code: string; message: string; details?: unknown };
+
+// ---------- этап 19 (#27): чат по сделке и уведомления внутри приложения ----------
+export type ChatMessage = {
+  id: number; conversation_id: string; author_id: string; mine: boolean; client_msg_id: string; text: string;
+  attachments: unknown[]; created_at: string; replayed?: boolean;
+};
+export type Conversation = {
+  id: string; kind: 'deal' | 'group'; title: string | null; my_role: string;
+  participants: { account_id: string; role: string; name: string }[];
+  last_message: ChatMessage | null; unread: number; last_read_id: number; open: boolean; updated_at: string;
+  deal: {
+    deal_id: string; deal_type: 'sos_service' | 'quote'; status: string; archived: boolean; sos_id: string | null;
+    sos_number: string | null; service_id: string | null; service_kind: ServiceKind | null;
+  } | null;
+};
+export type NotificationKind = 'message' | 'offer' | 'assigned' | 'unassigned' | 'status' | 'deal';
+export type AppNotification = {
+  id: number; kind: NotificationKind; data: Record<string, string | number | undefined>; created_at: string; read_at: string | null;
+};
+export type NotificationsOut = { items: AppNotification[]; unread: number; unread_messages: number; cursor: number };

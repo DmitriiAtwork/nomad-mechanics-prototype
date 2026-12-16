@@ -51,6 +51,8 @@ def log(db: Session, kind: str, actor: uuid.UUID | None, *, sos=None, service=No
         **data) -> None:
     db.add(Event(kind=kind, actor_id=actor, sos_id=sos, service_id=service, deal_id=deal, from_status=frm,
                  to_status=to, data={k: (str(v) if isinstance(v, uuid.UUID) else v) for k, v in data.items()}))
+    from .chat import on_event  # уведомления участникам — в той же транзакции (этап 19, #27)
+    on_event(db, kind, actor, sos=sos, service=service, deal=deal, to=to, data=data)
 
 
 def sos_number(n: int) -> str:

@@ -283,3 +283,54 @@ class IdempotencyRecord(Base):
     status_code: Mapped[int] = mapped_column(Integer)
     response: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = TS()
+
+
+# ---------- этап 19 (#27): чат по сделке и уведомления внутри приложения ----------
+class Conversation(Base):
+    """Диалог. kind='deal' — переписка по сделке (R-DEAL); 'group' — заложено для бета-клуба (#23)."""
+    __tablename__ = 'conversation'
+    __table_args__ = (CheckConstraint("kind IN ('deal','group')", name='ck_conversation_kind'),
+                      CheckConstraint("(kind = 'deal') = (deal_id IS NOT NULL)", name='ck_conversation_deal'))
+    id: Mapped[uuid.UUID] = PK()
+    kind: Mapped[str] = mapped_column(String(12))
+    deal_id: Mapped[uuid.UUID | None] = fk('deal.id', nullable=True, unique=True)
+    title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = TS()
+
+
+class ConversationMember(Base):
+    __tablename__ = 'conversation_member'
+    __table_args__ = (CheckConstraint("role IN ('requester','executor','member','moderator')", name='ck_member_role'),
+                      Index('ix_member_account', 'account_id'))
+    conversation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('conversation.id', ondelete='CASCADE'),
+                                                       primary_key=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('account.id', ondelete='RESTRICT'),
+                                                  primary_key=True)
+    role: Mapped[str] = mapped_column(String(12))
+    last_read_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default='0')
+    joined_at: Mapped[datetime] = TS()
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Message(Base):
+    __tablename__ = 'message'
+    __table_args__ = (UniqueConstraint('conversation_id', 'author_id', 'client_msg_id', name='uq_message_client_id'),
+                      Index('ix_message_conv', 'conversation_id', 'id'))
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[uuid.UUID] = fk('conversation.id')
+    author_id: Mapped[uuid.UUID] = fk('account.id')
+    client_msg_id: Mapped[str] = mapped_column(String(80))
+    text: Mapped[str] = mapped_column(Text)
+    attachments: Mapped[list] = mapped_column(JSONB, default=list, server_default='[]')
+    created_at: Mapped[datetime] = TS()
+
+
+class Notification(Base):
+    __tablename__ = 'notification'
+    __table_args__ = (Index('ix_notification_account', 'account_id', 'id'),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    account_id: Mapped[uuid.UUID] = fk('account.id')
+    kind: Mapped[str] = mapped_column(String(16))
+    data: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
+    created_at: Mapped[datetime] = TS()
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

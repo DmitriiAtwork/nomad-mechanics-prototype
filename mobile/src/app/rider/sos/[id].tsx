@@ -1,5 +1,5 @@
 // Заявка райдера: статус и предложения читаются с сервера; выбор исполнителя — явный, с подтверждением.
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
@@ -53,6 +53,10 @@ export default function SosScreen() {
     } else setMsg(S.explain(r.error));
   }
 
+  async function openChat(dealId: string) {
+    try { const c = await S.api.dealConversation(dealId); router.push(`/chat/${c.id}`); } catch (e) { setMsg(S.explain(e)); }
+  }
+
   if (!sos || !svc) {
     return <Screen onRefresh={load} refreshing={loading}>{msg ? <Banner testID="error">{msg}</Banner> : <Lead>Загрузка…</Lead>}</Screen>;
   }
@@ -86,9 +90,10 @@ export default function SosScreen() {
           ) : <Btn testID={`pick-${o.mechanic.display_name}`} title="Выбрать" onPress={() => setAsk(o)} />}
         </Card>
       ))}
-      {svc.assignment && <Lead>Статус меняет исполнитель. Экран обновляется каждые 10 секунд.</Lead>}
+      {svc.assignment?.deal_id && <Btn testID="open-chat" title="Чат с исполнителем" kind="secondary" onPress={() => openChat(svc.assignment!.deal_id as string)} />}
+      {svc.assignment && <Lead>Статус меняет исполнитель. Экран обновляется каждые 10 секунд — и без уведомлений.</Lead>}
       <Btn testID="refresh" title="Обновить" kind="secondary" busy={loading} onPress={load} />
-      <Text style={{ color: T.mute, fontSize: 12 }}>Сметы, чат и оплата — следующими срезами этапа 17.</Text>
+      <Text style={{ color: T.mute, fontSize: 12 }}>Сметы и оплата — следующими срезами. Переписка — в чате по заказу.</Text>
     </Screen>
   );
 }

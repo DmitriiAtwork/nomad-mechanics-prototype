@@ -1,0 +1,188 @@
+"""Этап 19 (#27): чат и уведомления в ВЕБ-РЕНДЕРЕ (не нативная сборка). Три независимые сессии браузера —
+райдер, выбранный механик и третий аккаунт — против реального FastAPI через scripts/serve_web.mjs.
+Заявка, предложения и выбор готовятся через API (как в e2e), всё остальное — через интерфейс. Скриншоты 390 × 844.
+
+python3 scripts/ui_chat_check.py http://127.0.0.1:8081 ../docs/stage-19/screens
+"""
+import asyncio
+import json
+import os
+import sys
+import urllib.request
+import uuid
+
+from playwright.async_api import async_playwright
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8081'
+OUT = sys.argv[2] if len(sys.argv) > 2 else 'screens'
+os.makedirs(OUT, exist_ok=True)
+R = []
+RIDER, MECH, THIRD = '+447700900001', '+447700900011', '+447700900012'
+
+
+def ok(name, cond, info=''):
+    R.append({'check': name, 'pass': bool(cond), 'info': str(info)})
+    print('PASS' if cond else 'FAIL', name, info, flush=True)
+
+
+def api(method, path, body=None, token=None):
+    h = {'Content-Type': 'application/json', 'Idempotency-Key': str(uuid.uuid4())}
+    if token:
+        h['Authorization'] = f'Bearer {token}'
+    req = urllib.request.Request(BASE + path, method=method, headers=h, data=json.dumps(body).encode() if body is not None else None)
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read().decode() or 'null')
+
+
+def token(phone):
+    code = api('POST', '/v1/auth/otp/request', {'phone': phone})['test_code']
+    return api('POST', '/v1/auth/otp/verify', {'phone': phone, 'code': code})['access_token']
+
+
+async def tid(p, t):
+    return p.locator(f'[data-testid="{t}"]').first
+
+
+async def body(p):
+    return await p.inner_text('body')
+
+
+async def login(p, phone, role):
+    await p.goto(BASE)
+    await p.wait_for_timeout(300)
+    await p.locator('[data-testid="first-run-teaser"]').wait_for(state='detached', timeout=4000)
+    await (await tid(p, 'api-url')).fill(BASE)
+    await (await tid(p, 'api-save')).click()
+    await p.wait_for_timeout(600)
+    await (await tid(p, 'phone')).fill(phone)
+    await (await tid(p, 'request-code')).click()
+    await p.wait_for_timeout(700)
+    await (await tid(p, 'verify')).click()
+    await p.wait_for_timeout(900)
+    await (await tid(p, f'role-{role}')).click()
+    await p.wait_for_timeout(1500)
+
+
+async def shot(p, name):
+    await p.screenshot(path=f'{OUT}/27_{name}.png')
+
+
+async def main():
+    tr, tm, tt = token(RIDER), token(MECH), token(THIRD)
+    veh = api('GET', '/v1/me/vehicles', token=tr)[0]['id']
+    sos = api('POST', '/v1/sos', {'vehicle_id': veh, 'problem': 'chain', 'description': 'Цепь (веб-чат)', 'landmark': 'Тест',
+                                  'point': {'lat': 43.238, 'lon': 76.945}, 'services': ['mobile']}, tr)
+    s = sos['services'][0]['id']
+    o = api('POST', f'/v1/services/{s}/offers', {'price': 900000, 'eta_min': 20}, tm)
+    api('POST', f'/v1/services/{s}/offers', {'price': 1100000, 'eta_min': 35}, tt)
+    deal = api('POST', f'/v1/services/{s}/pick', {'offer_id': o['id']}, tr)['services'][0]['assignment']['deal_id']
+    conv = api('GET', f'/v1/deals/{deal}/conversation', token=tr)['id']
+    num = sos['number']
+    print('setup', num, conv)
+
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        vp = {'width': 390, 'height': 844}
+        rc, mc, tc = [await b.new_context(viewport=vp, device_scale_factor=2) for _ in range(3)]
+        r, m, t = await rc.new_page(), await mc.new_page(), await tc.new_page()
+        errs = []
+        for pg in (r, m, t):
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+        await login(r, RIDER, 'rider')
+        await login(m, MECH, 'mechanic')
+        await login(t, THIRD, 'mechanic')
+
+        # райдер: вкладка «Чат» → диалог по заявке
+        await r.goto(f'{BASE}/chat'); await r.wait_for_timeout(1500)
+        txt = await body(r)
+        ok('райдер: вкладка «Чат» — диалог по заявке с исполнителем', num in txt and 'Askar' in txt, num)
+        await shot(r, '01_rider_chat_list')
+        await (await tid(r, f'conv-{num}')).click(); await r.wait_for_timeout(1200)
+        await (await tid(r, 'chat-input')).fill('Стою у заправки, цепь слетела')
+        await (await tid(r, 'chat-send')).click(); await r.wait_for_timeout(1200)
+        ok('райдер: сообщение отправлено и показано в переписке', 'Стою у заправки' in await body(r) and await r.locator('[data-testid="msg-failed"]').count() == 0)
+
+        # механик: баннер уведомления → переход к переписке
+        await m.goto(f'{BASE}/mechanic'); await m.wait_for_timeout(500)
+        await m.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        ban = await (await tid(m, 'notif-banner-body')).inner_text()
+        await shot(m, '02_mech_banner')
+        ok('механик: уведомление внутри приложения о новом сообщении', 'Стою у заправки' in ban, ban)
+        await (await tid(m, 'notif-banner')).click(); await m.wait_for_timeout(1500)
+        ok('механик: переход из уведомления к нужной переписке', m.url.endswith(f'/chat/{conv}') and 'Стою у заправки' in await body(m), m.url)
+        await (await tid(m, 'chat-input')).fill('Выезжаю, буду через 20 минут')
+        await (await tid(m, 'chat-send')).click(); await m.wait_for_timeout(800)
+        await m.goto(f'{BASE}/chat'); await m.wait_for_timeout(500)   # механик уходит из переписки
+        await r.wait_for_timeout(6000)   # опрос переписки — 5 с
+        await shot(r, '03_rider_thread')
+        ok('райдер: ответ механика появился в открытой переписке (опрос)', 'Выезжаю, буду через 20 минут' in await body(r))
+
+        # третий аккаунт: прямой переход по известному ID
+        await t.goto(f'{BASE}/chat/{conv}'); await t.wait_for_timeout(2000)
+        tb = await body(t)
+        await shot(t, '04_third_denied')
+        ok('третий аккаунт: переписка по прямому адресу недоступна', 'Не найдено или нет доступа' in tb and 'Стою у заправки' not in tb)
+        await t.goto(f'{BASE}/chat'); await t.wait_for_timeout(1500)
+        ok('третий аккаунт: в списке чатов диалога нет', num not in await body(t))
+
+        # потеря сети: «Не отправлено» → без автоповтора → «Повторить» → одно сообщение
+        await rc.set_offline(True)
+        await (await tid(r, 'chat-input')).fill('Перешёл к кафе через дорогу')
+        await (await tid(r, 'chat-send')).click(); await r.wait_for_timeout(1500)
+        await shot(r, '05_rider_offline_failed')
+        ok('без сети: «Не отправлено» и кнопка «Повторить»', await r.locator('[data-testid="msg-failed"]').count() == 1 and await r.locator('[data-testid="msg-retry"]').count() == 1)
+        await rc.set_offline(False); await r.wait_for_timeout(7000)
+        srv = api('GET', f'/v1/conversations/{conv}/messages', token=tr)
+        ok('сеть вернулась: само не отправилось (сервер и экран)', not any('кафе' in x['text'] for x in srv) and await r.locator('[data-testid="msg-failed"]').count() == 1)
+        await (await tid(r, 'msg-retry')).click(); await r.wait_for_timeout(1500)
+        srv = api('GET', f'/v1/conversations/{conv}/messages', token=tr)
+        ok('«Повторить» → сообщение на сервере ровно одно, пометка снята', sum('кафе' in x['text'] for x in srv) == 1 and await r.locator('[data-testid="msg-failed"]').count() == 0)
+
+        # «перезапуск»: перезагрузка страницы — история и порядок с сервера
+        await r.reload(); await r.wait_for_timeout(2500)
+        await r.goto(f'{BASE}/chat/{conv}'); await r.wait_for_timeout(2000)
+        bt = await body(r)
+        order = [bt.find(x) for x in ('Стою у заправки', 'Выезжаю, буду', 'Перешёл к кафе')]
+        ok('после перезапуска история и порядок сохранены', all(i >= 0 for i in order) and order == sorted(order), order)
+
+        # непрочитанные у механика: в списке и на вкладке
+        await m.wait_for_timeout(11000)   # опрос списка — 10 с
+        unread = await m.locator(f'[data-testid="conv-unread-{num}"]').count()
+        await shot(m, '06_mech_unread')
+        ok('механик: непрочитанное в списке чатов', unread == 1, await (await tid(m, f'conv-unread-{num}')).inner_text() if unread else '')
+
+        # уведомления выключены у райдера: баннеров нет, статус заявки обновляется из API
+        await r.goto(f'{BASE}/profile'); await r.wait_for_timeout(1000)
+        await (await tid(r, 'profile-notif-toggle')).click(); await r.wait_for_timeout(500)
+        ok('профиль: уведомления выключены', 'Выключены' in await (await tid(r, 'profile-notif-toggle')).inner_text())
+        await r.goto(f'{BASE}/rider/sos/{sos["id"]}'); await r.wait_for_timeout(1500)
+        api('POST', f'/v1/services/{s}/actions', {'action': 'depart'}, tm)
+        await r.wait_for_timeout(12000)
+        st = await (await tid(r, 'status')).inner_text()
+        ban_off = await r.locator('[data-testid="notif-banner"]').count()
+        await shot(r, '07_rider_notif_off_status')
+        ok('уведомления выключены: баннера нет, статус «Выехал» на экране заявки', ban_off == 0 and st == 'Выехал', st)
+        ok('экран заявки: кнопка «Чат с исполнителем»', await r.locator('[data-testid="open-chat"]').count() == 1)
+        await (await tid(r, 'profile-notif-toggle')).count()
+        await r.goto(f'{BASE}/profile'); await r.wait_for_timeout(800)
+        await (await tid(r, 'profile-notif-toggle')).click(); await r.wait_for_timeout(300)
+        await r.goto(f'{BASE}/map'); await r.wait_for_timeout(500)
+        api('POST', f'/v1/services/{s}/actions', {'action': 'arrive'}, tm)
+        await r.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        bt2 = await (await tid(r, 'notif-banner-title')).inner_text()
+        await shot(r, '08_rider_banner_arrived')
+        ok('уведомления включены снова: «На месте» баннером, переход к заявке', 'На месте' in bt2, bt2)
+        await (await tid(r, 'notif-banner')).click(); await r.wait_for_timeout(1500)
+        ok('переход из уведомления о статусе к заявке', r.url.endswith(f'/rider/sos/{sos["id"]}'), r.url)
+        await r.goto(f'{BASE}/notifications'); await r.wait_for_timeout(1500)
+        nb = await body(r)
+        await shot(r, '09_rider_notifications')
+        ok('список уведомлений: предложения, выезд, прибытие, сообщение', all(x in nb for x in ('новое предложение', 'Выехал', 'На месте', 'Сообщение')))
+        ok('ошибок страницы нет', not errs, '; '.join(errs[:3]))
+        await b.close()
+    json.dump(R, open(f'{OUT}/ui_chat_check.json', 'w'), ensure_ascii=False, indent=1)
+    n = sum(x['pass'] for x in R)
+    print(f'{n}/{len(R)} PASS')
+
+
+asyncio.run(main())

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from .. import rules
+from ..chat import ensure_deal_conversation
 from ..deps import DB, Me, Mechanic, Rider
 from ..errors import AppError, conflict, forbidden, not_found
 from ..logic import (active_assignment, can_see_sos, end_assignment, log, offer_out, point_of, receive_block,
@@ -178,6 +179,7 @@ def pick(service_id: uuid.UUID, body: PickIn, db: DB, me: Rider):
              currency=o.currency)
     db.add(d)
     db.flush()
+    ensure_deal_conversation(db, d)  # переписка по сделке: заказчик и исполнитель (#27)
     log(db, 'picked', me.id, sos=sos.id, service=s.id, deal=d.id, executor_id=o.mechanic_id, offer_id=o.id)
     set_status(db, s, 'assigned', me.id)
     if s.kind == 'workshop':  # мастерская выбрана — эвакуатор до неё начинает поиск

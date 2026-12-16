@@ -2,6 +2,8 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useNotify } from '@/lib/notify';
+
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
 import { T } from '@/ui/theme';
@@ -12,6 +14,7 @@ const TAB: Record<string, { t: string; i: IconName }> = {
 
 export default function TabsLayout() {
   const ins = useSafeAreaInsets();
+  const N = useNotify();
   return (
     <Tabs screenOptions={({ route }) => ({
       headerShown: false,
@@ -25,7 +28,7 @@ export default function TabsLayout() {
     })}>
       <Tabs.Screen name="map" />
       <Tabs.Screen name="search" />
-      <Tabs.Screen name="chat" />
+      <Tabs.Screen name="chat" options={{ tabBarBadge: N.unreadMessages > 0 ? N.unreadMessages : undefined, tabBarBadgeStyle: { backgroundColor: T.red, color: T.ink, fontSize: 10 } }} />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

@@ -1,5 +1,6 @@
 // Клиент REST API /v1. Без зависимостей от React Native — проверяется в Node (tests/, scripts/e2e_sos.ts).
 import type {
+  AppNotification, ChatMessage, Conversation, NotificationsOut,
   Deal, ExecutorAction, FeedItem, Me, MechanicOwn, MechanicPublic, Offer, OtpRequestOut, Point, RouteConfig, RouteOut,
   SearchHit, SearchParams, Sos, SosIn, Tokens, Vehicle,
 } from './types';
@@ -104,4 +105,25 @@ export class Api {
   action(serviceId: string, action: ExecutorAction, key: string) {
     return this.call<Sos>('POST', `/v1/services/${serviceId}/actions`, { action }, key);
   }
+  // этап 19 (#27): чат по сделке и уведомления внутри приложения
+  conversations() { return this.call<Conversation[]>('GET', '/v1/conversations'); }
+  conversation(id: string) { return this.call<Conversation>('GET', `/v1/conversations/${id}`); }
+  dealConversation(dealId: string) { return this.call<Conversation>('GET', `/v1/deals/${dealId}/conversation`); }
+  messages(id: string, o: { after?: number; before?: number; limit?: number } = {}) {
+    const qs = Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join('&');
+    return this.call<ChatMessage[]>('GET', `/v1/conversations/${id}/messages${qs ? `?${qs}` : ''}`);
+  }
+  /** client_msg_id одновременно Idempotency-Key: повтор того же сообщения не создаёт дубль. */
+  sendMessage(id: string, clientMsgId: string, text: string) {
+    return this.call<ChatMessage>('POST', `/v1/conversations/${id}/messages`, { client_msg_id: clientMsgId, text }, clientMsgId);
+  }
+  readConversation(id: string, upTo: number) {
+    return this.call<Conversation>('POST', `/v1/conversations/${id}/read`, { up_to: upTo });
+  }
+  notifications(after?: number, limit = 50) {
+    return this.call<NotificationsOut>('GET', `/v1/notifications?limit=${limit}${after !== undefined ? `&after=${after}` : ''}`);
+  }
+  readNotifications(upTo: number) { return this.call<NotificationsOut>('POST', '/v1/notifications/read', { up_to: upTo }); }
 }
+
+export type { AppNotification };

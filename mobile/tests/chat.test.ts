@@ -1,0 +1,93 @@
+/// <reference types="node" />
+// Этап 19 (#27): отправка сообщений без дублей и без автоповтора, склейка переписки, черновики по аккаунту,
+// тексты и переходы уведомлений.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { Api, type FetchLike } from '../src/core/api';
+import {
+  appendMessages, ChatDrafts, mergeThread, notificationHref, notificationText, recoverPending, sendChatMessage,
+} from '../src/core/chat';
+import { MemoryKV, type OutboxOwner } from '../src/core/outbox';
+import type { AppNotification, ChatMessage } from '../src/core/types';
+
+const A: OutboxOwner = { userId: 'rider-a', apiUrl: 'http://10.0.0.5:8000' };
+const B: OutboxOwner = { userId: 'mech-b', apiUrl: 'http://10.0.0.5:8000' };
+const res = (status: number, body: unknown): Awaited<ReturnType<FetchLike>> =>
+  ({ status, ok: status < 400, json: async () => body, headers: { get: () => null } });
+const msg = (id: number, text: string, mine = true, cid = `c${id}`): ChatMessage =>
+  ({ id, conversation_id: 'conv', author_id: mine ? 'rider-a' : 'mech-b', mine, client_msg_id: cid, text, attachments: [], created_at: '2026-12-16T10:00:00Z' });
+
+/** Модель сервера: client_msg_id уникален — повтор возвращает то же сообщение. */
+function server() {
+  const store = new Map<string, ChatMessage>();
+  let net = true;
+  let loseResponse = false;
+  const calls: { key: string | undefined; body: { client_msg_id: string; text: string } }[] = [];
+  const fetch: FetchLike = async (_u, i) => {
+    if (!net) throw new TypeError('Network request failed');
+    const body = JSON.parse(i.body as string);
+    calls.push({ key: i.headers['Idempotency-Key'], body });
+    const prev = store.get(body.client_msg_id);
+    const m = prev ? { ...prev, replayed: true } : msg(store.size + 1, body.text, true, body.client_msg_id);
+    if (!prev) store.set(body.client_msg_id, m);
+    if (loseResponse) { loseResponse = false; throw new TypeError('connection reset'); }   // запрос дошёл, ответ потерян
+    return res(prev ? 200 : 201, m);
+  };
+  return { store, calls, fetch, setNet: (v: boolean) => { net = v; }, loseNext: () => { loseResponse = true; } };
+}
+
+test('без сети: «Не отправлено», автоповтора нет; «Повторить» — тот же client_msg_id и ключ, без дубля', async () => {
+  const s = server();
+  const api = new Api({ baseUrl: 'http://x', fetch: s.fetch });
+  const d = new ChatDrafts(new MemoryKV(), A);
+  s.setNet(false);
+  const r1 = await sendChatMessage(api, d, 'conv', 'cmid-1', 'Стою у заправки');
+  assert.equal(r1.ok, false);
+  assert.deepEqual((await d.list('conv')).map((p) => [p.state, p.reason]), [['failed', 'offline']]);
+  s.setNet(true);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(s.calls.length, 0);                      // связь вернулась — само ничего не ушло
+  s.loseNext();                                          // повтор дошёл, но ответ потерян
+  const r2 = await sendChatMessage(api, d, 'conv', 'cmid-1', 'Стою у заправки');
+  assert.equal(r2.ok, false);
+  const r3 = await sendChatMessage(api, d, 'conv', 'cmid-1', 'Стою у заправки');   // ещё один явный повтор
+  assert.ok(r3.ok && r3.message.replayed);
+  assert.equal(s.store.size, 1);                         // на сервере одно сообщение
+  assert.deepEqual(s.calls.map((c) => [c.key, c.body.client_msg_id]), [['cmid-1', 'cmid-1'], ['cmid-1', 'cmid-1']]);
+  assert.deepEqual(await d.list('conv'), []);           // черновик снят после подтверждения
+});
+
+test('перезапуск: «отправляется» без ответа становится «не подтверждено»; черновики другого аккаунта не видны', async () => {
+  const kv = new MemoryKV();
+  const a = new ChatDrafts(kv, A);
+  await a.put('conv', { client_msg_id: 'x', text: 'привет', state: 'sending', at: 't', owner: A });
+  assert.deepEqual(recoverPending(await a.list('conv')).map((p) => [p.state, p.reason]), [['failed', 'interrupted']]);
+  assert.deepEqual(await new ChatDrafts(kv, B).list('conv'), []);
+  assert.deepEqual(await new ChatDrafts(kv, { ...A, apiUrl: 'http://other:8000' }).list('conv'), []);
+  assert.deepEqual(await new ChatDrafts(kv, null).list('conv'), []);
+});
+
+test('склейка: порядок по id, без повторов; принятое сервером не дублируется черновиком', () => {
+  const cur = [msg(1, 'a'), msg(3, 'c', false)];
+  const all = appendMessages(cur, [msg(3, 'c', false), msg(2, 'b'), msg(4, 'd', true, 'p1')]);
+  assert.deepEqual(all.map((m) => m.id), [1, 2, 3, 4]);
+  const t = mergeThread(all, [
+    { client_msg_id: 'p1', text: 'd', state: 'failed', at: 't', owner: A },   // уже на сервере (id 4)
+    { client_msg_id: 'p2', text: 'e', state: 'failed', reason: 'offline', at: 't', owner: A },
+  ]);
+  assert.deepEqual(t.map((x) => [x.text, !!x.pending]), [['a', false], ['b', false], ['c', false], ['d', false], ['e', true]]);
+});
+
+test('уведомления: текст и переход к переписке или заявке по роли', () => {
+  const n = (kind: AppNotification['kind'], data: AppNotification['data']): AppNotification => ({ id: 1, kind, data, created_at: 't', read_at: null });
+  assert.equal(notificationHref(n('message', { conversation_id: 'c1', preview: 'Еду' }), 'RIDER'), '/chat/c1');
+  assert.equal(notificationText(n('message', { author_name: 'Аскар', preview: 'Еду' })).body, 'Еду');
+  assert.equal(notificationHref(n('status', { sos_id: 's1', status: 'arrived' }), 'RIDER'), '/rider/sos/s1');
+  assert.equal(notificationText(n('status', { sos_number: 'SOS-12', status: 'arrived', service_kind: 'mobile' })).title, 'SOS-12: На месте');
+  assert.equal(notificationHref(n('offer', { sos_id: 's1' }), 'RIDER'), '/rider/sos/s1');
+  assert.equal(notificationHref(n('assigned', { sos_id: 's1' }), 'MECHANIC'), '/mechanic');
+  assert.match(notificationText(n('unassigned', { sos_number: 'SOS-12', reason: 'replaced' })).body, /другого/);
+  assert.match(notificationText(n('deal', { deal_type: 'quote', event: 'quote_sent', status: 'sent' })).body, /Новый запрос/);
+  assert.equal(notificationText(n('deal', { deal_type: 'quote', event: 'quoted', status: 'quoted' })).body, 'Статус: Цена названа');
+});

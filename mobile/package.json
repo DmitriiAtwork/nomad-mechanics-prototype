@@ -1,6 +1,6 @@
 {
   "name": "nomad-mechanics-mobile",
-  "version": "0.18.2",
+  "version": "0.19.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@maplibre/maplibre-react-native": "^11.5.2",
@@ -50,6 +50,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "e2e": "tsx scripts/e2e_sos.ts",
+    "e2e:chat": "tsx scripts/e2e_chat.ts",
     "export:native": "expo export --platform android --platform ios --output-dir dist-native",
     "export:web": "expo export --platform web --output-dir dist-web",
     "lint": "expo lint"

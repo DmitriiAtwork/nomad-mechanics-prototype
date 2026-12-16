@@ -249,10 +249,11 @@ async def main():
         await d.screenshot(path=f'{OUT}/18_10_geo_denied.png')
         await dc.close()
 
-        # 8. вкладки «Чат» (не подключено) и «Профиль»; SOS доступен из каркаса
+        # 8. вкладки «Чат» (этап 19: переписка по заказам) и «Профиль»; SOS доступен из каркаса
         await (await tid(p, 'tab-chat')).click()
-        await p.wait_for_timeout(600)
-        ok('«Чат»: честное состояние НЕ ПОДКЛЮЧЕНО', 'НЕ ПОДКЛЮЧЕНО' in await body(p))
+        await p.wait_for_timeout(1200)
+        _cb = await body(p)
+        ok('«Чат»: переписка по заказам открывается из каркаса (этап 19)', 'переписка по заказам' in _cb.lower(), _cb[:160].replace(chr(10), ' / '))
         await (await tid(p, 'tab-profile')).click()
         await p.wait_for_timeout(600)
         ok('«Профиль»: аккаунт тестового контура и переход к SOS', '+447700900001' in await body(p))

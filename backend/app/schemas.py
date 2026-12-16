@@ -368,3 +368,85 @@ class RouteOut(BaseModel):
     origin_synthetic: bool
     geometry: list[list[float]] = Field(description='Линия маршрута [[lon, lat], …] по дорожной сети')
     attribution: str
+
+
+# ---------- этап 19 (#27): чат и уведомления ----------
+class AttachmentRef(Strict):
+    """Интерфейс вложения (объект хранилища). В этом блоке загрузка не включена: сервер принимает только []."""
+    kind: Literal['image', 'file']
+    object_key: str = Field(max_length=200)
+    mime: str = Field(max_length=80)
+    bytes: int = Field(ge=0)
+
+
+class MessageIn(Strict):
+    client_msg_id: str = Field(min_length=8, max_length=80, description='UUID клиента: повтор с тем же id не создаёт дубль')
+    text: str = Field(min_length=1, max_length=2000)
+    attachments: list[AttachmentRef] = Field(default_factory=list)
+
+
+class MessageOut(BaseModel):
+    id: int = Field(description='Порядок сообщений в диалоге; курсор after/before')
+    conversation_id: uuid.UUID
+    author_id: uuid.UUID
+    mine: bool
+    client_msg_id: str
+    text: str
+    attachments: list[dict]
+    created_at: datetime
+    replayed: bool = False
+
+
+class Participant(BaseModel):
+    account_id: uuid.UUID
+    role: str
+    name: str
+
+
+class ConversationDeal(BaseModel):
+    deal_id: uuid.UUID
+    deal_type: str
+    status: str
+    archived: bool
+    sos_id: uuid.UUID | None
+    sos_number: str | None
+    service_id: uuid.UUID | None
+    service_kind: str | None
+
+
+class ConversationOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    title: str | None
+    my_role: str
+    participants: list[Participant]
+    last_message: MessageOut | None
+    unread: int
+    last_read_id: int
+    open: bool = Field(description='false — сделка в архиве, переписка только для чтения')
+    updated_at: datetime
+    deal: ConversationDeal | None
+
+
+class ReadIn(Strict):
+    up_to: int = Field(ge=0, description='id последнего прочитанного сообщения')
+
+
+class NotificationOut(BaseModel):
+    id: int = Field(description='Курсор: GET /v1/notifications?after=<id>')
+    kind: Literal['message', 'offer', 'assigned', 'unassigned', 'status', 'deal']
+    data: dict
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationsOut(BaseModel):
+    items: list[NotificationOut]
+    unread: int = Field(description='Непрочитанные уведомления')
+    unread_messages: int = Field(description='Непрочитанные сообщения во всех диалогах')
+    cursor: int = Field(description='Наибольший id уведомления аккаунта (для следующего after)')
+
+
+class NotificationsReadIn(Strict):
+    up_to: int | None = Field(default=None, ge=0, description='Отметить прочитанными все до этого id')
+    ids: list[int] = Field(default_factory=list, max_length=200)
