@@ -51,7 +51,7 @@
 ## APK и проверка на телефоне (ChatGPT + владелец)
 
 ```bash
-git checkout <SHA из отчёта>
+git checkout 5913084
 cd backend && alembic upgrade head            # 0004; данные сохраняются, диалоги для старых сделок создаются
 APP_ENV=local uvicorn app.main:app --host 0.0.0.0 --port 8000
 cd ../mobile && npm ci
