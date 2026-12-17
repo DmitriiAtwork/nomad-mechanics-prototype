@@ -127,10 +127,12 @@ export function notificationHref(n: AppNotification): string {
   const d = n.data;
   const conv = n.conversation_id ?? (d.conversation_id as string | undefined);
   if (n.kind === 'message') return conv ? `/chat/${conv}` : '/chat';
+  // запрос стоимости (kind=deal, deal_type=quote): ни в заявке райдера, ни в «Моих заказах» (там только SOS-сделки)
+  // его нет — обе стороны ведём в диалог этой сделки (QA #27 р.2). conversation_id сервер добавляет при чтении.
+  if (n.kind === 'deal' || d.deal_type === 'quote') return conv ? `/chat/${conv}` : '/chat';
   const role = n.role ?? (n.kind === 'offer' ? 'requester' : n.kind === 'assigned' || n.kind === 'unassigned' ? 'executor' : null);
   if (role === 'requester' && d.sos_id) return `/rider/sos/${d.sos_id}`;
   if (role === 'executor' && (d.sos_id || d.deal_id)) return d.deal_id && n.kind !== 'unassigned' ? `/mechanic?deal=${d.deal_id}` : '/mechanic';
-  if (n.kind === 'deal' && conv) return `/chat/${conv}`;
   return '/notifications';
 }
 

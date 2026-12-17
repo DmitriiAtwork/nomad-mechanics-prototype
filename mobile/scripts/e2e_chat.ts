@@ -173,6 +173,18 @@ async function main() {
       && !!nEx && nEx.role === 'executor' && notificationHref(nEx) === `/mechanic?deal=${dOwn}`,
     nOwn.map((n) => `${n.kind}:${n.role}`).join(', '));
 
+  // QA #27 р.2: запрос стоимости — обе стороны из уведомления в диалог сделки (реальный формат API)
+  const cQ = { r: (await rider.api.notifications(undefined, 1)).cursor, m: (await mech.api.notifications(undefined, 1)).cursor };
+  const q = await rider.api.call<{ id: string; number?: string }>('POST', '/v1/quotes', { mechanic_id: mech.account, services: ['diagnostics'], comment: 'Стук в двигателе (e2e)' }, randomUUID());
+  const qN = (await mech.api.notifications(cQ.m, 50)).items.find((n) => n.kind === 'deal' && n.data.event === 'quote_sent');
+  await mech.api.call('POST', `/v1/quotes/${q.id}/price`, { price: 1500000 }, randomUUID());
+  const qR = (await rider.api.notifications(cQ.r, 50)).items.find((n) => n.kind === 'deal' && n.data.event === 'quoted');
+  const qConv = qN ? await mech.api.dealConversation(String(qN.data.deal_id)) : null;
+  check('запрос стоимости: исполнитель и заказчик из уведомления попадают в диалог этой сделки',
+    !!qN && !!qR && !!qConv && qN.role === 'executor' && qR.role === 'requester' && qN.data.deal_type === 'quote'
+      && notificationHref(qN) === `/chat/${qConv.id}` && notificationHref(qR) === `/chat/${qConv.id}`,
+    `${qN ? `${qN.kind}/${qN.data.event}/${qN.role} → ${notificationHref(qN)}` : '-'}; ${qR ? `${qR.data.event}/${qR.role} → ${notificationHref(qR)}` : '-'}`);
+
   // замена исполнителя: переписка только для чтения
   const rep = await err(rider.api.call('POST', `/v1/services/${s.id}/replace`, undefined, randomUUID()));
   const closed = await mech.api.conversation(cr.id);

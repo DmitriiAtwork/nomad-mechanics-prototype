@@ -96,6 +96,14 @@ test('уведомления: текст и переход к переписке
   assert.equal(notificationHref(n('assigned', { sos_id: 's2', deal_id: 'd2' })), '/mechanic?deal=d2');
   assert.equal(notificationHref(n('status', { sos_id: 's1', status: 'arrived' })), '/notifications');
   assert.equal(notificationHref(n('deal', { deal_type: 'quote', event: 'quoted' }, 'requester', 'c9')), '/chat/c9');
+  // QA #27 р.2: реальный формат API для нового запроса стоимости у исполнителя (role=executor, deal_id есть)
+  const quoteSent: AppNotification = { id: 7, kind: 'deal', created_at: '2026-12-17T08:30:00Z', read_at: null, role: 'executor',
+    conversation_id: 'c42', data: { deal_id: 'd42', deal_type: 'quote', status: 'sent', event: 'quote_sent' } };
+  assert.equal(notificationHref(quoteSent), '/chat/c42');
+  assert.equal(notificationHref({ ...quoteSent, data: { ...quoteSent.data, event: 'quoted', status: 'quoted' }, role: 'requester' }), '/chat/c42');
+  // сохранённое ранее: без role и без conversation_id в корне, диалог только в data — тоже переписка, иначе список чатов
+  assert.equal(notificationHref({ ...quoteSent, role: undefined, conversation_id: undefined, data: { ...quoteSent.data, conversation_id: 'c42' } }), '/chat/c42');
+  assert.equal(notificationHref({ ...quoteSent, role: undefined, conversation_id: null }), '/chat');
   assert.equal(notificationText(n('status', { sos_number: 'SOS-12', status: 'arrived', service_kind: 'mobile' })).title, 'SOS-12: На месте');
   assert.match(notificationText(n('unassigned', { sos_number: 'SOS-12', reason: 'replaced' })).body, /другого/);
   assert.match(notificationText(n('deal', { deal_type: 'quote', event: 'quote_sent', status: 'sent' })).body, /Новый запрос/);

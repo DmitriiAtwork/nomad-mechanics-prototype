@@ -215,6 +215,27 @@ async def main():
         await u.goto(f'{BASE}/notifications'); await u.wait_for_timeout(2000)
         await u.get_by_text('вас выбрали исполнителем').first.click(); await u.wait_for_timeout(1500)
         ok('две роли, выбрана «райдер»: элемент списка «вас выбрали» → его заказ', u.url.endswith(f'/mechanic?deal={deal_own}'), u.url)
+        # QA #27 р.2: запрос стоимости. Руслан (выбрана роль «райдер») — исполнитель запроса; Ильяс — заказчик.
+        acc_u = api('GET', '/v1/me', token=tu)['id']
+        qr = api('POST', '/v1/quotes', {'mechanic_id': acc_u, 'services': ['diagnostics'], 'comment': 'Стук в двигателе (веб)'}, tr)
+        qdeal = next(d for d in api('GET', '/v1/deals', token=tr) if d['quote_request_id'] == qr['id'])['id']
+        qconv = api('GET', f'/v1/deals/{qdeal}/conversation', token=tr)['id']
+        await u.goto(f'{BASE}/map'); await u.wait_for_timeout(1000)
+        await u.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        await (await tid(u, 'notif-banner')).click(); await u.wait_for_timeout(1500)
+        await shot(u, '12_quote_executor_banner')
+        ok('запрос стоимости: исполнитель (выбрана «райдер») — баннер → диалог сделки', u.url.endswith(f'/chat/{qconv}'), u.url)
+        await u.goto(f'{BASE}/notifications'); await u.wait_for_timeout(2000)
+        await u.get_by_text('Новый запрос стоимости').first.click(); await u.wait_for_timeout(1500)
+        ok('запрос стоимости: исполнитель — элемент списка → диалог сделки', u.url.endswith(f'/chat/{qconv}'), u.url)
+        await r.goto(f'{BASE}/map'); await r.wait_for_timeout(1500)
+        api('POST', f'/v1/quotes/{qr["id"]}/price', {'price': 1500000}, tu)
+        await r.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        await (await tid(r, 'notif-banner')).click(); await r.wait_for_timeout(1500)
+        ok('запрос стоимости: заказчик — баннер «Цена названа» → диалог сделки', r.url.endswith(f'/chat/{qconv}'), r.url)
+        await r.goto(f'{BASE}/notifications'); await r.wait_for_timeout(2000)
+        await r.get_by_text('Статус: Цена названа').first.click(); await r.wait_for_timeout(1500)
+        ok('запрос стоимости: заказчик — элемент списка → диалог сделки', r.url.endswith(f'/chat/{qconv}'), r.url)
         ok('ошибок страницы нет', not errs, '; '.join(errs[:3]))
         await b.close()
     json.dump(R, open(f'{OUT}/ui_chat_check.json', 'w'), ensure_ascii=False, indent=1)
