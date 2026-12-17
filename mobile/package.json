@@ -1,6 +1,6 @@
 {
   "name": "nomad-mechanics-mobile",
-  "version": "0.19.2",
+  "version": "0.19.3",
   "main": "expo-router/entry",
   "dependencies": {
     "@maplibre/maplibre-react-native": "^11.5.2",

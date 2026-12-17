@@ -29,6 +29,7 @@ export default function ChatThread() {
   const [busy, setBusy] = useState(false);
   const last = useRef(0);
   const scroll = useRef<ScrollViewInstance>(null);
+  const shown = useRef(0);
 
   useEffect(() => { last.current = msgs.length ? msgs[msgs.length - 1].id : 0; }, [msgs]);
 
@@ -45,11 +46,15 @@ export default function ChatThread() {
       setConv(c); setErr(null);
       if (page.length || full) {
         setMsgs((cur) => (full ? appendMessages([], page) : appendMessages(cur, page)));
+        // черновик, который сервер уже принял (ответ был потерян), снимается по данным сервера — без повторной отправки
+        const accepted = new Set(page.filter((m) => m.mine).map((m) => m.client_msg_id));
+        const stale = (await drafts.list(id)).filter((p) => p.state === 'failed' && accepted.has(p.client_msg_id));
+        if (stale.length) { for (const p of stale) await drafts.drop(id, p.client_msg_id); setPending(await drafts.list(id)); }
         const top = page.length ? page[page.length - 1].id : 0;
         if (top > c.last_read_id) await markRead(top);
       }
     } catch (e) { setErr(S.explain(e)); }
-  }, [S, id, markRead]);
+  }, [S, id, markRead, drafts]);
 
   useEffect(() => {
     drafts.list(id).then((l) => { const r = recoverPending(l); setPending(r); r.forEach((p) => drafts.put(id, p)); });
@@ -65,7 +70,8 @@ export default function ChatThread() {
 
   async function send(cmid: string, body: string) {
     setBusy(true);
-    const r = await sendChatMessage(S.api, drafts, id, cmid, body);
+    const r = await sendChatMessage(S.api, drafts, id, cmid, body, undefined,
+      (p) => setPending((cur) => [...cur.filter((x) => x.client_msg_id !== p.client_msg_id), p]));
     setBusy(false);
     setPending(await drafts.list(id));
     if (r.ok) { setMsgs((cur) => appendMessages(cur, [r.message])); setErr(null); }
@@ -93,18 +99,21 @@ export default function ChatThread() {
       )}
       {err && <View style={{ padding: 10 }}><Banner testID="thread-error">{err}</Banner></View>}
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 8 }}
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+        onContentSizeChange={() => {
+          // прокрутка вниз — только когда добавилось сообщение: не сдвигать кнопку «Повторить» под пальцем при опросе
+          if (items.length !== shown.current) { shown.current = items.length; scroll.current?.scrollToEnd({ animated: false }); }
+        }}>
         {items.length === 0 && conv ? <Text style={s.empty}>Сообщений пока нет. Договоритесь о деталях: где вы стоите, что случилось.</Text> : null}
         {items.map((m) => (
           <View key={m.key} testID={m.pending ? `msg-pending-${m.pending.client_msg_id}` : `msg-${m.id}`}
             style={[s.bub, m.mine ? s.mine : s.their, m.pending && s.pend]}>
             <Text style={s.txt}>{m.text}</Text>
             {m.pending ? (
-              m.pending.state === 'sending' ? <Text style={s.meta}>отправляется…</Text> : (
+              m.pending.state === 'sending' ? <Text testID="msg-sending" style={s.meta}>Отправляется…</Text> : (
                 <>
                   <Text testID="msg-failed" style={s.fail}>{PENDING_RU[m.pending.reason ?? ''] ?? `Не отправлено: ${errorText(m.pending.reason)}`}</Text>
                   <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
-                    <Pressable testID="msg-retry" disabled={busy} onPress={() => send(m.pending!.client_msg_id, m.pending!.text)}><Text style={s.link}>Повторить</Text></Pressable>
+                    <Pressable testID="msg-retry" disabled={busy} onPress={() => send(m.pending!.client_msg_id, m.pending!.text)}><Text style={[s.link, busy && { opacity: 0.4 }]}>Повторить</Text></Pressable>
                     <Pressable testID="msg-discard" onPress={() => discard(m.pending!)}><Text style={s.linkMute}>Удалить</Text></Pressable>
                   </View>
                 </>

@@ -53,16 +53,18 @@ export type SendResult = { ok: true; message: ChatMessage } | { ok: false; pendi
 
 /** Отправка по явному действию (кнопка «Отправить» или «Повторить»). Без автоповтора. */
 export async function sendChatMessage(api: Api, drafts: ChatDrafts, conv: string, clientMsgId: string, text: string,
-  now = () => new Date().toISOString()): Promise<SendResult> {
+  now = () => new Date().toISOString(), onSending?: (p: PendingMessage) => void): Promise<SendResult> {
   if (!drafts.owner) throw new Error('chat: no signed-in account');
   const p: PendingMessage = { client_msg_id: clientMsgId, text, state: 'sending', at: now(), owner: drafts.owner };
   await drafts.put(conv, p);
+  onSending?.(p);   // экран сразу показывает «Отправляется…» и прячет кнопки — нажатие не теряется молча
   try {
     const m = await api.sendMessage(conv, clientMsgId, text);
     await drafts.drop(conv, clientMsgId);
     return { ok: true, message: m };
   } catch (e) {
-    const failed: PendingMessage = { ...p, state: 'failed', reason: e instanceof NetworkError ? 'offline' : e instanceof ApiError ? e.code : 'error' };
+    const reason = e instanceof NetworkError ? (e.timedOut ? 'timeout' : 'offline') : e instanceof ApiError ? e.code : 'error';
+    const failed: PendingMessage = { ...p, state: 'failed', reason };
     await drafts.put(conv, failed);
     return { ok: false, pending: failed, error: e };
   }
@@ -94,6 +96,7 @@ export function appendMessages(cur: ChatMessage[], more: ChatMessage[]): ChatMes
 }
 
 export const PENDING_RU: Record<string, string> = {
+  timeout: 'Сервер не ответил вовремя — сообщение могло и дойти. Нажмите «Повторить»: дубля не будет.',
   offline: 'Не отправлено: нет связи. Нажмите «Повторить», когда появится сеть.',
   interrupted: 'Не подтверждено сервером (приложение закрылось при отправке). Нажмите «Повторить» — дубля не будет.',
 };

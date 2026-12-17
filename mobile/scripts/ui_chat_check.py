@@ -138,11 +138,53 @@ async def main():
         srv = api('GET', f'/v1/conversations/{conv}/messages', token=tr)
         ok('«Повторить» → сообщение на сервере ровно одно, пометка снята', sum('кафе' in x['text'] for x in srv) == 1 and await r.locator('[data-testid="msg-failed"]').count() == 0)
 
+        # #27 р.4: «мёртвое» соединение после обрыва (как на Android): первый POST не получает ни ответа, ни ошибки.
+        # Ожидается: сразу «Отправляется…» без кнопок; через 8 с — «не ответил вовремя» и «Повторить»; само не уходит;
+        # «Повторить» — ровно одно сообщение. Вариант «дошёл, ответ потерян» — тоже одно.
+        for reach, text in ((False, 'Мёртвое соединение: не дошло'), (True, 'Мёртвое соединение: дошло, ответ потерян')):
+            state = {'held': 0}
+
+            async def hold(route, req, reach=reach, state=state):
+                if req.method == 'POST' and state['held'] == 0:
+                    state['held'] = 1
+                    if reach:
+                        await route.fetch()          # запрос дошёл до сервера, ответ клиенту не отдаём
+                    return                           # ни fulfill, ни abort — клиент ждёт
+                await route.continue_()
+            await r.route('**/v1/conversations/*/messages', hold)
+            await (await tid(r, 'chat-input')).fill(text)
+            await (await tid(r, 'chat-send')).click(); await r.wait_for_timeout(700)
+            sending = await r.locator('[data-testid="msg-sending"]').count()
+            retry_now = await r.locator('[data-testid="msg-retry"]').count()
+            if not reach:
+                await shot(r, '13_dead_conn_sending')
+            await r.wait_for_timeout(8500)
+            ftxt = (await (await tid(r, 'msg-failed')).inner_text()) if await r.locator('[data-testid="msg-failed"]').count() else ''
+            await r.wait_for_timeout(10000)
+            srv0 = sum(text in x['text'] for x in api('GET', f'/v1/conversations/{conv}/messages?limit=200', token=tr))
+            if not reach:
+                await shot(r, '14_dead_conn_timeout')
+            retry_vis = await r.locator('[data-testid="msg-retry"]').count()
+            if retry_vis:
+                await (await tid(r, 'msg-retry')).click(); await r.wait_for_timeout(2000)
+            srv1 = sum(text in x['text'] for x in api('GET', f'/v1/conversations/{conv}/messages?limit=200', token=tr))
+            left = await r.locator('[data-testid="msg-failed"]').count()
+            await r.unroute('**/v1/conversations/*/messages')
+            if not reach:
+                ok('зависший запрос (не дошёл): сразу «Отправляется…» без кнопок, через 8 с «не ответил» и «Повторить»',
+                   sending == 1 and retry_now == 0 and 'не ответил' in ftxt, ftxt[:60])
+                ok('зависший запрос (не дошёл): само не повторилось; «Повторить» → ровно одно сообщение',
+                   srv0 == 0 and retry_vis == 1 and srv1 == 1 and left == 0, f'на сервере до повтора {srv0}, после {srv1}')
+            else:
+                ok('зависший запрос (дошёл, ответ потерян): сразу «Отправляется…»; сервер принял одно — пометка снята по данным сервера, без повторной отправки',
+                   sending == 1 and retry_now == 0 and srv0 == 1 and srv1 == 1 and retry_vis == 0 and left == 0 and state['held'] == 1,
+                   f'на сервере {srv1}; «Повторить» на экране: {retry_vis}')
+
         # «перезапуск»: перезагрузка страницы — история и порядок с сервера
         await r.reload(); await r.wait_for_timeout(2500)
         await r.goto(f'{BASE}/chat/{conv}'); await r.wait_for_timeout(2000)
         bt = await body(r)
-        order = [bt.find(x) for x in ('Стою у заправки', 'Выезжаю, буду', 'Перешёл к кафе')]
+        order = [bt.find(x) for x in ('Стою у заправки', 'Выезжаю, буду', 'Перешёл к кафе', 'Мёртвое соединение: не дошло', 'Мёртвое соединение: дошло')]
         ok('после перезапуска история и порядок сохранены', all(i >= 0 for i in order) and order == sorted(order), order)
 
         # непрочитанные у механика: в списке и на вкладке

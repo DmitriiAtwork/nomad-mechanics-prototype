@@ -109,3 +109,39 @@ test('уведомления: текст и переход к переписке
   assert.match(notificationText(n('deal', { deal_type: 'quote', event: 'quote_sent', status: 'sent' })).body, /Новый запрос/);
   assert.equal(notificationText(n('deal', { deal_type: 'quote', event: 'quoted', status: 'quoted' })).body, 'Статус: Цена названа');
 });
+
+test('Android после обрыва: первый запрос «завис» без ответа → «не подтверждено» за 8 с, без автоповтора; «Повторить» — одно сообщение', async () => {
+  // модель «мёртвого» соединения из пула: fetch не отвечает и не реагирует на отмену; в одном случае запрос до сервера
+  // не дошёл, в другом — дошёл, но ответ потерян. Ожидание сокращено таймером теста (CHAT_SEND_TIMEOUT_MS = 8000).
+  const { CHAT_SEND_TIMEOUT_MS } = await import('../src/core/api');
+  assert.equal(CHAT_SEND_TIMEOUT_MS, 8000);
+  for (const reached of [false, true]) {
+    const store = new Map<string, ChatMessage>();
+    let posts = 0;
+    let hang = true;
+    const fetch: FetchLike = async (_u, i) => {
+      posts += 1;
+      const body = JSON.parse(i.body as string);
+      const make = () => { const prev = store.get(body.client_msg_id); const m = prev ?? msg(store.size + 1, body.text, true, body.client_msg_id); store.set(body.client_msg_id, m); return m; };
+      if (hang) { hang = false; if (reached) make(); return new Promise(() => {}); }   // ни ответа, ни ошибки
+      return res(201, make());
+    };
+    const api = new Api({ baseUrl: 'http://x', fetch });
+    (api as unknown as { call: Api['call'] }).call = ((orig) => (m: string, p: string, b?: unknown, k?: string) =>
+      orig.call(api, m, p, b, k, { timeoutMs: 60 }))(Api.prototype.call) as Api['call'];
+    const d = new ChatDrafts(new MemoryKV(), A);
+    const seen: string[] = [];
+    const t0 = Date.now();
+    const r1 = await sendChatMessage(api, d, 'conv', 'cm-hang', 'Перешёл к кафе', undefined, (p) => seen.push(p.state));
+    assert.deepEqual(seen, ['sending']);                                   // «Отправляется…» сразу
+    assert.equal(r1.ok, false);
+    assert.ok(Date.now() - t0 < 1000);
+    assert.deepEqual((await d.list('conv')).map((p) => [p.state, p.reason]), [['failed', 'timeout']]);
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(posts, 1);                                                // само не повторилось
+    const r2 = await sendChatMessage(api, d, 'conv', 'cm-hang', 'Перешёл к кафе');
+    assert.ok(r2.ok, `reached=${reached}`);
+    assert.equal(store.size, 1);                                           // одно сообщение в обоих случаях
+    assert.deepEqual(await d.list('conv'), []);
+  }
+});

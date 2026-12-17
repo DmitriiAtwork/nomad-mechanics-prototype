@@ -14,10 +14,16 @@ export class ApiError extends Error {
 
 /** Ответа нет: нет сети, сервер недоступен или истекло время ожидания. Результат команды неизвестен. */
 export class NetworkError extends Error {
-  constructor(message = 'network unavailable') {
+  /** true — ответа не дождались за отведённое время (запрос мог дойти до сервера). */
+  constructor(message = 'network unavailable', public timedOut = false) {
     super(message);
   }
 }
+
+/** Отправка сообщения в чат ждёт ответа не дольше этого (#27 р.4): на Android после обрыва первый запрос может
+ * уйти в «мёртвое» соединение из пула и висеть без ответа. Тогда сообщение помечается «не подтверждено»,
+ * и повтор — снова только кнопкой, с тем же client_msg_id (дубля нет). */
+export const CHAT_SEND_TIMEOUT_MS = 8000;
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) =>
   Promise<{ status: number; ok: boolean; json(): Promise<unknown>; headers: { get(name: string): string | null } }>;
@@ -39,29 +45,39 @@ export class Api {
   }
 
   /** Изменяющие запросы передают Idempotency-Key: повтор той же подтверждённой отправки не создаёт дублей. */
-  async call<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+  async call<T>(method: string, path: string, body?: unknown, idempotencyKey?: string, o: { timeoutMs?: number } = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-    const timer = ctl ? setTimeout(() => ctl.abort(), this.timeoutMs) : undefined;
-    let res;
-    try {
-      res = await this.f(this.baseUrl + path, {
-        method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
-      });
-    } catch (e) {
-      throw new NetworkError(e instanceof Error ? e.message : String(e));
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-    if (res.status === 204) return undefined as T;
+    const ms = o.timeoutMs ?? this.timeoutMs;
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // тайм-аут охватывает и заголовки, и тело ответа; срабатывает и там, где fetch не поддерживает отмену
+    const deadline = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => { timedOut = true; ctl?.abort(); rej(new NetworkError(`no response in ${ms} ms`, true)); }, ms);
+    });
+    let res: Awaited<ReturnType<FetchLike>>;
     let data: unknown = null;
     try {
-      data = await res.json();
-    } catch {
-      data = null;
+      try {
+        res = await Promise.race([this.f(this.baseUrl + path, {
+          method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
+        }), deadline]);
+      } catch (e) {
+        if (e instanceof NetworkError) throw e;
+        throw new NetworkError(e instanceof Error ? e.message : String(e), timedOut);
+      }
+      if (res.status === 204) return undefined as T;
+      try {
+        data = await Promise.race([res.json(), deadline]);
+      } catch (e) {
+        if (e instanceof NetworkError) throw e;
+        data = null;
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     if (!res.ok) {
       const b = (data ?? {}) as { code?: string; message?: string; details?: unknown };
@@ -115,7 +131,8 @@ export class Api {
   }
   /** client_msg_id одновременно Idempotency-Key: повтор того же сообщения не создаёт дубль. */
   sendMessage(id: string, clientMsgId: string, text: string) {
-    return this.call<ChatMessage>('POST', `/v1/conversations/${id}/messages`, { client_msg_id: clientMsgId, text }, clientMsgId);
+    return this.call<ChatMessage>('POST', `/v1/conversations/${id}/messages`, { client_msg_id: clientMsgId, text }, clientMsgId,
+      { timeoutMs: CHAT_SEND_TIMEOUT_MS });
   }
   readConversation(id: string, upTo: number) {
     return this.call<Conversation>('POST', `/v1/conversations/${id}/read`, { up_to: upTo });
