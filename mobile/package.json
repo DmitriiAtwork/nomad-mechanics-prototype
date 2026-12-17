@@ -51,6 +51,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "e2e": "tsx scripts/e2e_sos.ts",
     "e2e:chat": "tsx scripts/e2e_chat.ts",
+    "e2e:order": "tsx scripts/e2e_order.ts",
     "export:native": "expo export --platform android --platform ios --output-dir dist-native",
     "export:web": "expo export --platform web --output-dir dist-web",
     "lint": "expo lint"

@@ -27,6 +27,7 @@ export default function RiderSos() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [at, setAt] = useState<Date | null>(null);   // время последнего успешного чтения с сервера
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +39,7 @@ export default function RiderSos() {
         if (did) { try { ds[did] = await S.api.deal(did); } catch { /* сделка недоступна */ } }
       }
       setDeals(ds);
+      setAt(new Date());
     } catch (e) { setMsg(S.explain(e)); }
   }, [S, id]);
 
@@ -73,21 +75,20 @@ export default function RiderSos() {
       )}
       {services.map((s) => (
         <ServiceBlock key={s.id} sosId={sos.id} s={s} all={sos.services} deal={s.assignment?.deal_id ? deals[s.assignment.deal_id] : null}
-          setAsk={setAsk} keyFn={key} openChat={openChat} reload={load} setMsg={setMsg} />
+          setAsk={setAsk} keyFn={key} openChat={openChat} reload={load} setMsg={setMsg} at={at} />
       ))}
-      <Btn testID="refresh" title="↻" kind="secondary" onPress={load} />
       <Btn testID="refresh" title="↻" kind="secondary" onPress={load} />
       <Lead>{t('sos.offlineNote')}</Lead>
     </Screen>
   );
 }
 
-function ServiceBlock({ sosId, s, all, deal, setAsk, keyFn, openChat, reload, setMsg }: {
+function ServiceBlock({ sosId, s, all, deal, setAsk, keyFn, openChat, reload, setMsg, at }: {
   sosId: string; s: Service; all: Service[]; deal: Deal | null; setAsk: (a: Ask) => void; keyFn: () => string;
-  openChat: (d: string) => void; reload: () => Promise<void>; setMsg: (m: string | null) => void;
+  openChat: (d: string) => void; reload: () => Promise<void>; setMsg: (m: string | null) => void; at: Date | null;
 }) {
   const S = useSession();
-  const { t, kind, status } = useT();
+  const { t, kind, status, locale } = useT();
   const ops = riderOps(s, all, deal);
   const last = deal?.estimates?.length ? deal.estimates[deal.estimates.length - 1] : null;
   const single = all.length === 1;   // прежние testID для заявки из одной услуги (проверки этапов 17–19)
@@ -95,6 +96,7 @@ function ServiceBlock({ sosId, s, all, deal, setAsk, keyFn, openChat, reload, se
   return (
     <Card>
       <Row k={kind(s.kind)} v={<Text testID={tid('status')} style={{ color: s.cancelled_at ? T.mute : T.ink, fontWeight: '700' }}>{status(s.status)}</Text>} />
+      <Mono>{t('sos.apiStatus', { s: s.status })}{at ? ` · ${t('sos.updated', { t: at.toLocaleTimeString(locale) })}` : ''}</Mono>
       {s.status === 'waiting' && s.kind === 'tow' ? <Lead>{t('sos.towWaits')}</Lead> : null}
       {s.receive_blocked_reason ? <Lead>{t('sos.receiveBlocked')}</Lead> : null}
       {(s.status === 'searching' || s.status === 'offers') && !s.cancelled_at && (

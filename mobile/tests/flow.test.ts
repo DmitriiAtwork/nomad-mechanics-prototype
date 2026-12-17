@@ -45,7 +45,7 @@ test('райдер: отмена/замена/подтверждение/сог�
 
 test('RU/EN/KZ: у каждого ключа три непустых перевода; подстановка параметров', () => {
   for (const k of allKeys()) assert.ok(entry(k)!.every((s) => s.trim().length > 0), k);
-  assert.equal(tr('en', 'sos.eta', { m: 20 }), '20 min');
+  assert.equal(tr('en', 'sos.eta', { m: 20 }), '≈ 20 min');
   assert.equal(tr('kk', 'status.arrived'), 'Орнында');
   assert.equal(tr('ru', 'нет.ключа'), 'нет.ключа');
 });

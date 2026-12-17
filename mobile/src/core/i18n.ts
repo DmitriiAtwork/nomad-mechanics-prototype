@@ -163,7 +163,9 @@ const D = {
   'sos.pick': ['Выбрать', 'Choose', 'Таңдау'],
   'sos.pickQ': ['Выбрать «{n}» за {p}? Остальные предложения закроются.', 'Choose “{n}” for {p}? Other offers will close.', '«{n}» {p} бағасымен таңдау керек пе? Қалған ұсыныстар жабылады.'],
   'sos.executor': ['Исполнитель', 'Provider', 'Орындаушы'],
-  'sos.eta': ['{m} мин', '{m} min', '{m} мин'],
+  'sos.apiStatus': ['Статус в API: {s}', 'API status: {s}', 'API мәртебесі: {s}'],
+  'sos.updated': ['обновлено {t}', 'updated {t}', 'жаңартылды {t}'],
+  'sos.eta': ['≈ {m} мин', '≈ {m} min', '≈ {m} мин'],
   'sos.chat': ['Чат с исполнителем', 'Chat with provider', 'Орындаушымен чат'],
   'sos.cancel': ['Отменить услугу', 'Cancel service', 'Қызметтен бас тарту'],
   'sos.cancelQ': ['Отменить услугу «{k}»? Исполнитель будет снят, история сохранится.', 'Cancel “{k}”? The provider will be removed, history is kept.', '«{k}» қызметінен бас тарту керек пе? Орындаушы алынады, тарих сақталады.'],
@@ -212,6 +214,7 @@ const D = {
   'est.wo': ['Заказ-наряд {n} (по смете v{v})', 'Work order {n} (estimate v{v})', 'Жұмыс наряды {n} (смета v{v})'],
   'est.lineErr': ['Заполните наименование и цену в каждой строке.', 'Fill in the item and price in each line.', 'Әр жолда атауы мен бағасын толтырыңыз.'],
   // кабинет механика
+  'm.formErr': ['Укажите имя (от 2 символов), хотя бы один формат работы и тип силовой установки.', 'Enter a name (2+ characters), at least one service format and a powertrain.', 'Атын (кемінде 2 таңба), кемінде бір жұмыс форматын және қозғалтқыш түрін көрсетіңіз.'],
   'm.title': ['Кабинет механика', 'Mechanic dashboard', 'Механик кабинеті'],
   'm.feed': ['Заявки рядом', 'Requests nearby', 'Жақын өтінімдер'],
   'm.feedEmpty': ['Открытых заявок в вашем радиусе нет.', 'No open requests in your radius.', 'Радиусыңызда ашық өтінім жоқ.'],

@@ -38,7 +38,7 @@ const err = (p: Promise<unknown>) => p.then(() => null, (e) => e as ApiError);
 async function main() {
   const started = new Date().toISOString();
   const h = await new Api({ baseUrl: BASE }).health();
-  check('API и БД доступны', h.status === 'ok' && h.migration === '0004', `миграция ${h.migration}`);
+  check('API и БД доступны', h.status === 'ok' && h.migration >= '0004', `миграция ${h.migration}`);
   const rider = await session(RIDER);
   const mech = await session(MECH);
   const third = await session(THIRD);

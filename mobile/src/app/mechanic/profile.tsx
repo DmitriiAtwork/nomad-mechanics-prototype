@@ -39,7 +39,7 @@ export default function MechanicProfile() {
   const locked = ver === 'review';
   async function save(): Promise<boolean> {
     setMsg(null); setOk(null);
-    if (name.trim().length < 2 || !formats.length || !power.length) { setMsg(t('est.lineErr')); return false; }
+    if (name.trim().length < 2 || !formats.length || !power.length) { setMsg(t('m.formErr')); return false; }
     setBusy(true);
     try {
       const p = await S.api.saveMechanicProfile({ display_name: name.trim(), about: about.trim(), formats, classes: [], powertrains: power,

@@ -102,7 +102,7 @@ async def main():
         await (await tid(m, f'offer-{num}')).click()
         await (await tid(m, f'offer-confirm-{num}')).click()
         await m.wait_for_timeout(1200)
-        ok('механик отправил предложение', 'Ваше предложение: 9 500 ₸' in await body(m))
+        ok('механик отправил предложение', 'Предложение отправлено: 9 500 ₸' in await body(m))   # #29: текст кабинета обновлён
         await m.screenshot(path=f'{OUT}/mechanic_03_offer_sent.png')
 
         # --- райдер: обновление, цена и время, явный выбор ---
@@ -167,7 +167,7 @@ async def main():
         t2 = await body(d)
         ok('после смены аккаунта черновик райдера не виден (ни баннера, ни заявки «НЕ отправлена»)',
            'НЕ отправленная заявка' not in t1 and 'НЕ отправлена' not in t2 and 'Черновик на общем устройстве' not in t2
-           and 'Сессия истекла' not in t1 + t2 and 'SOS · выездной механик' in t2)
+           and 'Сессия истекла' not in t1 + t2 and 'Новая заявка SOS' in t2)   # #29: форма SOS — выбор услуги, заголовок общий
         await d.screenshot(path=f'{OUT}/device_02_mechanic_no_foreign_draft.png')
         await d.goto(BASE)
         await d.wait_for_timeout(1200)
