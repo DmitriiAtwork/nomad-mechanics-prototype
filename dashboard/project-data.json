@@ -4,8 +4,8 @@
     "slogan": "RIDE. REPAIR. ANYWHERE.",
     "roadmapVersion": "MASTER ROADMAP 1.1 — утверждён владельцем 08.12.2026 для планирования (560–920 ч, 672–1104 ч с резервом) · план 1.0 в архиве",
     "dataVersion": 1,
-    "updated": "2026-12-17T14:39:48+05:00",
-    "updatedBy": "Claude",
+    "updated": "2026-12-17T15:22:45+05:00",
+    "updatedBy": "ChatGPT",
     "currency": "USD",
     "timezone": "Asia/Qyzylorda (UTC+05:00)",
     "note": "Единый источник показателей. Изменять здесь, затем запускать tools/sync_docs.py."
@@ -15,7 +15,7 @@
     "health": "green",
     "lastAccepted": "18",
     "currentStage": "19",
-    "currentState": "Этап 18 принят в локальном Android-контуре (#24–#26). Этап 19, #27 — чат по заказу и уведомления: исправление по QA раунда 2 (0.19.2, versionCode 11) сдано Claude на проверку (раунд 3 из 3); проверка на Meizu PRO 7 Plus — у ChatGPT и владельца. Ревизия нативного покрытия — #28. iOS по #19 остаётся на проверке.",
+    "currentState": "На Meizu установлена 0.19.2 (11). Переход из запроса стоимости в чат подтверждён. #27 ждёт решения владельца после третьего раунда: на Meizu первый ручной повтор после обрыва не доставил сообщение в контрольное окно. Ревизия Android #28 обновлена. Этап 20 не начат.",
     "summary": "M1 достигнута 10.12.2026. Этап 15 (#14) принят, M2 достигнута 11.12.2026. Вариант A: Expo / React Native (TypeScript) для iOS и Android, FastAPI (Python) для API и серверной логики, PostgreSQL + PostGIS для данных с размещением в Казахстане. Провайдер и закупки требуют отдельного решения. Этап 16 (#18) принят 11.12.2026 после независимой проверки FastAPI, миграций и SOS.",
     "gate": "Этап 19 идёт в локальном тестовом контуре. Хостинг отложен по решению владельца. Маршруты проверяются на синтетических координатах. Реальный GPS и внешние уведомления требуют отдельного решения."
   },
@@ -455,7 +455,7 @@
         "17"
       ],
       "screens": [],
-      "note": "Первый блок #27: раунд 1 — FAIL P2 (переход по выбранной роли, тест на Windows); раунд 2 — FAIL P2 (запрос стоимости вёл исполнителя в «Мои заказы»); раунд 3 — приложение 0.19.2 (versionCode 11), API 0.19.1 сданы Claude на проверку: уведомления о запросе стоимости ведут обе стороны в диалог сделки, переходы SOS сохранены. Claude: npm test 46/46, e2e чата 19/19, веб-превью 27/27, pytest 49/49, регрессия без ухудшения; физический Android — BLOCKED в среде Claude, приёмка на Meizu у ChatGPT и владельца: docs/stage-19/README.md.",
+      "note": "Первый блок #27, Android 0.19.2 (11), API 0.19.1. Независимо: API 49/49, Windows 46/46, чат с API 19/19, веб 27/27; на Meizu переход к диалогу по запросу стоимости — PASS. Нестабильный первый ручной повтор после обрыва — FAIL. Три раунда, требуется решение владельца. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972",
       "actualHours": 2.92
     },
     {
@@ -2086,6 +2086,14 @@
         "passed": 223,
         "total": 223,
         "note": "Исправлен D-056 (запрос стоимости → диалог сделки). Физический Android (Meizu PRO 7 Plus) — у ChatGPT. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/stage-19/README.md"
+      },
+      {
+        "release": "Этап 19, #27 · независимая проверка 0.19.2",
+        "date": "2026-12-17",
+        "suite": "PostgreSQL/PostGIS 49, Windows 46, e2e чата 19, веб 27, Meizu 2",
+        "passed": 142,
+        "total": 143,
+        "note": "Windows typecheck и lint PASS. Установка 0.19.2 (11) поверх 0.19.1. FAIL — первый повтор на Meizu. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972"
       }
     ],
     "priorityNote": "Приоритеты присвоены Claude ретроспективно: P0 — приложение не работает или риск безопасности; P1 — сценарий недоступен; P2 — неверное поведение с обходом; P3 — косметика.",
@@ -2572,8 +2580,8 @@
         "p": "P2",
         "src": "Этап 19, 0.19.0 (#27)",
         "found": "ChatGPT, 17.12.2026 (код 5913084)",
-        "fixed": "0.19.1 (#27 раунд 2): роль получателя в уведомлении считает сервер по данным заказа, переход — по ней; веб-превью и e2e PASS, на телефоне — ждёт проверки.",
-        "status": "fixed",
+        "fixed": "Подтверждён переход к своей заявке при активной роли механика на Meizu в 0.19.1. В 0.19.2 четыре веб-перехода SOS повторены успешно. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972",
+        "status": "closed",
         "t": "У аккаунта с ролями RIDER и MECHANIC переход из уведомления (баннер и список) зависел от выбранной в приложении роли: своё «новое предложение» вело в /chat, «На месте» — в /mechanic. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7794078452"
       },
       {
@@ -2581,8 +2589,8 @@
         "p": "P3",
         "src": "Тесты мобильного клиента на Windows (#27)",
         "found": "ChatGPT, 17.12.2026",
-        "fixed": "#27 раунд 2: фикстура строит адреса через pathToFileURL/fileURLToPath, добавлен тест с корнем Windows; проверка глифов не ослаблена.",
-        "status": "fixed",
+        "fixed": "Независимый прогон npm test на Windows, 46/46 в 0.19.1 и 0.19.2. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972",
+        "status": "closed",
         "t": "npm test на Windows 44/45: тест поиска глифов в offline_install.test.ts вставлял путь C:\\\\… в JSON стиля и падал на JSON.parse. Поведение приложения не затронуто."
       },
       {
@@ -2590,9 +2598,18 @@
         "p": "P2",
         "src": "Этап 19, 0.19.1 (#27)",
         "found": "ChatGPT, 17.12.2026 (код 25ae0fa)",
-        "fixed": "0.19.2 (#27 раунд 3): уведомления о запросе стоимости ведут обе стороны в диалог сделки (баннер и список, в том числе сохранённые ранее); npm test, e2e и веб-превью PASS, на телефоне — ждёт проверки.",
-        "status": "fixed",
+        "fixed": "В 0.19.2 баннер и список для обеих сторон проверены в веб-превью. На Meizu уведомление открыло переписку именно по выданному запросу стоимости. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972",
+        "status": "closed",
         "t": "Уведомление о новом запросе стоимости (kind=deal, deal_type=quote, role=executor) вело исполнителя в «Мои заказы» (/mechanic?deal=…), где сделок запроса стоимости нет. https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7800315713"
+      },
+      {
+        "id": "D-057",
+        "p": "P2",
+        "src": "Этап 19, 0.19.2 (#27)",
+        "found": "ChatGPT, 17.12.2026 (физический Android, Meizu PRO 7 Plus)",
+        "t": "После обрыва сообщение не отправилось само. При подтверждённом восстановлении связи первая попытка нажатия «Повторить» в автоматизированной проверке не дала записи в контрольное окно. Последующее отдельное нажатие дало одну запись. Причина не подтверждена.",
+        "status": "open",
+        "fixed": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/27#issuecomment-7802795972"
       }
     ],
     "known": [
@@ -3339,7 +3356,7 @@
     },
     {
       "group": "Этап 19",
-      "t": "Ревизия Android 0.19.1 (#28) · что есть на Meizu и что осталось до MVP и магазинов",
+      "t": "Ревизия Android (#28) · проверено на Meizu 0.19.2, разница до MVP и магазинов",
       "u": "https://github.com/DmitriiAtwork/nomad-mechanics-prototype/blob/main/docs/qa/ANDROID_COVERAGE_0191.md"
     }
   ],
@@ -3385,14 +3402,14 @@
       }
     ],
     "snapshot": {
-      "at": "2026-12-17T09:39:48Z",
+      "at": "2026-12-17T10:22:45Z",
       "issues": [
         {
           "number": 27,
           "title": "Этап 19 · чат по заказу и уведомления внутри NOMAD",
           "state": "open",
           "labels": [
-            "claude:review"
+            "needs-owner"
           ],
           "created": "2026-12-16T16:46:47Z",
           "closed": null
@@ -3635,7 +3652,7 @@
         "number": 27,
         "round": 3,
         "reports": 3,
-        "verdict": null
+        "verdict": "FAIL"
       },
       "events": [
         {
