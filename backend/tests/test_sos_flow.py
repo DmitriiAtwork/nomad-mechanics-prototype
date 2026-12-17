@@ -353,3 +353,62 @@ def test_tow_cannot_be_cancelled_after_loading(api):
     for cmd in ('cancel', 'replace'):
         r = il.post(f'/v1/services/{tw}/{cmd}')
         assert r.status_code == 409 and r.json()['details']['status'] == 'picked_up'
+
+
+def test_rating_only_after_confirmed_order_by_requester(api, ids):
+    """#29 (экран 20): оценка — только заказчик, только после подтверждения, одна на сделку; публичная карточка."""
+    il, ask = api('ilya'), api('askar')
+    before = api('dana').get(f"/v1/mechanics/{ids['askar']}").json().get('rating')
+    s = new_sos(il, ['mobile'])['services'][0]['id']
+    o = offer(ask, s)
+    deal = svc(pick(il, s, o['id']), 'mobile')['assignment']['deal_id']
+    r = il.post(f'/v1/deals/{deal}/rating', json={'stars': 5})
+    assert r.status_code == 409 and r.json()['code'] == 'rating_not_allowed'
+    act(ask, s, 'depart'); act(ask, s, 'arrive')
+    assert ask.post(f'/v1/deals/{deal}/estimates', json={'lines': [{'kind': 'work', 'title': 'Цепь', 'qty': 1, 'unit_price': 500000}]}).status_code == 201
+    assert il.post(f'/v1/deals/{deal}/approve', json={'version': 1}).status_code == 200
+    act(ask, s, 'start'); act(ask, s, 'complete')
+    assert il.post(f'/v1/deals/{deal}/rating', json={'stars': 5}).status_code == 409      # done, ещё не подтверждено
+    assert il.post(f'/v1/services/{s}/confirm').status_code == 200
+    assert ask.post(f'/v1/deals/{deal}/rating', json={'stars': 1}).json()['code'] == 'requester_only'
+    assert il.post(f'/v1/deals/{deal}/rating', json={'stars': 6}).status_code == 422
+    r = il.post(f'/v1/deals/{deal}/rating', json={'stars': 4, 'comment': ' Быстро приехал '})
+    assert r.status_code == 201 and r.json()['rating']['stars'] == 4 and r.json()['rating']['comment'] == 'Быстро приехал'
+    assert il.post(f'/v1/deals/{deal}/rating', json={'stars': 5}).json()['code'] == 'rating_exists'
+    after = api('dana').get(f"/v1/mechanics/{ids['askar']}").json()['rating']
+    assert after['count'] == (before['count'] if before else 0) + 1
+    assert api('dana').get(f'/v1/deals/{deal}').status_code == 404       # чужая сделка
+
+
+def test_handover_code_a3(api):
+    """#29 A3: код видит только заказчик; исполнитель вводит его; неверные попытки ограничены; статус не меняется."""
+    il, ask, rus = api('ilya'), api('askar'), api('ruslan')
+    s = new_sos(il, ['mobile'])['services'][0]['id']
+    deal = svc(pick(il, s, offer(ask, s)['id']), 'mobile')['assignment']['deal_id']
+    assert ask.post(f'/v1/deals/{deal}/handover', json={'code': '000000'}).json()['code'] == 'handover_not_issued'
+    h = il.get(f'/v1/deals/{deal}/handover').json()
+    code = h['code']
+    assert len(code) == 6 and h['confirmed_at'] is None and h['attempts_left'] == 5
+    assert ask.get(f'/v1/deals/{deal}/handover').json()['code'] is None        # исполнитель кода не видит
+    assert rus.get(f'/v1/deals/{deal}/handover').status_code == 404              # третий — нет доступа
+    assert il.post(f'/v1/deals/{deal}/handover', json={'code': code}).json()['code'] == 'executor_only'
+    assert ask.post(f'/v1/deals/{deal}/handover', json={'code': '12345'}).status_code == 422
+    wrong = '000000' if code != '000000' else '111111'
+    r = ask.post(f'/v1/deals/{deal}/handover', json={'code': wrong})
+    assert r.json()['code'] == 'handover_wrong_code' and r.json()['details']['attempts_left'] == 4
+    ok = ask.post(f'/v1/deals/{deal}/handover', json={'code': code})
+    assert ok.status_code == 200 and ok.json()['confirmed_at']
+    assert ask.post(f'/v1/deals/{deal}/handover', json={'code': code}).status_code == 200   # повтор — то же состояние
+    assert il.get(f'/v1/deals/{deal}/handover').json()['code'] is None                      # одноразовый
+    assert il.get(f'/v1/deals/{deal}').json()['status'] == 'assigned'                       # статус не изменился
+
+
+def test_handover_locks_after_five_wrong(api):
+    il, ask = api('ilya'), api('askar')
+    s = new_sos(il, ['mobile'])['services'][0]['id']
+    deal = svc(pick(il, s, offer(ask, s)['id']), 'mobile')['assignment']['deal_id']
+    code = il.get(f'/v1/deals/{deal}/handover').json()['code']
+    wrong = '000000' if code != '000000' else '111111'
+    for _ in range(5):
+        ask.post(f'/v1/deals/{deal}/handover', json={'code': wrong})
+    assert ask.post(f'/v1/deals/{deal}/handover', json={'code': code}).json()['code'] == 'handover_locked'

@@ -33,6 +33,7 @@ export default function Index() {
         <Btn testID="role-rider" title="Райдер" onPress={() => go('RIDER')} />
         <Btn testID="role-mechanic" title="Механик" kind="secondary" disabled={!isMech} onPress={() => go('MECHANIC')} />
         {!isMech && <Banner tone="info">Роль механика появится после одобрения верификации.</Banner>}
+        <Btn testID="open-emergency" title="Экстренные службы · 112" kind="secondary" onPress={() => router.push('/emergency')} />
         <Btn title="Выйти" kind="secondary" onPress={() => S.signOut()} />
       </Screen>
     );
@@ -86,6 +87,7 @@ export default function Index() {
         </>
       )}
       {msg && <Banner testID="error">{msg}</Banner>}
+      <Btn testID="open-emergency" title="Экстренные службы · 112 (без входа)" kind="secondary" onPress={() => router.push('/emergency')} />
       <Lead>Тестовые аккаунты сервера (python -m app.seed): райдер +447700900001, механик +447700900011. Номера вымышленные.</Lead>
     </Screen>
   );

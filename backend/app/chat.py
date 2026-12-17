@@ -152,7 +152,7 @@ def on_event(db: Session, kind: str, actor, *, sos=None, service=None, deal=None
             for who in {sos_r.requester_id, executor} - {actor, None}:
                 notify(db, who, 'status', **base, status=to)
         return
-    if deal is not None and kind in ('status', 'quoted', 'quote_sent', 'quote_withdrawn') and (to in NOTIFY_STATUSES or kind != 'status'):
+    if deal is not None and kind in ('status', 'quoted', 'quote_sent', 'quote_withdrawn', 'handover_confirmed', 'estimate_sent') and (to in NOTIFY_STATUSES or kind != 'status'):
         d = db.get(Deal, deal)
         for who in {d.requester_id, d.executor_id} - {actor}:
             notify(db, who, 'deal', deal_id=d.id, deal_type=d.type, status=to, event=kind)

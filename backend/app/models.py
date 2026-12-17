@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geography
-from sqlalchemy import (ARRAY, BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String,
+from sqlalchemy import (ARRAY, BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String,
                         Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -116,6 +116,9 @@ class MechanicProfile(Base):
     price_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # тиын
     currency: Mapped[str] = mapped_column(String(3), ForeignKey('currency.code'), default='KZT')
     updated_at: Mapped[datetime] = TS(onupdate=func.now())
+    # #29: оценки по подтверждённым заказам (счётчики для публичной карточки; строки — в rating)
+    rating_sum: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    rating_count: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
 
 
 # ---------- техника (R-VEH) ----------
@@ -334,3 +337,26 @@ class Notification(Base):
     data: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
     created_at: Mapped[datetime] = TS()
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Rating(Base):
+    """Оценка исполнителя заказчиком по подтверждённой сделке (одна на сделку)."""
+    __tablename__ = 'rating'
+    __table_args__ = (CheckConstraint('stars BETWEEN 1 AND 5', name='ck_rating_stars'), Index('ix_rating_ratee', 'ratee_id'))
+    id: Mapped[uuid.UUID] = PK()
+    deal_id: Mapped[uuid.UUID] = fk('deal.id', unique=True)
+    rater_id: Mapped[uuid.UUID] = fk('account.id')
+    ratee_id: Mapped[uuid.UUID] = fk('account.id')
+    stars: Mapped[int] = mapped_column(SmallInteger)
+    comment: Mapped[str] = mapped_column(Text, default='', server_default='')
+    created_at: Mapped[datetime] = TS()
+
+
+class Handover(Base):
+    """A3: одноразовый код прибытия/передачи по сделке. Не меняет статус услуги, смету и оплату."""
+    __tablename__ = 'handover'
+    deal_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('deal.id', ondelete='RESTRICT'), primary_key=True)
+    code: Mapped[str] = mapped_column(String(6))
+    attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default='0')
+    created_at: Mapped[datetime] = TS()
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -108,6 +108,7 @@ class MechanicPublic(BaseModel):
     price_from: Money | None = None
     public_point: Point | None = Field(None, description='Опубликованная точка; null — точка не опубликована')
     public_address: str | None = Field(None, description='Опубликованный адрес; null — адрес не опубликован')
+    rating: dict | None = Field(None, description='{avg, count} по подтверждённым заказам; null — оценок нет (#29)')
 
 
 class MechanicOwn(MechanicPublic):
@@ -303,6 +304,11 @@ class DealOut(BaseModel):
     type: str
     status: str
     service_id: uuid.UUID | None
+    service_kind: str | None = Field(None, description='#29: вид услуги SOS-сделки')
+    sos_id: uuid.UUID | None = None
+    sos_number: str | None = None
+    problem: str | None = None
+    created_at: datetime | None = None
     quote_request_id: uuid.UUID | None
     requester_id: uuid.UUID
     executor_id: uuid.UUID
@@ -312,6 +318,22 @@ class DealOut(BaseModel):
     estimates: list[EstimateOut]
     work_order: WorkOrderOut | None
     events: list[EventOut]
+    rating: dict | None = Field(None, description='Оценка заказчика {stars, comment, created_at} (#29)')
+
+
+class HandoverOut(BaseModel):
+    code: str | None = Field(description='Код — только заказчику; исполнителю null')
+    confirmed_at: datetime | None
+    attempts_left: int
+
+
+class HandoverIn(Strict):
+    code: str = Field(pattern=r'^[0-9]{6}$')
+
+
+class RatingIn(Strict):
+    stars: int = Field(ge=1, le=5)
+    comment: str = Field('', max_length=500)
 
 
 class ApproveIn(Strict):

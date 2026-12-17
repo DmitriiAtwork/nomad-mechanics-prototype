@@ -1,4 +1,5 @@
-// Создание SOS «выездной механик». Отправка — только после явного подтверждения пользователя.
+// Создание SOS (экраны 11–13, #29): выездной механик, мастерская, эвакуатор или «эвакуатор + мастерская».
+// Отправка — только после явного подтверждения пользователя.
 // Без сети: понятное сообщение, заявка остаётся «не отправлена», автоотправки после восстановления связи нет.
 // Повторная отправка той же подтверждённой заявки идёт с тем же Idempotency-Key (сервер не создаст дубль).
 import { router } from 'expo-router';
@@ -6,19 +7,23 @@ import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import type { Pending } from '@/core/outbox';
-import type { SosIn, Vehicle } from '@/core/types';
+import type { ServiceKind, SosIn, Vehicle } from '@/core/types';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { Banner, Btn, Card, Chips, Field, Label, Lead, Mono, Row, Screen, Tag } from '@/ui/kit';
 
 const DRAFT = 'sos-new';
 // ДЕМО: координаты тестового контура (Алматы). Геолокация устройства — следующим срезом этапа 17.
 const TEST_POINT = { lat: 43.238, lon: 76.945 };
-const PROBLEMS = [
-  { v: 'chain', t: 'Цепь' }, { v: 'no_start', t: 'Не заводится' }, { v: 'flat', t: 'Прокол' }, { v: 'other', t: 'Другое' },
-] as const;
+const PROBLEMS = ['chain', 'no_start', 'flat', 'crash', 'other'] as const;
+type Want = 'mobile' | 'workshop' | 'tow' | 'tow_workshop';
+const SERVICES: Record<Want, ServiceKind[]> = { mobile: ['mobile'], workshop: ['workshop'], tow: ['tow'], tow_workshop: ['tow', 'workshop'] };
+const wantOf = (s: ServiceKind[]): Want => (s.includes('tow') && s.includes('workshop') ? 'tow_workshop' : (s[0] as Want) ?? 'mobile');
 
 export default function NewSos() {
   const S = useSession();
+  const { t, kind, problem: problemT, locale } = useT();
+  const [want, setWant] = useState<Want>('mobile');
   const [veh, setVeh] = useState<Vehicle[]>([]);
   const [vehicleId, setVehicleId] = useState<string>('');
   const [problem, setProblem] = useState<string>('chain');
@@ -35,7 +40,7 @@ export default function NewSos() {
       if (p && p.state !== 'sent') { // подтверждённая, но не отправленная заявка — показываем как есть
         setPending(p);
         setVehicleId(p.body.vehicle_id ?? ''); setProblem(p.body.problem);
-        setDescription(p.body.description ?? ''); setLandmark(p.body.landmark ?? '');
+        setDescription(p.body.description ?? ''); setLandmark(p.body.landmark ?? ''); setWant(wantOf(p.body.services));
       }
       try {
         const v = await S.api.vehicles();
@@ -46,7 +51,7 @@ export default function NewSos() {
   }, [S]);
 
   const body: SosIn = {
-    vehicle_id: vehicleId || null, problem, description, landmark, point: TEST_POINT, services: ['mobile'], radius_km: 30,
+    vehicle_id: vehicleId || null, problem, description, landmark, point: TEST_POINT, services: SERVICES[want], radius_km: 30,
   };
 
   async function send() {
@@ -72,42 +77,46 @@ export default function NewSos() {
   if (pending && pending.state !== 'sent') {
     return (
       <Screen>
-        <Banner testID="unsent" tone="warn">Заявка НЕ отправлена{pending.reason === 'offline' ? ': нет связи с сервером' : ''}. Она сохранена на телефоне и сама не отправится. Нажмите «Отправить повторно», когда появится связь.</Banner>
+        <Banner testID="unsent" tone="warn">{t('sos.unsent', { r: pending.reason === 'offline' ? t('sos.noNet') : '' })}</Banner>
         <Card>
-          <Row k="Проблема" v={PROBLEMS.find((x) => x.v === pending.body.problem)?.t ?? pending.body.problem} />
-          <Row k="Услуга" v="Выездной механик" />
-          <Row k="Попыток" v={String(pending.attempts)} />
-          <Mono>Подтверждено: {new Date(pending.confirmedAt).toLocaleString('ru-RU')}</Mono>
+          <Row k={t('sos.problem')} v={problemT(pending.body.problem)} />
+          <Row k={t('sos.service')} v={kind(wantOf(pending.body.services))} />
+          <Row k={t('sos.attempts')} v={String(pending.attempts)} />
+          <Mono>{new Date(pending.confirmedAt).toLocaleString(locale)}</Mono>
         </Card>
         {msg && <Banner testID="error">{msg}</Banner>}
-        <Btn testID="resend" title="Отправить повторно" kind="danger" busy={busy} onPress={send} />
-        <Btn title="Удалить черновик" kind="secondary" onPress={discard} />
+        <Btn testID="resend" title={t('sos.resend')} kind="danger" busy={busy} onPress={send} />
+        <Btn title={t('sos.discard')} kind="secondary" onPress={discard} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Lead>Исполнители рядом увидят заявку и пришлют цену и время прибытия. Выбираете вы — автоназначения нет.</Lead>
-      <Label>Мотоцикл</Label>
+      <Lead>{t('sos.lead')}</Lead>
+      <Label>{t('sos.what')}</Label>
+      <Chips items={(['mobile', 'workshop', 'tow', 'tow_workshop'] as Want[]).map((w) => ({ v: w, t: kind(w) }))} value={want} onChange={setWant} testPrefix="want" />
+      {want === 'tow_workshop' && <Lead>{t('sos.combo')}</Lead>}
+      <Label>{t('sos.bike')}</Label>
       {veh.length ? <Chips items={veh.map((v) => ({ v: v.id, t: `${v.make} ${v.model}` }))} value={vehicleId} onChange={setVehicleId} />
-        : <Lead>В гараже нет мотоциклов — заявка уйдёт без привязки к технике.</Lead>}
-      <Label>Что случилось</Label>
-      <Chips items={PROBLEMS.map((p) => ({ v: p.v, t: p.t }))} value={problem} onChange={setProblem} />
-      <Field testID="description" label="Описание" value={description} onChangeText={setDescription} placeholder="Например: слетела цепь" multiline />
-      <Field testID="landmark" label="Ориентир" value={landmark} onChangeText={setLandmark} placeholder="Трасса, километр, заправка" />
+        : <Lead>{t('sos.noBike')}</Lead>}
+      <Label>{t('sos.problem')}</Label>
+      <Chips items={PROBLEMS.map((p) => ({ v: p, t: problemT(p) }))} value={problem as typeof PROBLEMS[number]} onChange={setProblem} testPrefix="problem" />
+      <Field testID="description" label={t('sos.desc')} value={description} onChangeText={setDescription} multiline />
+      <Field testID="landmark" label={t('sos.landmark')} value={landmark} onChangeText={setLandmark} />
       <Card>
-        <Text><Tag tone="demo">ДЕМО</Tag></Text>
-        <Lead>Точка — тестовые координаты Алматы ({TEST_POINT.lat}, {TEST_POINT.lon}). Геолокация устройства — следующим срезом.</Lead>
+        <Text><Tag tone="demo">{t('c.demo')}</Tag></Text>
+        <Lead>{t('sos.point', { c: `${TEST_POINT.lat}, ${TEST_POINT.lon}` })}</Lead>
+        <Lead>{t('sos.offlineNote')}</Lead>
       </Card>
       {msg && <Banner testID="error">{msg}</Banner>}
       {step === 'edit' ? (
-        <Btn testID="sos-next" title="Далее" kind="danger" onPress={() => setStep('confirm')} />
+        <Btn testID="sos-next" title={t('sos.next')} kind="danger" onPress={() => setStep('confirm')} />
       ) : (
         <Card>
-          <Lead>Отправить заявку «выездной механик»? Это тестовый контур: реальные исполнители и службы не уведомляются.</Lead>
-          <Btn testID="sos-confirm" title="Подтвердить и отправить" kind="danger" busy={busy} onPress={send} />
-          <Btn title="Изменить" kind="secondary" onPress={() => setStep('edit')} />
+          <Lead>{t('sos.confirmQ', { k: kind(want) })}</Lead>
+          <Btn testID="sos-confirm" title={t('sos.confirmSend')} kind="danger" busy={busy} onPress={send} />
+          <Btn title={t('c.edit')} kind="secondary" onPress={() => setStep('edit')} />
         </Card>
       )}
     </Screen>

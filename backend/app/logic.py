@@ -33,7 +33,9 @@ def mech_public(p: MechanicProfile) -> dict:
             'classes': list(p.classes or []), 'powertrains': list(p.powertrains or []), 'radius_km': p.radius_km,
             'available': p.available, 'verified': p.verification == 'approved',
             'price_from': money(p.price_from, p.currency) if p.price_from is not None else None,
-            'public_point': point_of(p.public_point), 'public_address': p.public_address}
+            'public_point': point_of(p.public_point), 'public_address': p.public_address,
+            'rating': ({'avg': round(p.rating_sum / p.rating_count, 1), 'count': p.rating_count}
+                       if p.rating_count else None)}
 
 
 def vehicle_shared(v: Vehicle | None) -> dict | None:
@@ -165,14 +167,29 @@ def deal_out(db: Session, d: Deal) -> dict:
     ests = db.scalars(select(EstimateVersion).where(EstimateVersion.deal_id == d.id).order_by(EstimateVersion.version))
     wo = db.scalars(select(WorkOrder).where(WorkOrder.deal_id == d.id)).first()
     svc_id = db.get(Assignment, d.assignment_id).service_id if d.assignment_id else None
+    svc = db.get(Service, svc_id) if svc_id else None
+    sos = db.get(SosRequest, svc.sos_id) if svc else None
     evs = db.scalars(select(Event).where(Event.deal_id == d.id).order_by(Event.id))
     return {'id': d.id, 'type': d.type, 'status': deal_status(db, d), 'service_id': svc_id,
+            'service_kind': svc.kind if svc else None, 'sos_id': sos.id if sos else None,
+            'sos_number': sos_number(sos.number) if sos else None, 'problem': sos.problem if sos else None,
+            'created_at': d.created_at,
             'quote_request_id': d.quote_request_id, 'requester_id': d.requester_id, 'executor_id': d.executor_id,
             'currency': d.currency, 'archived_at': d.archived_at, 'archive_reason': d.archive_reason,
             'estimates': [estimate_out(db, e, country) for e in ests],
             'work_order': ({'id': wo.id, 'number': wo.number, 'base_version': wo.base_version,
                             'created_at': wo.created_at} if wo else None),
-            'events': [event_out(e) for e in evs]}
+            'events': [event_out(e) for e in evs],
+            'rating': rating_of(db, d.id)}
+
+
+RATE_FROM = ('confirmed', 'paid')  # оценка — только по подтверждённому заказу (MVP_SCOPE: рейтинги)
+
+
+def rating_of(db: Session, deal_id) -> dict | None:
+    from .models import Rating
+    r = db.scalars(select(Rating).where(Rating.deal_id == deal_id)).first()
+    return {'stars': r.stars, 'comment': r.comment, 'created_at': r.created_at} if r else None
 
 
 def archive_deal(db: Session, assignment: Assignment, reason: str) -> None:

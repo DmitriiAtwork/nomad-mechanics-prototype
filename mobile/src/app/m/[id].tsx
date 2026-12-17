@@ -81,12 +81,14 @@ export default function MechanicCard() {
         <Row k="Классы" v={m.classes.length ? m.classes.map((c) => CLASS_RU[c] ?? c).join(', ') : 'Все классы'} />
         <Row k="Силовая установка" v={m.powertrains.map((p) => POWER_RU[p] ?? p).join(', ')} />
         <Row k="Стоимость" v={m.price_from ? `от ${fmtMoney(m.price_from)}` : 'не указана'} />
+        <Row k="Рейтинг" v={<Text testID="card-rating">{m.rating ? `★ ${m.rating.avg} · ${m.rating.count}` : 'оценок пока нет'}</Text>} />
         {hit ? <Row k="Совместимость" v={hit.compatibility === 'match' ? 'Подходит по данным профиля' : 'Не подтверждена'} /> : null}
       </Card>
       {err ? <Banner testID="card-error">{err}</Banner> : null}
       <Btn testID="route-btn" title="Маршрут" disabled={!place?.point} onPress={() => setChoose(true)} />
       {!place?.point ? <Text style={s.hint}>Маршрут недоступен: исполнитель не опубликовал точку. Можно оформить заявку SOS — исполнитель приедет сам.</Text> : null}
-      <Btn testID="card-sos" title="SOS · выездной механик" kind="danger" onPress={() => router.push('/rider/new')} />
+      <Btn testID="card-quote" title="Запросить стоимость" kind="secondary" onPress={() => router.push({ pathname: '/quote/new', params: { mechanic: m.id, name: m.display_name } })} />
+      <Btn testID="card-sos" title="SOS · вызвать помощь" kind="danger" onPress={() => router.push('/rider/new')} />
       <Text style={s.hint}>Публичные сведения из профиля исполнителя. Телефон, документы и точный адрес базы не раскрываются.</Text>
 
       <Modal visible={choose} transparent animationType="fade" onRequestClose={() => setChoose(false)}>

@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.19.1
+  version: 0.19.2
 paths:
   /v1/health:
     get:
@@ -1917,6 +1917,198 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Unprocessable Content
+  /v1/deals/{deal_id}/rating:
+    post:
+      tags:
+      - deals
+      summary: Rate
+      description: 'Оценка исполнителя (экран 20): только заказчик, только после подтверждения завершения, одна на сделку.'
+      operationId: rate_v1_deals__deal_id__rating_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/deals/{deal_id}/handover:
+    get:
+      tags:
+      - deals
+      summary: Handover
+      description: 'A3: код прибытия/передачи. Заказчик видит код (создаётся при первом запросе), исполнитель — только состояние.'
+      operationId: handover_v1_deals__deal_id__handover_get
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    post:
+      tags:
+      - deals
+      summary: Handover Confirm
+      description: 'A3: исполнитель вводит код заказчика. Подтверждает встречу/передачу — статус услуги, смета и оплата не
+        меняются.'
+      operationId: handover_confirm_v1_deals__deal_id__handover_post
+      parameters:
+      - name: deal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Deal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
   /v1/quotes:
     post:
       tags:
@@ -3242,6 +3434,34 @@ components:
             format: uuid
           - type: 'null'
           title: Service Id
+        service_kind:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Service Kind
+          description: '#29: вид услуги SOS-сделки'
+        sos_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Sos Id
+        sos_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sos Number
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
         quote_request_id:
           anyOf:
           - type: string
@@ -3284,6 +3504,13 @@ components:
             $ref: '#/components/schemas/EventOut'
           type: array
           title: Events
+        rating:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Rating
+          description: Оценка заказчика {stars, comment, created_at} (#29)
       type: object
       required:
       - id
@@ -3501,6 +3728,40 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    HandoverIn:
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+          title: Code
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      title: HandoverIn
+    HandoverOut:
+      properties:
+        code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Code
+          description: Код — только заказчику; исполнителю null
+        confirmed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirmed At
+        attempts_left:
+          type: integer
+          title: Attempts Left
+      type: object
+      required:
+      - code
+      - confirmed_at
+      - attempts_left
+      title: HandoverOut
     Me:
       properties:
         id:
@@ -3612,6 +3873,13 @@ components:
           - type: 'null'
           title: Public Address
           description: Опубликованный адрес; null — адрес не опубликован
+        rating:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Rating
+          description: '{avg, count} по подтверждённым заказам; null — оценок нет (#29)'
         verification:
           type: string
           title: Verification
@@ -3769,6 +4037,13 @@ components:
           - type: 'null'
           title: Public Address
           description: Опубликованный адрес; null — адрес не опубликован
+        rating:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Rating
+          description: '{avg, count} по подтверждённым заказам; null — оценок нет (#29)'
       type: object
       required:
       - id
@@ -4242,6 +4517,23 @@ components:
       required:
       - price
       title: QuotePriceIn
+    RatingIn:
+      properties:
+        stars:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Stars
+        comment:
+          type: string
+          maxLength: 500
+          title: Comment
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - stars
+      title: RatingIn
     ReadIn:
       properties:
         up_to:
@@ -4382,6 +4674,13 @@ components:
           - type: 'null'
           title: Public Address
           description: Опубликованный адрес; null — адрес не опубликован
+        rating:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Rating
+          description: '{avg, count} по подтверждённым заказам; null — оценок нет (#29)'
         distance_m:
           type: integer
           title: Distance M

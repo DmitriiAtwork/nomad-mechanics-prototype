@@ -70,10 +70,22 @@ export function Field(p: TextInputProps & { label: string }) {
     <TextInput placeholderTextColor={T.mute} style={s.input} {...rest} /></View>;
 }
 
-export function Chips<V extends string>({ items, value, onChange }: { items: { v: V; t: string }[]; value: V; onChange: (v: V) => void }) {
+export function Chips<V extends string>({ items, value, onChange, testPrefix }: { items: { v: V; t: string }[]; value: V; onChange: (v: V) => void; testPrefix?: string }) {
   return <View style={s.chips}>{items.map((i) => (
-    <Pressable key={i.v} onPress={() => onChange(i.v)} style={[s.chip, value === i.v && s.chipOn]}>
+    <Pressable key={i.v} testID={testPrefix ? `${testPrefix}-${i.v}` : undefined} accessibilityRole="button" accessibilityState={{ selected: value === i.v }}
+      onPress={() => onChange(i.v)} style={[s.chip, value === i.v && s.chipOn]}>
       <Text style={[s.chipT, value === i.v && s.chipTOn]}>{i.t}</Text></Pressable>))}</View>;
+}
+
+/** Множественный выбор (#29: форматы работы, типы техники, виды работ в запросе стоимости). */
+export function MultiChips<V extends string>({ items, value, onChange, testPrefix }: { items: { v: V; t: string }[]; value: V[]; onChange: (v: V[]) => void; testPrefix?: string }) {
+  return <View style={s.chips}>{items.map((i) => {
+    const on = value.includes(i.v);
+    return (
+      <Pressable key={i.v} testID={testPrefix ? `${testPrefix}-${i.v}` : undefined} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+        onPress={() => onChange(on ? value.filter((x) => x !== i.v) : [...value, i.v])} style={[s.chip, on && s.chipOn]}>
+        <Text style={[s.chipT, on && s.chipTOn]}>{on ? '✓ ' : ''}{i.t}</Text></Pressable>);
+  })}</View>;
 }
 
 const s = StyleSheet.create({

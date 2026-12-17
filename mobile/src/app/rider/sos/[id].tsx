@@ -1,99 +1,176 @@
-// Заявка райдера: статус и предложения читаются с сервера; выбор исполнителя — явный, с подтверждением.
+// Заявка SOS райдера (экраны 13–20, #29): все услуги заявки (в т. ч. «эвакуатор + мастерская»), предложения и явный
+// выбор, статусы, смета и её согласование, заказ-наряд, подтверждение завершения, отмена и замена исполнителя,
+// повторный эвакуатор, код прибытия A3, оценка после подтверждения, чат. Оплата — ДЕМО (этап 20).
+// Каждое действие — после явного подтверждения и с Idempotency-Key; сервер проверяет переходы (409 → понятная ошибка).
+import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
-import { KIND_RU, STATUS_RU, fmtMoney } from '@/core/labels';
-import { confirmAndPick, pickDraftId } from '@/core/pick';
-import type { Offer, Sos } from '@/core/types';
+import { riderOps } from '@/core/flow';
+import { fmtMoney } from '@/core/labels';
+import type { Deal, Offer, Service, Sos } from '@/core/types';
+import { useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { Banner, Btn, Card, H1, Label, Lead, Mono, Row, Screen, Tag } from '@/ui/kit';
+import { Banner, Btn, Card, Field, H1, Label, Lead, Mono, Row, Screen } from '@/ui/kit';
+import { EstimateView, PayDemo, Stars, WorkOrder } from '@/ui/Order';
 import { T } from '@/ui/theme';
 
-export default function SosScreen() {
+type Ask = { key: string; text: string; run: () => Promise<unknown> };
+
+export default function RiderSos() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const S = useSession();
+  const { t, problem, locale } = useT();
   const [sos, setSos] = useState<Sos | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [deals, setDeals] = useState<Record<string, Deal>>({});
   const [msg, setMsg] = useState<string | null>(null);
-  const [ask, setAsk] = useState<Offer | null>(null);
   const [busy, setBusy] = useState(false);
-  const [at, setAt] = useState<Date | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try { setSos(await S.api.sos(id)); setAt(new Date()); setMsg(null); } catch (e) { setMsg(S.explain(e)); } finally { setLoading(false); }
+    try {
+      const x = await S.api.sos(id);
+      setSos(x);
+      const ds: Record<string, Deal> = {};
+      for (const s of x.services) {
+        const did = s.assignment?.deal_id;
+        if (did) { try { ds[did] = await S.api.deal(did); } catch { /* сделка недоступна */ } }
+      }
+      setDeals(ds);
+    } catch (e) { setMsg(S.explain(e)); }
   }, [S, id]);
 
-  // только чтение: периодическое обновление статуса, пока экран открыт (никаких отправок)
-  useFocusEffect(useCallback(() => {
-    load();
-    timer.current = setInterval(load, 10000);
-    return () => { if (timer.current) clearInterval(timer.current); };
-  }, [load]));
+  useFocusEffect(useCallback(() => { load(); const h = setInterval(load, 10000); return () => clearInterval(h); }, [load]));
 
-  const svc = sos?.services.find((s) => s.kind === 'mobile') ?? sos?.services[0];
-  const pickId = svc ? pickDraftId(svc.id) : '';
-
-  useEffect(() => {
-    if (!pickId) return;
-    S.outbox.get(pickId).then((p) => { if (p && p.state !== 'sent') setMsg('Выбор исполнителя НЕ подтверждён сервером (не было связи). Нажмите «Выбрать» у нужного предложения ещё раз: то же предложение уйдёт с прежним ключом, другое — только после сверки с сервером.'); });
-  }, [S, pickId]);
-
-  async function pick(o: Offer) {
-    if (!svc || !sos) return;
+  async function run(a: Ask) {
     setBusy(true); setMsg(null);
-    const r = await confirmAndPick(S.outbox, S.api, sos.id, svc.id, o.id);
-    setBusy(false);
-    if (r.kind === 'picked') { setSos(r.sos); setAsk(null); setAt(new Date()); }
-    else if (r.kind === 'already_assigned') {
-      setSos(r.sos); setAsk(null); setAt(new Date());
-      setMsg(`Исполнитель уже назначен: ${r.executor}. Прежний выбор дошёл до сервера, новый выбор не отправлялся.`);
-    } else setMsg(S.explain(r.error));
+    try { await a.run(); setAsk(null); await load(); } catch (e) { setMsg(S.explain(e)); } finally { setBusy(false); }
   }
-
+  const key = () => Crypto.randomUUID();
   async function openChat(dealId: string) {
     try { const c = await S.api.dealConversation(dealId); router.push(`/chat/${c.id}`); } catch (e) { setMsg(S.explain(e)); }
   }
 
-  if (!sos || !svc) {
-    return <Screen onRefresh={load} refreshing={loading}>{msg ? <Banner testID="error">{msg}</Banner> : <Lead>Загрузка…</Lead>}</Screen>;
-  }
-  const offers = (svc.offers ?? []).filter((o) => o.status === 'active' || o.status === 'accepted');
-
+  if (!sos) return <Screen>{msg ? <Banner testID="error">{msg}</Banner> : <Lead>…</Lead>}</Screen>;
+  const services = [...sos.services].sort((a, b) => (a.kind === 'tow' ? -1 : 0) - (b.kind === 'tow' ? -1 : 0));
   return (
-    <Screen onRefresh={load} refreshing={loading}>
+    <Screen onRefresh={load}>
       <H1>{sos.number}</H1>
       <Card>
-        <Row k="Услуга" v={KIND_RU[svc.kind]} />
-        <Row k="Статус" v={<Tag tone={svc.status === 'offers' ? 'busy' : svc.status === 'cancelled' ? 'red' : 'ok'}><Text testID="status">{STATUS_RU[svc.status]}</Text></Tag>} />
-        {svc.assignment && <Row k="Исполнитель" v={svc.assignment.executor_name} />}
-        <Mono>ID: {sos.id}</Mono>
-        <Mono>Статус в API: {svc.status}{at ? ` · обновлено ${at.toLocaleTimeString('ru-RU')}` : ''}</Mono>
+        <Row k={t('sos.problem')} v={problem(sos.problem)} />
+        {sos.vehicle ? <Row k={t('sos.bike')} v={`${sos.vehicle.make} ${sos.vehicle.model}`} /> : null}
+        {sos.landmark ? <Row k={t('sos.landmark')} v={sos.landmark} /> : null}
+        <Mono>{new Date(sos.created_at).toLocaleString(locale)}</Mono>
       </Card>
       {msg && <Banner testID="error">{msg}</Banner>}
-      {svc.status === 'searching' && <Lead>Ждём предложения исполнителей. Экран обновляется сам; потяните вниз, чтобы обновить сейчас.</Lead>}
-      {(svc.status === 'offers' || svc.status === 'searching') && offers.length > 0 && <Label>Предложения</Label>}
-      {(svc.status === 'offers') && offers.map((o) => (
-        <Card key={o.id}>
-          <Row k={o.mechanic.display_name} v={o.mechanic.verified ? <Tag tone="ok">проверен</Tag> : ''} />
-          <Row k="Цена" v={<Text testID={`price-${o.mechanic.display_name}`}>{fmtMoney(o.price)}</Text>} />
-          <Row k="Прибытие" v={`≈ ${o.eta_min} мин`} />
-          {o.comment ? <Lead>{o.comment}</Lead> : null}
-          {ask?.id === o.id ? (
-            <>
-              <Lead>Выбрать {o.mechanic.display_name} за {fmtMoney(o.price)}? Остальные предложения останутся в истории.</Lead>
-              <Btn testID="pick-confirm" title="Подтвердить выбор" busy={busy} onPress={() => pick(o)} />
-              <Btn title="Отмена" kind="secondary" onPress={() => setAsk(null)} />
-            </>
-          ) : <Btn testID={`pick-${o.mechanic.display_name}`} title="Выбрать" onPress={() => setAsk(o)} />}
+      {ask && (
+        <Card>
+          <Lead>{ask.text}</Lead>
+          <Btn testID={ask.key === 'pick' ? 'pick-confirm' : 'ask-yes'} title={t('c.confirm')} kind="danger" busy={busy} onPress={() => run(ask)} />
+          <Btn testID="ask-no" title={t('c.cancel')} kind="secondary" onPress={() => setAsk(null)} />
         </Card>
+      )}
+      {services.map((s) => (
+        <ServiceBlock key={s.id} sosId={sos.id} s={s} all={sos.services} deal={s.assignment?.deal_id ? deals[s.assignment.deal_id] : null}
+          setAsk={setAsk} keyFn={key} openChat={openChat} reload={load} setMsg={setMsg} />
       ))}
-      {svc.assignment?.deal_id && <Btn testID="open-chat" title="Чат с исполнителем" kind="secondary" onPress={() => openChat(svc.assignment!.deal_id as string)} />}
-      {svc.assignment && <Lead>Статус меняет исполнитель. Экран обновляется каждые 10 секунд — и без уведомлений.</Lead>}
-      <Btn testID="refresh" title="Обновить" kind="secondary" busy={loading} onPress={load} />
-      <Text style={{ color: T.mute, fontSize: 12 }}>Сметы и оплата — следующими срезами. Переписка — в чате по заказу.</Text>
+      <Btn testID="refresh" title="↻" kind="secondary" onPress={load} />
+      <Btn testID="refresh" title="↻" kind="secondary" onPress={load} />
+      <Lead>{t('sos.offlineNote')}</Lead>
     </Screen>
+  );
+}
+
+function ServiceBlock({ sosId, s, all, deal, setAsk, keyFn, openChat, reload, setMsg }: {
+  sosId: string; s: Service; all: Service[]; deal: Deal | null; setAsk: (a: Ask) => void; keyFn: () => string;
+  openChat: (d: string) => void; reload: () => Promise<void>; setMsg: (m: string | null) => void;
+}) {
+  const S = useSession();
+  const { t, kind, status } = useT();
+  const ops = riderOps(s, all, deal);
+  const last = deal?.estimates?.length ? deal.estimates[deal.estimates.length - 1] : null;
+  const single = all.length === 1;   // прежние testID для заявки из одной услуги (проверки этапов 17–19)
+  const tid = (x: string) => (single && (x === 'status' || x === 'chat') ? (x === 'chat' ? 'open-chat' : 'status') : `${s.kind}-${x}`);
+  return (
+    <Card>
+      <Row k={kind(s.kind)} v={<Text testID={tid('status')} style={{ color: s.cancelled_at ? T.mute : T.ink, fontWeight: '700' }}>{status(s.status)}</Text>} />
+      {s.status === 'waiting' && s.kind === 'tow' ? <Lead>{t('sos.towWaits')}</Lead> : null}
+      {s.receive_blocked_reason ? <Lead>{t('sos.receiveBlocked')}</Lead> : null}
+      {(s.status === 'searching' || s.status === 'offers') && !s.cancelled_at && (
+        <>
+          <Label>{t('sos.offers')}</Label>
+          {!s.offers?.filter((o) => o.status === 'active').length && <Lead>{t('sos.noOffers')}</Lead>}
+          {s.offers?.filter((o) => o.status === 'active').map((o: Offer) => (
+            <Card key={o.id}>
+              <Text testID={`offer-${o.mechanic.display_name}`} style={{ color: T.ink, fontWeight: '600' }}>{o.mechanic.display_name} {o.mechanic.verified ? '✓' : ''}</Text>
+              <Text testID={`price-${o.mechanic.display_name}`} style={{ color: T.ink }}>{fmtMoney(o.price)} · {t('sos.eta', { m: o.eta_min })}</Text>
+              {o.mechanic.rating ? <Mono>{t('r.public', { a: o.mechanic.rating.avg, n: o.mechanic.rating.count })}</Mono> : null}
+              {o.comment ? <Lead>{o.comment}</Lead> : null}
+              <Btn testID={`pick-${o.mechanic.display_name}`} title={t('sos.pick')} onPress={() => setAsk({ key: 'pick',
+                text: t('sos.pickQ', { n: o.mechanic.display_name, p: fmtMoney(o.price) }), run: () => S.api.pick(s.id, o.id, keyFn()) })} />
+            </Card>
+          ))}
+        </>
+      )}
+      {s.assignment && (
+        <>
+          <Row k={t('sos.executor')} v={<Text testID={tid('executor')} style={{ color: T.ink }}>{s.assignment.executor_name}</Text>} />
+          {s.assignment.deal_id ? <Btn testID={tid('chat')} title={t('sos.chat')} kind="secondary" onPress={() => openChat(s.assignment!.deal_id as string)} /> : null}
+          {s.assignment.deal_id && !['confirmed', 'paid', 'cancelled'].includes(s.status) ? <HandoverCode dealId={s.assignment.deal_id} testPrefix={tid('a3')} /> : null}
+        </>
+      )}
+      {deal && <WorkOrder d={deal} />}
+      {last ? <EstimateView e={last} testID={tid('estimate')} /> : null}
+      {ops.approve && last && <Btn testID={tid('approve')} title={t('est.approve')} onPress={() => setAsk({ key: 'approve',
+        text: t('est.approveQ', { v: last.version, a: fmtMoney(last.amount) }), run: () => S.api.approveEstimate(deal!.id, last.version, keyFn()) })} />}
+      {ops.confirm && <Btn testID={tid('confirm')} title={t('sos.confirmDone')} onPress={() => setAsk({ key: 'confirm', text: t('sos.confirmDoneQ'), run: () => S.api.confirmService(s.id, keyFn()) })} />}
+      {['confirmed', 'paid'].includes(s.status) && <PayDemo />}
+      {deal && ['confirmed', 'paid'].includes(s.status) && <Rating deal={deal} testPrefix={tid('rate')} reload={reload} setMsg={setMsg} />}
+      {ops.replace && <Btn testID={tid('replace')} title={t('sos.replace')} kind="secondary" onPress={() => setAsk({ key: 'replace', text: t('sos.replaceQ'), run: () => S.api.replaceExecutor(s.id, keyFn()) })} />}
+      {ops.cancel && <Btn testID={tid('cancel')} title={t('sos.cancel')} kind="secondary" onPress={() => setAsk({ key: 'cancel', text: t('sos.cancelQ', { k: kind(s.kind) }), run: () => S.api.cancelService(s.id, keyFn()) })} />}
+      {ops.cancelBlocked ? <Lead>{t('sos.towBlocked')}</Lead> : null}
+      {ops.towAgain && <Btn testID="tow-again" title={t('sos.towAgain')} onPress={() => setAsk({ key: 'tow', text: t('sos.towAgain'), run: () => S.api.towAgain(sosId, keyFn()) })} />}
+      {s.history.filter((a) => a.ended_at).length > 0 && (
+        <>
+          <Label>{t('sos.history')}</Label>
+          {s.history.filter((a) => a.ended_at).map((a) => <Mono key={a.id}>{a.executor_name} · {t(a.end_reason === 'replaced' ? 'status.replaced' : 'status.cancelled')}</Mono>)}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function Rating({ deal, testPrefix, reload, setMsg }: { deal: Deal; testPrefix: string; reload: () => Promise<void>; setMsg: (m: string | null) => void }) {
+  const S = useSession();
+  const { t } = useT();
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  if (deal.rating) return <Text testID={`${testPrefix}-done`} style={{ color: T.ink }}>{t('r.done', { s: deal.rating.stars })}</Text>;
+  return (
+    <Card>
+      <Label>{t('r.title')}</Label>
+      <Stars value={stars} onChange={setStars} testPrefix={testPrefix} />
+      <Field testID={`${testPrefix}-comment`} label={t('r.comment')} value={comment} onChangeText={setComment} />
+      <Btn testID={`${testPrefix}-send`} title={t('r.send')} disabled={!stars} onPress={async () => {
+        try { await S.api.rate(deal.id, stars, comment, Crypto.randomUUID()); await reload(); } catch (e) { setMsg(S.explain(e)); }
+      }} />
+      <Lead>{t('r.lead')}</Lead>
+    </Card>
+  );
+}
+
+function HandoverCode({ dealId, testPrefix }: { dealId: string; testPrefix: string }) {
+  const S = useSession();
+  const { t } = useT();
+  const [h, setH] = useState<{ code: string | null; confirmed_at: string | null } | null>(null);
+  useEffect(() => { S.api.handover(dealId).then(setH, () => setH(null)); }, [S.api, dealId]);
+  if (!h) return null;
+  return (
+    <Card>
+      <Label>{t('a3.title')}</Label>
+      {h.confirmed_at ? <Text testID={`${testPrefix}-ok`} style={{ color: T.ok }}>✓ {t('a3.ok')}</Text>
+        : <><Text testID={`${testPrefix}-code`} style={{ color: T.ink, fontSize: 28, fontWeight: '800', letterSpacing: 6 }}>{h.code}</Text><Lead>{t('a3.riderLead')}</Lead></>}
+    </Card>
   );
 }

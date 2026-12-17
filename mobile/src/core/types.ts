@@ -7,6 +7,7 @@ export type ServiceStatus =
   | 'waiting' | 'searching' | 'offers' | 'assigned' | 'on_way' | 'arrived' | 'picked_up' | 'delivered'
   | 'received' | 'estimate' | 'approved' | 'in_work' | 'done' | 'confirmed' | 'paid' | 'cancelled';
 export type ExecutorAction = 'depart' | 'arrive' | 'load' | 'deliver' | 'receive' | 'start' | 'complete';
+export type QuoteAction = 'start' | 'complete';
 
 export type Tokens = {
   access_token: string; access_expires_at: string; refresh_token: string; account_id: string; created: boolean;
@@ -21,6 +22,7 @@ export type MechanicPublic = {
   radius_km: number; available: boolean; verified: boolean; price_from: Money | null;
   // этап 18: опубликованные точка и адрес; null — не опубликованы (старые ответы API могут их не содержать)
   public_point?: Point | null; public_address?: string | null;
+  rating?: { avg: number; count: number } | null;   // #29: только по подтверждённым заказам
 };
 export type SearchHit = MechanicPublic & { distance_m: number; compatibility: 'match' | 'needs_confirmation' };
 export type SearchParams = {
@@ -69,10 +71,27 @@ export type FeedItem = {
   service_id: string; sos_number: string; kind: ServiceKind; status: ServiceStatus; problem: string;
   vehicle: VehicleShared | null; approx_point: Point; distance_m: number; created_at: string; my_offer: Offer | null;
 };
+export type EstimateLine = { kind: 'work' | 'part'; title: string; qty: number; unit_price: number };
+export type Estimate = {
+  id: string; version: number; lines: EstimateLine[]; amount: Money;
+  totals: Record<string, Money | number | string>; created_at: string; approved_at: string | null;
+};
 export type Deal = {
   id: string; type: 'sos_service' | 'quote'; status: string; service_id: string | null; quote_request_id: string | null;
   requester_id: string; executor_id: string; currency: string; archived_at: string | null; archive_reason: string | null;
+  service_kind?: ServiceKind | null; sos_id?: string | null; sos_number?: string | null; problem?: string | null; created_at?: string | null;
+  estimates?: Estimate[]; work_order?: { id: string; number: string; base_version: number; created_at: string } | null;
+  events?: ApiEvent[]; rating?: { stars: number; comment: string; created_at: string } | null;
 };
+export type Quote = {
+  id: string; number: string; requester_id: string; mechanic_id: string; services: string[]; comment: string;
+  status: string; quote_price: Money | null; deal_id: string; created_at: string;
+};
+export type MechanicProfileIn = {
+  display_name: string; about: string; formats: ServiceKind[]; classes: string[]; powertrains: ('ice' | 'ev' | 'hybrid')[];
+  base: Point; radius_km: number; price_from: number | null; public_point?: Point | null; public_address?: string | null;
+};
+export type VehicleIn = Partial<Omit<Vehicle, 'id' | 'created_at'>> & { make: string; model: string };
 export type ApiErrorBody = { code: string; message: string; details?: unknown };
 
 // ---------- этап 19 (#27): чат по сделке и уведомления внутри приложения ----------

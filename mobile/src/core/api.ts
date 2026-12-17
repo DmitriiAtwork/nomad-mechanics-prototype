@@ -1,8 +1,8 @@
 // Клиент REST API /v1. Без зависимостей от React Native — проверяется в Node (tests/, scripts/e2e_sos.ts).
 import type {
   AppNotification, ChatMessage, Conversation, NotificationsOut,
-  Deal, ExecutorAction, FeedItem, Me, MechanicOwn, MechanicPublic, Offer, OtpRequestOut, Point, RouteConfig, RouteOut,
-  SearchHit, SearchParams, Sos, SosIn, Tokens, Vehicle,
+  Deal, EstimateLine, ExecutorAction, FeedItem, Me, MechanicOwn, MechanicProfileIn, MechanicPublic, Offer, OtpRequestOut,
+  Point, Quote, QuoteAction, RouteConfig, RouteOut, SearchHit, SearchParams, Sos, SosIn, Tokens, Vehicle, VehicleIn,
 } from './types';
 
 /** Сервер ответил ошибкой в едином формате {code, message, details}. */
@@ -100,6 +100,42 @@ export class Api {
   pick(serviceId: string, offerId: string, key: string) {
     return this.call<Sos>('POST', `/v1/services/${serviceId}/pick`, { offer_id: offerId }, key);
   }
+  // #29: полный заказ — отмена, замена, повторный эвакуатор, подтверждение, смета, оценка, запрос стоимости
+  cancelService(serviceId: string, key: string) { return this.call<Sos>('POST', `/v1/services/${serviceId}/cancel`, undefined, key); }
+  replaceExecutor(serviceId: string, key: string) { return this.call<Sos>('POST', `/v1/services/${serviceId}/replace`, undefined, key); }
+  towAgain(sosId: string, key: string) { return this.call<Sos>('POST', `/v1/sos/${sosId}/tow-again`, undefined, key); }
+  confirmService(serviceId: string, key: string) { return this.call<Sos>('POST', `/v1/services/${serviceId}/confirm`, undefined, key); }
+  withdrawOffer(offerId: string, key: string) { return this.call<Offer>('POST', `/v1/offers/${offerId}/withdraw`, undefined, key); }
+  deal(id: string) { return this.call<Deal>('GET', `/v1/deals/${id}`); }
+  sendEstimate(dealId: string, lines: EstimateLine[], key: string) {
+    return this.call<Deal>('POST', `/v1/deals/${dealId}/estimates`, { lines }, key);
+  }
+  approveEstimate(dealId: string, version: number, key: string) {
+    return this.call<Deal>('POST', `/v1/deals/${dealId}/approve`, { version }, key);
+  }
+  handover(dealId: string) { return this.call<{ code: string | null; confirmed_at: string | null; attempts_left: number }>('GET', `/v1/deals/${dealId}/handover`); }
+  confirmHandover(dealId: string, code: string, key: string) {
+    return this.call<{ code: string | null; confirmed_at: string | null; attempts_left: number }>('POST', `/v1/deals/${dealId}/handover`, { code }, key);
+  }
+  rate(dealId: string, stars: number, comment: string, key: string) {
+    return this.call<Deal>('POST', `/v1/deals/${dealId}/rating`, { stars, comment }, key);
+  }
+  createQuote(mechanicId: string, services: string[], comment: string, vehicleId: string | null, key: string) {
+    return this.call<Quote>('POST', '/v1/quotes', { mechanic_id: mechanicId, services, comment, vehicle_id: vehicleId }, key);
+  }
+  quote(id: string) { return this.call<Quote>('GET', `/v1/quotes/${id}`); }
+  priceQuote(id: string, price: number, key: string) { return this.call<Quote>('POST', `/v1/quotes/${id}/price`, { price }, key); }
+  withdrawQuote(id: string, key: string) { return this.call<Quote>('POST', `/v1/quotes/${id}/withdraw`, undefined, key); }
+  quoteAction(id: string, action: QuoteAction, key: string) { return this.call<Quote>('POST', `/v1/quotes/${id}/actions`, { action }, key); }
+  confirmQuote(id: string, key: string) { return this.call<Quote>('POST', `/v1/quotes/${id}/confirm`, undefined, key); }
+  // профиль, гараж, анкета механика
+  updateMe(p: { name?: string; locale?: string }) { return this.call<Me>('PATCH', '/v1/me', p); }
+  addVehicle(v: VehicleIn, key: string) { return this.call<Vehicle>('POST', '/v1/me/vehicles', v, key); }
+  updateVehicle(id: string, v: Partial<VehicleIn>) { return this.call<Vehicle>('PATCH', `/v1/me/vehicles/${id}`, v); }
+  deleteVehicle(id: string) { return this.call<void>('DELETE', `/v1/me/vehicles/${id}`); }
+  saveMechanicProfile(p: MechanicProfileIn) { return this.call<MechanicOwn>('PUT', '/v1/me/mechanic-profile', p); }
+  submitMechanicProfile(key: string) { return this.call<MechanicOwn>('POST', '/v1/me/mechanic-profile/submit', undefined, key); }
+  setAvailability(available: boolean) { return this.call<MechanicOwn>('PUT', '/v1/me/mechanic-profile/availability', { available }); }
   // механик
   // этап 18: карта, поиск, карточка, маршрут
   search(p: SearchParams) {
