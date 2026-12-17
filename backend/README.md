@@ -64,6 +64,21 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 `ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
 
+## Оценка и код передачи A3 (#29, API 0.19.2)
+
+Миграция 0005 (только новые таблицы и столбцы со значением по умолчанию): `rating`, `handover`, `mechanic_profile.rating_sum/rating_count`.
+
+`POST /v1/deals/{id}/rating` — оценка 1–5:
+- ставит только заказчик, только после `confirmed`/`paid`, одна на сделку;
+- средняя оценка — в публичном профиле и в предложениях.
+
+`GET/POST /v1/deals/{id}/handover` — код из 6 цифр:
+- код видит только заказчик, вводит исполнитель;
+- после 5 ошибок — `handover_locked`;
+- срок жизни не ограничен до решения владельца.
+
+Подробно — `docs/stage-19/README.md`.
+
 ## Чат и уведомления (этап 19, #27)
 
 Миграция 0004: `conversation`, `conversation_member`, `message`, `notification` (для существующих сделок диалоги создаются миграцией). API: `/v1/conversations…`, `/v1/deals/{id}/conversation`, `/v1/notifications…`. Доступ — только участникам диалога (404 иначе), повтор отправки — тот же `client_msg_id` / `Idempotency-Key`, уведомления пишутся в транзакции события (`app/chat.py`). Подробно — `docs/stage-19/README.md`.
