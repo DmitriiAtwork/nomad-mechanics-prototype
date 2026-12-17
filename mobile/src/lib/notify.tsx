@@ -110,19 +110,19 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
   return (
     <C.Provider value={value}>
       {children}
-      {enabled && banner ? <Banner n={banner} role={S.role} onClose={() => setBanner(null)} /> : null}
+      {enabled && banner ? <Banner n={banner} onClose={() => setBanner(null)} /> : null}
     </C.Provider>
   );
 }
 
-function Banner({ n, role, onClose }: { n: AppNotification; role: 'RIDER' | 'MECHANIC' | null; onClose: () => void }) {
+function Banner({ n, onClose }: { n: AppNotification; onClose: () => void }) {
   const ins = useSafeAreaInsets();
   const t = notificationText(n);
   useEffect(() => { const h = setTimeout(onClose, 8000); return () => clearTimeout(h); }, [n, onClose]);
   return (
     <View pointerEvents="box-none" style={[s.wrap, { top: ins.top + 6 }]}>
       <Pressable testID="notif-banner" accessibilityRole="button" style={s.b}
-        onPress={() => { onClose(); router.push(notificationHref(n, role) as never); }}>
+        onPress={() => { onClose(); router.push(notificationHref(n) as never); }}>
         <View style={{ flex: 1 }}>
           <Text testID="notif-banner-title" style={s.t} numberOfLines={1}>{t.title}</Text>
           <Text testID="notif-banner-body" style={s.d} numberOfLines={2}>{t.body}</Text>

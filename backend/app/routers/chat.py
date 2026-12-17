@@ -4,8 +4,8 @@ import uuid
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select, update
 
-from ..chat import (conversation_out, ensure_deal_conversation, member_of, message_out, notify_message, require_open,
-                    validate_attachments)
+from ..chat import (conversation_out, ensure_deal_conversation, member_of, message_out, notification_view,
+                    notify_message, require_open, validate_attachments)
 from ..deps import DB, Me
 from ..errors import conflict
 from ..logic import deal_for
@@ -122,8 +122,8 @@ def _out(db, me_id, items):
     unread = db.scalar(select(func.count()).select_from(Notification).where(
         Notification.account_id == me_id, Notification.read_at.is_(None))) or 0
     cursor = db.scalar(select(func.max(Notification.id)).where(Notification.account_id == me_id)) or 0
-    return {'items': [{'id': n.id, 'kind': n.kind, 'data': n.data or {}, 'created_at': n.created_at,
-                       'read_at': n.read_at} for n in items],
+    cache: dict = {}
+    return {'items': [notification_view(db, n, cache) for n in items],
             'unread': unread, 'unread_messages': _unread_messages(db, me_id), 'cursor': cursor}
 
 

@@ -1,5 +1,5 @@
 // Кабинет механика: лента открытых заявок рядом, предложение (цена и время прибытия), мои заказы и смена статуса.
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 
@@ -52,6 +52,7 @@ function OfferForm({ item, onDone }: { item: FeedItem; onDone: () => void }) {
 
 export default function MechanicHome() {
   const S = useSession();
+  const { deal: focus } = useLocalSearchParams<{ deal?: string }>();  // переход из уведомления — этот заказ первым
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(false);
@@ -90,10 +91,11 @@ export default function MechanicHome() {
       {msg && <Banner testID="error">{msg}</Banner>}
       <H1>Мои заказы</H1>
       {deals.length === 0 && <Lead>Пока нет — выберите заявку в ленте и предложите цену.</Lead>}
-      {deals.map((d) => {
+      {[...deals].sort((a, b) => Number(b.id === focus) - Number(a.id === focus)).map((d) => {
         const next = NEXT_MOBILE_ACTION[d.status as ServiceStatus];
         return (
           <Card key={d.id}>
+            {d.id === focus ? <Tag tone="busy"><Text testID="deal-focus">Заказ из уведомления</Text></Tag> : null}
             <Row k="Статус" v={<Tag tone="ok"><Text testID={`deal-status-${d.id}`}>{STATUS_RU[d.status as ServiceStatus] ?? d.status}</Text></Tag>} />
             <Mono>Сделка {d.id.slice(0, 8)} · статус в API: {d.status}</Mono>
             {next ? <Btn testID={`act-${next.action}`} title={next.label} busy={busy === d.id} onPress={() => act(d)} />

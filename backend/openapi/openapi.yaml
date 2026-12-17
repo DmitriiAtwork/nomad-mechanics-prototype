@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.19.0
+  version: 0.19.1
 paths:
   /v1/health:
     get:
@@ -3900,6 +3900,22 @@ components:
             format: date-time
           - type: 'null'
           title: Read At
+        role:
+          anyOf:
+          - type: string
+            enum:
+            - requester
+            - executor
+          - type: 'null'
+          title: Role
+          description: 'Роль получателя в этой заявке или сделке (не выбранная в приложении роль): куда вести переход'
+        conversation_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Conversation Id
+          description: Диалог сделки, если есть
       type: object
       required:
       - id
@@ -3907,6 +3923,8 @@ components:
       - data
       - created_at
       - read_at
+      - role
+      - conversation_id
       title: NotificationOut
     NotificationsOut:
       properties:

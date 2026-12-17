@@ -5,12 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { notificationHref, notificationText } from '@/core/chat';
 import { useNotify } from '@/lib/notify';
-import { useSession } from '@/lib/session';
 import { Banner, Btn, Lead, Screen } from '@/ui/kit';
 import { T } from '@/ui/theme';
 
 export default function NotificationsScreen() {
-  const S = useSession();
   const N = useNotify();
   useFocusEffect(useCallback(() => { N.refresh(); }, [N]));
   return (
@@ -22,7 +20,7 @@ export default function NotificationsScreen() {
         const t = notificationText(n);
         return (
           <Pressable key={n.id} testID={`notif-${n.id}`} accessibilityRole="button" style={[s.row, !n.read_at && s.unread]}
-            onPress={() => router.push(notificationHref(n, S.role) as never)}>
+            onPress={() => router.push(notificationHref(n) as never)}>
             <View style={{ flex: 1 }}>
               <Text style={s.t}>{t.title}</Text>
               <Text style={s.b} numberOfLines={2}>{t.body}</Text>

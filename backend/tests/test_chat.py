@@ -148,3 +148,34 @@ def test_quote_request_has_conversation(api, ids):
     deal = next(d for d in il.get('/v1/deals').json() if d['quote_request_id'] == r.json()['id'])
     c = steppe.get(f"/v1/deals/{deal['id']}/conversation")
     assert c.status_code == 200 and c.json()['deal']['deal_type'] == 'quote' and c.json()['my_role'] == 'executor'
+
+
+def test_notification_role_is_participation_not_active_role(api):
+    """QA #27 р.1: аккаунт с ролями RIDER и MECHANIC. Роль для перехода — участие получателя в заявке/сделке,
+    вычисляется сервером при чтении (и для ранее сохранённых уведомлений), а не выбранная в приложении роль."""
+    ask, rus, il = api('askar'), api('ruslan'), api('ilya')
+    c_ask = cursor(ask)
+    # Аскар — заказчик своей заявки (машина без ТС), Руслан — исполнитель
+    r = ask.post('/v1/sos', json={'vehicle_id': None, 'problem': 'chain', 'description': 'Своя поломка механика',
+                                  'point': {'lat': 43.238, 'lon': 76.945}, 'landmark': 'Тест', 'services': ['mobile']})
+    assert r.status_code == 201, r.text
+    s_own = r.json()['services'][0]['id']
+    o = offer(rus, s_own)
+    pick(ask, s_own, o['id'])
+    act(rus, s_own, 'depart')
+    act(rus, s_own, 'arrive')
+    # и одновременно Аскар — исполнитель в заявке Ильи
+    s_job = new_sos(il, ['mobile'])['services'][0]['id']
+    o2 = offer(ask, s_job)
+    pick(il, s_job, o2['id'])
+    items = ask.get(f'/v1/notifications?after={c_ask}&limit=200').json()['items']
+    mine = [(n['kind'], n['data'].get('status'), n['role']) for n in items if n['data'].get('service_id') == s_own]
+    assert ('offer', None, 'requester') in mine and ('status', 'arrived', 'requester') in mine, mine
+    job = [(n['kind'], n['role']) for n in items if n['data'].get('service_id') == s_job]
+    assert ('assigned', 'executor') in job, job
+    assert all(n['conversation_id'] for n in items if n['kind'] in ('assigned', 'status'))
+    # сообщение: роль в сделке и диалог
+    conv = next(n['conversation_id'] for n in items if n['kind'] == 'assigned')
+    il.post(f'/v1/conversations/{conv}/messages', json={'client_msg_id': str(uuid.uuid4()), 'text': 'Жду'})
+    m = [n for n in ask.get(f'/v1/notifications?after={c_ask}&limit=200').json()['items'] if n['kind'] == 'message'][-1]
+    assert m['role'] == 'executor' and m['conversation_id'] == conv

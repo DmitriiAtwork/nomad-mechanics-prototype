@@ -92,5 +92,7 @@ export type Conversation = {
 export type NotificationKind = 'message' | 'offer' | 'assigned' | 'unassigned' | 'status' | 'deal';
 export type AppNotification = {
   id: number; kind: NotificationKind; data: Record<string, string | number | undefined>; created_at: string; read_at: string | null;
+  /** роль получателя в этой заявке/сделке (сервер, 0.19.1+) — для перехода; не выбранная в приложении роль */
+  role?: 'requester' | 'executor' | null; conversation_id?: string | null;
 };
 export type NotificationsOut = { items: AppNotification[]; unread: number; unread_messages: number; cursor: number };

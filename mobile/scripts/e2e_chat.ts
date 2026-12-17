@@ -129,7 +129,7 @@ async function main() {
   const arrived = nr.items.find((n) => n.data.status === 'arrived');
   const msgN = nm.items.find((n) => n.kind === 'message');
   check('переход из уведомления: к заявке (райдер) и к переписке (механик)',
-    !!arrived && notificationHref(arrived, 'RIDER') === `/rider/sos/${sos.id}` && !!msgN && notificationHref(msgN, 'MECHANIC') === `/chat/${cr.id}`,
+    !!arrived && notificationHref(arrived) === `/rider/sos/${sos.id}` && !!msgN && notificationHref(msgN) === `/chat/${cr.id}`,
     `${arrived ? notificationText(arrived).title : '-'}; ${msgN ? notificationText(msgN).title : '-'}`);
   const st = (await rider2.api.sos(sos.id)).services[0].status;
   check('актуальный статус после перезапуска читается из API', st === 'arrived', st);
@@ -158,6 +158,20 @@ async function main() {
   await new Promise((res) => setTimeout(res, 1500));
   check('SOS без сети не отправлен и сам не повторяется (K6)', !r.result && r.pending.state === 'failed'
     && r.pending.reason === 'offline' && (await rider.api.mySos()).length === before, `заявок на сервере: ${before} → ${(await rider.api.mySos()).length}`);
+
+  // QA #27 р.1: аккаунт с двумя ролями — механик как заказчик своей заявки; переход по роли получателя в заказе
+  const own = await mech.api.createSos({ ...body, vehicle_id: null, description: 'Своя поломка механика (e2e)' }, randomUUID());
+  const cOwn = (await mech.api.notifications(undefined, 1)).cursor;
+  const oo = await third.api.offer(own.services[0].id, 950000, 25, randomUUID());
+  const dOwn = (await mech.api.pick(own.services[0].id, oo.id, randomUUID())).services[0].assignment?.deal_id;
+  await third.api.action(own.services[0].id, 'depart', randomUUID());
+  const nOwn = (await mech.api.notifications(cOwn, 50)).items;
+  const nEx = (await third.api.notifications(undefined, 50)).items.find((n) => n.kind === 'assigned' && n.data.deal_id === dOwn);
+  check('две роли: заказчик своей заявки ведётся в заявку, исполнитель — в свой заказ (роль получателя с сервера)',
+    nOwn.filter((n) => n.data.sos_id === own.id).every((n) => n.role === 'requester' && notificationHref(n) === `/rider/sos/${own.id}`)
+      && nOwn.some((n) => n.kind === 'offer') && nOwn.some((n) => n.data.status === 'on_way')
+      && !!nEx && nEx.role === 'executor' && notificationHref(nEx) === `/mechanic?deal=${dOwn}`,
+    nOwn.map((n) => `${n.kind}:${n.role}`).join(', '));
 
   // замена исполнителя: переписка только для чтения
   const rep = await err(rider.api.call('POST', `/v1/services/${s.id}/replace`, undefined, randomUUID()));

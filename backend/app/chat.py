@@ -167,3 +167,33 @@ def notify_message(db: Session, c: Conversation, m: Message) -> None:
         notify(db, mem.account_id, 'message', conversation_id=c.id, message_id=m.id,
                author_name=account_name(db, m.author_id, role), preview=m.text[:PREVIEW],
                deal_id=ctx.get('deal_id'), sos_number=ctx.get('sos_number'))
+
+
+def notification_view(db: Session, n: Notification, cache: dict) -> dict:
+    """Уведомление для клиента + роль ПОЛУЧАТЕЛЯ в этой заявке или сделке (requester / executor) и диалог сделки.
+    Считается при чтении из данных заказа, поэтому верно и для ранее сохранённых уведомлений и не зависит от того,
+    какая роль сейчас выбрана в приложении (у аккаунта может быть и RIDER, и MECHANIC)."""
+    d = n.data or {}
+    role, conv = None, d.get('conversation_id')
+    try:
+        if d.get('sos_id'):
+            key = ('sos', d['sos_id'])
+            if key not in cache:
+                sos = db.get(SosRequest, uuid.UUID(str(d['sos_id'])))
+                cache[key] = sos.requester_id if sos else None
+            if cache[key] is not None:
+                role = 'requester' if cache[key] == n.account_id else 'executor'
+        if d.get('deal_id'):
+            key = ('deal', d['deal_id'])
+            if key not in cache:
+                deal = db.get(Deal, uuid.UUID(str(d['deal_id'])))
+                c = db.scalars(select(Conversation.id).where(Conversation.deal_id == deal.id)).first() if deal else None
+                cache[key] = (deal.requester_id if deal else None, deal.executor_id if deal else None, c)
+            req, ex, c = cache[key]
+            if role is None and n.account_id in (req, ex):
+                role = 'requester' if n.account_id == req else 'executor'
+            conv = conv or (str(c) if c else None)
+    except (ValueError, TypeError):
+        pass
+    return {'id': n.id, 'kind': n.kind, 'data': d, 'created_at': n.created_at, 'read_at': n.read_at,
+            'role': role, 'conversation_id': conv}

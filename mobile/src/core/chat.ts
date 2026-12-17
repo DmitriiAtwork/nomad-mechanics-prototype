@@ -120,13 +120,18 @@ export function notificationText(n: AppNotification): { title: string; body: str
   }
 }
 
-/** Куда ведёт уведомление: к переписке или к заявке/заказу (по роли получателя). */
-export function notificationHref(n: AppNotification, role: 'RIDER' | 'MECHANIC' | null): string {
+/** Куда ведёт уведомление. Решает роль ПОЛУЧАТЕЛЯ в этой заявке или сделке (`n.role`, её считает сервер по данным
+ * заказа), а не роль, выбранная сейчас в приложении: у аккаунта могут быть RIDER и MECHANIC одновременно (QA #27 р.1).
+ * Для уведомлений без `role` (старый сервер) — по виду: предложение получает только заказчик, выбор/снятие — исполнитель. */
+export function notificationHref(n: AppNotification): string {
   const d = n.data;
-  if (n.kind === 'message' && d.conversation_id) return `/chat/${d.conversation_id}`;
-  if ((n.kind === 'offer' || n.kind === 'status') && d.sos_id && role !== 'MECHANIC') return `/rider/sos/${d.sos_id}`;
-  if (n.kind === 'assigned' || n.kind === 'unassigned' || n.kind === 'status') return '/mechanic';
-  return '/chat';
+  const conv = n.conversation_id ?? (d.conversation_id as string | undefined);
+  if (n.kind === 'message') return conv ? `/chat/${conv}` : '/chat';
+  const role = n.role ?? (n.kind === 'offer' ? 'requester' : n.kind === 'assigned' || n.kind === 'unassigned' ? 'executor' : null);
+  if (role === 'requester' && d.sos_id) return `/rider/sos/${d.sos_id}`;
+  if (role === 'executor' && (d.sos_id || d.deal_id)) return d.deal_id && n.kind !== 'unassigned' ? `/mechanic?deal=${d.deal_id}` : '/mechanic';
+  if (n.kind === 'deal' && conv) return `/chat/${conv}`;
+  return '/notifications';
 }
 
 export function conversationTitle(c: Conversation): string {

@@ -178,6 +178,43 @@ async def main():
         nb = await body(r)
         await shot(r, '09_rider_notifications')
         ok('список уведомлений: предложения, выезд, прибытие, сообщение', all(x in nb for x in ('новое предложение', 'Выехал', 'На месте', 'Сообщение')))
+
+        # QA #27 р.1: аккаунты с двумя ролями. Аскар (RIDER+MECHANIC) открыт с ВЫБРАННОЙ ролью «механик», но в своей
+        # заявке он заказчик; Руслан открыт с выбранной ролью «райдер», но в этой заявке он исполнитель.
+        ac, uc = await b.new_context(viewport=vp, device_scale_factor=2), await b.new_context(viewport=vp, device_scale_factor=2)
+        a, u = await ac.new_page(), await uc.new_page()
+        for pg in (a, u):
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+        ta, tu = token(MECH), token(THIRD)
+        await login(a, MECH, 'mechanic')
+        await login(u, THIRD, 'rider')
+        await a.goto(f'{BASE}/map'); await u.goto(f'{BASE}/map'); await a.wait_for_timeout(2500)
+        own = api('POST', '/v1/sos', {'vehicle_id': None, 'problem': 'chain', 'description': 'Своя поломка механика', 'landmark': 'Тест',
+                                      'point': {'lat': 43.238, 'lon': 76.945}, 'services': ['mobile']}, ta)
+        s_own = own['services'][0]['id']
+        o_own = api('POST', f'/v1/services/{s_own}/offers', {'price': 950000, 'eta_min': 25}, tu)
+        await a.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        t1 = await (await tid(a, 'notif-banner-title')).inner_text()
+        await (await tid(a, 'notif-banner')).click(); await a.wait_for_timeout(1500)
+        await shot(a, '10_dual_requester_offer')
+        ok('две роли, выбрана «механик»: баннер «новое предложение» по СВОЕЙ заявке → открывается его заявка',
+           a.url.endswith(f'/rider/sos/{own["id"]}') and 'новое предложение' in t1, a.url)
+        deal_own = api('POST', f'/v1/services/{s_own}/pick', {'offer_id': o_own['id']}, ta)['services'][0]['assignment']['deal_id']
+        await u.locator('[data-testid="notif-banner"]').wait_for(timeout=15000)
+        t2 = await (await tid(u, 'notif-banner-title')).inner_text()
+        await (await tid(u, 'notif-banner')).click(); await u.wait_for_timeout(2000)
+        await shot(u, '11_dual_executor_assigned')
+        ok('две роли, выбрана «райдер»: баннер «вас выбрали» → его заказ (Мои заказы, заказ первым)',
+           u.url.endswith(f'/mechanic?deal={deal_own}') and await u.locator('[data-testid="deal-focus"]').count() == 1 and 'выбрали' in t2, u.url)
+        api('POST', f'/v1/services/{s_own}/actions', {'action': 'depart'}, tu)
+        api('POST', f'/v1/services/{s_own}/actions', {'action': 'arrive'}, tu)
+        await a.goto(f'{BASE}/notifications'); await a.wait_for_timeout(12000)
+        await a.goto(f'{BASE}/notifications'); await a.wait_for_timeout(1500)
+        await a.get_by_text(f'{own["number"]}: На месте').first.click(); await a.wait_for_timeout(1500)
+        ok('две роли, выбрана «механик»: элемент списка «На месте» → его заявка', a.url.endswith(f'/rider/sos/{own["id"]}'), a.url)
+        await u.goto(f'{BASE}/notifications'); await u.wait_for_timeout(2000)
+        await u.get_by_text('вас выбрали исполнителем').first.click(); await u.wait_for_timeout(1500)
+        ok('две роли, выбрана «райдер»: элемент списка «вас выбрали» → его заказ', u.url.endswith(f'/mechanic?deal={deal_own}'), u.url)
         ok('ошибок страницы нет', not errs, '; '.join(errs[:3]))
         await b.close()
     json.dump(R, open(f'{OUT}/ui_chat_check.json', 'w'), ensure_ascii=False, indent=1)

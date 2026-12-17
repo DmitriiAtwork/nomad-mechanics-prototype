@@ -438,6 +438,9 @@ class NotificationOut(BaseModel):
     data: dict
     created_at: datetime
     read_at: datetime | None
+    role: Literal['requester', 'executor'] | None = Field(
+        description='Роль получателя в этой заявке или сделке (не выбранная в приложении роль): куда вести переход')
+    conversation_id: uuid.UUID | None = Field(description='Диалог сделки, если есть')
 
 
 class NotificationsOut(BaseModel):

@@ -79,14 +79,24 @@ test('склейка: порядок по id, без повторов; прин�
   assert.deepEqual(t.map((x) => [x.text, !!x.pending]), [['a', false], ['b', false], ['c', false], ['d', false], ['e', true]]);
 });
 
-test('уведомления: текст и переход к переписке или заявке по роли', () => {
-  const n = (kind: AppNotification['kind'], data: AppNotification['data']): AppNotification => ({ id: 1, kind, data, created_at: 't', read_at: null });
-  assert.equal(notificationHref(n('message', { conversation_id: 'c1', preview: 'Еду' }), 'RIDER'), '/chat/c1');
+test('уведомления: текст и переход к переписке или заявке — по роли получателя в заказе, а не по выбранной роли', () => {
+  const n = (kind: AppNotification['kind'], data: AppNotification['data'], role?: AppNotification['role'], conv?: string): AppNotification =>
+    ({ id: 1, kind, data, created_at: 't', read_at: null, role, conversation_id: conv ?? null });
+  assert.equal(notificationHref(n('message', { conversation_id: 'c1', preview: 'Еду' }, 'executor')), '/chat/c1');
   assert.equal(notificationText(n('message', { author_name: 'Аскар', preview: 'Еду' })).body, 'Еду');
-  assert.equal(notificationHref(n('status', { sos_id: 's1', status: 'arrived' }), 'RIDER'), '/rider/sos/s1');
+  // QA #27 р.1: аккаунт RIDER+MECHANIC — заказчик своей заявки ведётся в заявку при любой выбранной роли
+  assert.equal(notificationHref(n('offer', { sos_id: 's1' }, 'requester')), '/rider/sos/s1');
+  assert.equal(notificationHref(n('status', { sos_id: 's1', status: 'arrived', deal_id: 'd1' }, 'requester')), '/rider/sos/s1');
+  // тот же аккаунт как исполнитель — в свой заказ
+  assert.equal(notificationHref(n('assigned', { sos_id: 's2', deal_id: 'd2' }, 'executor')), '/mechanic?deal=d2');
+  assert.equal(notificationHref(n('status', { sos_id: 's2', status: 'cancelled', deal_id: 'd2' }, 'executor')), '/mechanic?deal=d2');
+  assert.equal(notificationHref(n('unassigned', { sos_id: 's2', reason: 'replaced' }, 'executor')), '/mechanic');
+  // ранее сохранённые без role: по виду, иначе — к списку уведомлений (не угадываем по выбранной роли)
+  assert.equal(notificationHref(n('offer', { sos_id: 's1' })), '/rider/sos/s1');
+  assert.equal(notificationHref(n('assigned', { sos_id: 's2', deal_id: 'd2' })), '/mechanic?deal=d2');
+  assert.equal(notificationHref(n('status', { sos_id: 's1', status: 'arrived' })), '/notifications');
+  assert.equal(notificationHref(n('deal', { deal_type: 'quote', event: 'quoted' }, 'requester', 'c9')), '/chat/c9');
   assert.equal(notificationText(n('status', { sos_number: 'SOS-12', status: 'arrived', service_kind: 'mobile' })).title, 'SOS-12: На месте');
-  assert.equal(notificationHref(n('offer', { sos_id: 's1' }), 'RIDER'), '/rider/sos/s1');
-  assert.equal(notificationHref(n('assigned', { sos_id: 's1' }), 'MECHANIC'), '/mechanic');
   assert.match(notificationText(n('unassigned', { sos_number: 'SOS-12', reason: 'replaced' })).body, /другого/);
   assert.match(notificationText(n('deal', { deal_type: 'quote', event: 'quote_sent', status: 'sent' })).body, /Новый запрос/);
   assert.equal(notificationText(n('deal', { deal_type: 'quote', event: 'quoted', status: 'quoted' })).body, 'Статус: Цена названа');

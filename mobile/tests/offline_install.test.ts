@@ -9,13 +9,16 @@ import * as nfs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { failJob, jobDiagText, localizeStyle, startJob, type RegionManifest } from '../src/core/offline';
 import { encPath, installRegion, OfflineError, recoverRegions, safeDetail, type FsLike } from '../src/core/offlineInstall';
 
 const md5 = (b: Buffer) => createHash('md5').update(b).digest('hex');
-/** Uri.parse(u).getPath() на Android: схема отбрасывается, ?/# обрезают путь, %XX раскодируются. */
-const androidPath = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, '').split(/[?#]/)[0]).replace(/\/+$/, '');
+/** Uri.parse(u).getPath() на Android: схема отбрасывается, ?/# обрезают путь, %XX раскодируются.
+ * Модель переносима (QA #27 р.1, Windows): адреса строятся через pathToFileURL (file:///C:/…, только «/»),
+ * путь для node:fs — через fileURLToPath (тоже раскодирует %XX). Поведение Android-модели то же. */
+const androidPath = (uri: string) => fileURLToPath(uri.split(/[?#]/)[0]).replace(/[\\/]+$/, '');
 
 const FONTS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'];
 function region(version: string): { m: RegionManifest; served: Map<string, Buffer> } {
@@ -63,7 +66,7 @@ function androidFs(served: Map<string, Buffer>, faults: Faults = {}) {
   return fs;
 }
 const URL = 'https://api.test/v1/offline/files/almaty/';
-const mkRoot = () => `file://${nfs.mkdtempSync(path.join(os.tmpdir(), 'nomad-off-'))}/files/offline/`;
+const mkRoot = () => `${pathToFileURL(nfs.mkdtempSync(path.join(os.tmpdir(), 'nomad-off-'))).href}/files/offline/`;
 const ls = (root: string, rel = '') => nfs.readdirSync(path.join(androidPath(root), rel)).sort();
 
 test('причина дефекта раунда 1 воспроизводится на модели: копия «Noto%20Sans…» на Android — та же папка', async () => {
@@ -95,7 +98,7 @@ test('глифы находятся так, как их ищет MapLibre Native
   assert.match(st.sources.p.url, /^pmtiles:\/\/file:\/\/\/.+\/almaty\/tiles\.pmtiles$/);
   for (const f of FONTS) for (const r of ['0-255', '1024-1279']) {
     const url = st.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r);
-    assert.ok(nfs.existsSync(decodeURIComponent(url.replace(/^file:\/\//, ''))), url);
+    assert.ok(nfs.existsSync(fileURLToPath(url)), url);   // percentDecode адреса file:// → папка с пробелами
   }
 });
 
@@ -146,4 +149,16 @@ test('диагностика в состоянии: шаг, файл, причи
   assert.equal(jobDiagText({ stage: 'download', file: 'tiles.pmtiles', detail: 'HTTP 503' }), 'Шаг: скачивание · файл tiles.pmtiles · HTTP 503');
   assert.equal(jobDiagText(failJob(startJob({}, m, 't0'), 'almaty', 'network', 't1').almaty.job), '');
   assert.equal(safeDetail(new Error('fail at file:///data/user/0/x/files/a b and https://h/x?token=1')), 'fail at <адрес> b and <адрес>');
+});
+
+test('переносимость фикстуры: корень Windows (C:\\…) даёт валидный стиль и те же пути глифов', () => {
+  // без файловой системы Windows: только построение адресов, как в mkRoot на Windows
+  const base = `${pathToFileURL('C:\\Users\\Dev User\\AppData\\Local\\Temp\\nomad-off-x', { windows: true }).href}/files/offline/almaty/`;
+  assert.ok(!base.includes('\\'), base);
+  const st = localizeStyle({ glyphs: '{{BASE}}/fonts/{fontstack}/{range}.pbf', sources: { p: { url: 'pmtiles://{{BASE}}/tiles.pmtiles' } } }, base);
+  const url = st.glyphs.replace('{fontstack}', encodeURIComponent('Noto Sans Regular')).replace('{range}', '0-255');
+  assert.equal(fileURLToPath(url, { windows: true }), 'C:\\Users\\Dev User\\AppData\\Local\\Temp\\nomad-off-x\\files\\offline\\almaty\\fonts\\Noto Sans Regular\\0-255.pbf');
+  assert.equal(st.sources.p.url, 'pmtiles://file:///C:/Users/Dev%20User/AppData/Local/Temp/nomad-off-x/files/offline/almaty/tiles.pmtiles');
+  // прежняя фикстура (file:// + путь Windows с «\\») ломала JSON — именно это и падало на Windows
+  assert.throws(() => localizeStyle({ glyphs: '{{BASE}}/x' }, 'file://C:\\Users\\x'));
 });
