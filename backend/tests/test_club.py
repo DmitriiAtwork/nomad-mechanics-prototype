@@ -110,8 +110,12 @@ def test_post_screenshot_reply_and_file_access(api):
     rep = say(rider, 'Карта: плашка перекрывает кнопку', files=[fid], cid=cid)
     assert rep.json()['id'] == msg['id'] and rep.json()['replayed'] is True
     assert say(rider, 'другое', cid=cid).json()['code'] == 'message_id_reused'
-    # тот же скриншот ко второму сообщению — нельзя; чужой файл — как несуществующий
+    # уже прикреплённый файл ко второму сообщению — нельзя; тот же скриншот можно загрузить заново (новый объект)
     assert say(rider, 'ещё', files=[fid]).json()['code'] == 'file_already_attached'
+    again2 = upload(rider, png(42)).json()
+    assert again2['id'] != fid and again2['replayed'] is False
+    assert say(rider, 'тот же скриншот в новом сообщении', files=[again2['id']]).status_code == 201
+    # чужой файл — как несуществующий
     assert say(mech, 'чужой', files=[fid]).json()['code'] == 'not_found'
     # механик открывает вложение и отвечает в обсуждении
     got = mech.get(f'/v1/club/files/{fid}')

@@ -56,8 +56,10 @@ def upgrade():
         sa.Column('sha256', sa.String(64), nullable=False),
         sa.Column('message_id', sa.BigInteger, sa.ForeignKey('message.id', ondelete='RESTRICT'), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.UniqueConstraint('uploader_id', 'sha256', name='uq_club_file_dedup'),
     )
+    # повтор загрузки узнаётся по (загрузивший, sha256) среди ещё не прикреплённых; тот же скриншот в новом сообщении —
+    # новый объект, поэтому индекс не уникальный
+    op.create_index('ix_club_file_dedup', 'club_file', ['uploader_id', 'sha256'])
     op.create_table(
         'club_review',
         sa.Column('id', UUID(as_uuid=True), primary_key=True),

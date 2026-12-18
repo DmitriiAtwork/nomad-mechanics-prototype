@@ -38,7 +38,7 @@ const svcOf = (s: Sos, kind: string) => s.services.filter((x) => x.kind === kind
 async function main() {
   const started = new Date().toISOString();
   const h = await new Api({ baseUrl: BASE }).health();
-  check('API и БД, миграция 0005', h.status === 'ok' && h.migration === '0005', h.migration);
+  check('API и БД, миграция ≥ 0005', h.status === 'ok' && h.migration >= '0005', h.migration);
   const rider = await session(P.rider);       // Dana — райдер без роли механика
   const askar = await session(P.askar);       // выездной механик (+ роль райдера)
   const ruslan = await session(P.ruslan);

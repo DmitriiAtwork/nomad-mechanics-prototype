@@ -135,8 +135,9 @@ def save_file(db: Session, me_id: uuid.UUID, data: bytes, declared: str) -> tupl
     if declared and declared.split(';')[0].strip().lower() not in (mime, 'application/octet-stream'):
         raise AppError(415, 'unsupported_file', 'content type does not match the file')
     digest = hashlib.sha256(data).hexdigest()
-    prev = db.scalars(select(ClubFile).where(ClubFile.uploader_id == me_id, ClubFile.sha256 == digest)).first()
-    if prev is not None:  # повтор загрузки после обрыва — тот же файл
+    prev = db.scalars(select(ClubFile).where(ClubFile.uploader_id == me_id, ClubFile.sha256 == digest,
+                                             ClubFile.message_id.is_(None))).first()
+    if prev is not None:  # повтор загрузки после обрыва (ещё не прикреплён) — тот же файл; прикреплённый — новый объект
         return prev, True
     f = ClubFile(uploader_id=me_id, mime=mime, bytes=len(data), sha256=digest)
     db.add(f)

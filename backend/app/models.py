@@ -402,7 +402,7 @@ class ClubInvite(Base):
 class ClubFile(Base):
     """Скриншот в закрытом хранилище (папка CLUB_DIR). Отдаётся только активным участникам клуба."""
     __tablename__ = 'club_file'
-    __table_args__ = (UniqueConstraint('uploader_id', 'sha256', name='uq_club_file_dedup'),)
+    __table_args__ = (Index('ix_club_file_dedup', 'uploader_id', 'sha256'),)
     id: Mapped[uuid.UUID] = PK()
     uploader_id: Mapped[uuid.UUID] = fk('account.id')
     mime: Mapped[str] = mapped_column(String(20))

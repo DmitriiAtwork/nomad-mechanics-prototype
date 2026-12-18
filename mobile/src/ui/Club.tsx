@@ -69,7 +69,7 @@ export function ClubMsg({ m, owner, onReview, onOpen, compact, focused }: {
         ))}
         <Text style={st.time}>{new Date(m.created_at).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</Text>
       </View>
-      {m.text ? <Text style={st.text} testID={`club-text-${m.id}`}>{m.text}</Text> : null}
+      {m.text ? <Text style={st.text} testID={`club-text-${m.id}`}>{decision ? m.text.replace(/^Решение владельца:\s*/, '') : m.text}</Text> : null}
       {m.attachments.length ? (
         <View style={st.files}>
           {m.attachments.map((f, i) => <ClubImage key={f.id} file={f} testID={`club-img-${m.id}-${i}`} />)}

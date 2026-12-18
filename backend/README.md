@@ -64,6 +64,20 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 `ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
 
+## Бета-клуб NOMAD (#23, API 0.19.3)
+
+Миграция 0006 обратно совместима: добавлены новые таблицы `club_invite`, `club_member`, `club_file`, `club_review` и столбцы `message.reply_to` и `message.kind`.
+
+Адреса — `/v1/club/*`:
+- приглашения и вход;
+- лента и обсуждения;
+- скриншоты: `POST /v1/club/files` принимает байты PNG/JPEG, `GET` отдаётся только активному участнику;
+- очередь владельца и статусы.
+
+Доступ проверяется по `club_member` и не зависит от роли RIDER/MECHANIC. Скриншоты хранятся в папке `CLUB_DIR` (по умолчанию `club_data`, в .gitignore). Владелец клуба в `seed` — +447700900030.
+
+Подробно — `docs/stage-23/README.md`.
+
 ## Оценка и код передачи A3 (#29, API 0.19.2)
 
 Миграция 0005 (только новые таблицы и столбцы со значением по умолчанию): `rating`, `handover`, `mechanic_profile.rating_sum/rating_count`.
