@@ -475,3 +475,108 @@ class NotificationsOut(BaseModel):
 class NotificationsReadIn(Strict):
     up_to: int | None = Field(default=None, ge=0, description='Отметить прочитанными все до этого id')
     ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+# ---------- #23: Бета-клуб NOMAD ----------
+ClubReviewStatus = Literal['check', 'plan', 'later', 'closed']
+
+
+class ClubOut(BaseModel):
+    member: bool = Field(description='Активный участник клуба. Не участник видит только этот ответ, без ленты')
+    role: Literal['owner', 'member'] | None
+    revoked: bool
+    title: str
+    unread: int
+    last_id: int
+
+
+class ClubInviteIn(Strict):
+    label: str = Field('', max_length=80, description='Пометка для владельца: кого приглашаем (без персональных данных)')
+    role_hint: Literal['rider', 'mechanic', 'any'] = 'any'
+    ttl_hours: int = Field(72, ge=1, le=720)
+
+
+class ClubInviteOut(BaseModel):
+    id: uuid.UUID
+    code: str | None = Field(None, description='Показывается один раз — при создании')
+    label: str
+    role_hint: str
+    created_at: datetime
+    expires_at: datetime
+    state: Literal['active', 'used', 'expired', 'revoked']
+    used_by_name: str | None = None
+
+
+class ClubJoinIn(Strict):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class ClubMemberOut(BaseModel):
+    account_id: uuid.UUID
+    name: str
+    role: Literal['owner', 'member']
+    badges: list[str] = Field(description='Роли в приложении: RIDER / MECHANIC (не влияют на доступ к клубу)')
+    joined_at: datetime
+    revoked_at: datetime | None
+
+
+class ClubFileOut(BaseModel):
+    id: uuid.UUID
+    mime: str
+    bytes: int
+    url: str
+    replayed: bool = False
+
+
+class ClubMessageIn(Strict):
+    client_msg_id: str = Field(min_length=8, max_length=80, description='UUID клиента: повтор не создаёт дубль')
+    text: str = Field('', max_length=2000)
+    reply_to: int | None = Field(None, ge=1)
+    file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=4)
+
+
+class ClubReviewRef(BaseModel):
+    id: uuid.UUID
+    status: ClubReviewStatus
+    note: str
+    issue_url: str | None
+
+
+class ClubMessageOut(BaseModel):
+    id: int
+    author_id: uuid.UUID
+    author_name: str
+    author_badges: list[str]
+    mine: bool
+    client_msg_id: str
+    kind: Literal['text', 'decision']
+    text: str
+    reply_to: int | None
+    replies: int
+    attachments: list[ClubFileOut]
+    review: ClubReviewRef | None
+    created_at: datetime
+    replayed: bool = False
+
+
+class ClubReadIn(Strict):
+    up_to: int = Field(ge=0)
+
+
+class ClubReviewIn(Strict):
+    status: ClubReviewStatus
+    note: str = Field('', max_length=500)
+    issue_url: str | None = Field(None, max_length=300, pattern=r'^https://github\.com/[^\s]+$',
+                                  description='Ссылка на задачу, созданную владельцем вручную. Сервер задач не создаёт')
+
+
+class ClubReviewOut(BaseModel):
+    id: uuid.UUID
+    status: ClubReviewStatus
+    note: str
+    issue_url: str | None
+    created_at: datetime
+    updated_at: datetime
+    message: ClubMessageOut
+    thread: str = Field(description='Ссылка на обсуждение внутри приложения')
+    replayed: bool = False

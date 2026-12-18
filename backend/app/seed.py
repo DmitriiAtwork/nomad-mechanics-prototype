@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from . import db as dbm
 from .logic import wkt
-from .models import Account, MechanicProfile, RoleGrant, Vehicle
+from .club import ensure_conversation
+from .models import Account, ClubMember, MechanicProfile, RoleGrant, Vehicle
 
 ALMATY = (43.2380, 76.9450)
 
@@ -19,6 +20,9 @@ PEOPLE = [
     # (ключ, телефон, имя, механик: (формат, классы, силовые, (lat, lon), радиус, цена от, тиын))
     ('ilya', '+447700900001', 'Ilya Sorokin', None),
     ('dana', '+447700900002', 'Dana K.', None),
+    # #23 Бета-клуб: синтетический владелец клуба (управляет приглашениями и очередью) и посторонний без приглашения
+    ('owner', '+447700900030', 'Владелец (тест)', None),
+    ('outsider', '+447700900031', 'Посторонний (тест)', None),
     ('askar', '+447700900011', 'Askar Nurlanov',
      (['mobile'], [], ['ice', 'hybrid'], (43.2420, 76.9500), 30, 1_000_000, 'approved')),
     ('ruslan', '+447700900012', 'Ruslan B.',
@@ -89,6 +93,10 @@ def run(session: Session) -> dict[str, str]:
                 (plat, plon), addr = PUBLIC[key]
                 mp.public_point, mp.public_address = wkt(plat, plon), addr
         ids[key] = str(acc.id)
+    # #23: владелец клуба. Остальные входят только по приглашению владельца (POST /v1/club/invites)
+    ensure_conversation(session)
+    if session.get(ClubMember, ids['owner']) is None:
+        session.add(ClubMember(account_id=ids['owner'], role='owner'))
     session.commit()
     return ids
 

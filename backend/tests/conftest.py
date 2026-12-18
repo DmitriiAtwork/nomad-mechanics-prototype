@@ -3,6 +3,9 @@ import os
 import uuid
 
 os.environ['APP_ENV'] = 'test'
+# #23: скриншоты клуба в тестах — во временной папке, не в backend/club_data
+import tempfile  # noqa: E402
+os.environ['CLUB_DIR'] = tempfile.mkdtemp(prefix='nomad-club-')
 
 from pytest import fixture  # noqa: E402
 from alembic import command  # noqa: E402
@@ -50,7 +53,8 @@ def client(ids):
 
 PHONES = {'ilya': '+447700900001', 'dana': '+447700900002', 'askar': '+447700900011', 'ruslan': '+447700900012',
           'steppe': '+447700900013', 'alatau': '+447700900014', 'nurtow': '+447700900015', 'marat': '+447700900016',
-          'garage1': '+447700900017', 'garage2': '+447700900018', 'garage3': '+447700900019', 'garage4': '+447700900020'}
+          'garage1': '+447700900017', 'garage2': '+447700900018', 'garage3': '+447700900019', 'garage4': '+447700900020',
+          'owner': '+447700900030', 'outsider': '+447700900031'}
 
 
 class Api:

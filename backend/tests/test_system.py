@@ -9,7 +9,7 @@ def test_health_reports_db_postgis_and_migration(client):
     r = client.get('/v1/health')
     assert r.status_code == 200
     j = r.json()
-    assert j['status'] == 'ok' and j['postgis'].startswith('3.') and j['migration'] == '0005'
+    assert j['status'] == 'ok' and j['postgis'].startswith('3.') and j['migration'] == '0006'
     assert j['db'].startswith('PostgreSQL 16')
 
 
@@ -51,12 +51,14 @@ def test_error_format_and_unauthorized(client):
 
 def test_openapi_published(client):
     s = client.get('/v1/openapi.json').json()
-    assert s['info']['version'] == '0.19.2'
+    assert s['info']['version'] == '0.19.3'
     for p in ('/v1/sos', '/v1/services/{service_id}/pick', '/v1/deals/{deal_id}/approve', '/v1/mechanics/search',
               '/v1/test-contour/verification/{account_id}', '/v1/route', '/v1/route/config',
               '/v1/offline/regions', '/v1/offline/files/{region_id}/{file_path}',
               '/v1/conversations', '/v1/conversations/{conv_id}', '/v1/conversations/{conv_id}/messages',
               '/v1/conversations/{conv_id}/read', '/v1/deals/{deal_id}/conversation', '/v1/notifications',
-              '/v1/notifications/read', '/v1/deals/{deal_id}/rating', '/v1/deals/{deal_id}/handover'):
+              '/v1/notifications/read', '/v1/deals/{deal_id}/rating', '/v1/deals/{deal_id}/handover',
+              '/v1/club', '/v1/club/join', '/v1/club/messages', '/v1/club/files', '/v1/club/files/{file_id}',
+              '/v1/club/invites', '/v1/club/members', '/v1/club/reviews', '/v1/club/reviews/{review_id}/status'):
         assert p in s['paths'], p
     assert 'Money' in s['components']['schemas'] and 'Error' in s['components']['schemas']

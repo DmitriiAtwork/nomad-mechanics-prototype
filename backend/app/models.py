@@ -318,6 +318,7 @@ class ConversationMember(Base):
 class Message(Base):
     __tablename__ = 'message'
     __table_args__ = (UniqueConstraint('conversation_id', 'author_id', 'client_msg_id', name='uq_message_client_id'),
+                      CheckConstraint("kind IN ('text','decision')", name='ck_message_kind'),
                       Index('ix_message_conv', 'conversation_id', 'id'))
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     conversation_id: Mapped[uuid.UUID] = fk('conversation.id')
@@ -325,6 +326,9 @@ class Message(Base):
     client_msg_id: Mapped[str] = mapped_column(String(80))
     text: Mapped[str] = mapped_column(Text)
     attachments: Mapped[list] = mapped_column(JSONB, default=list, server_default='[]')
+    # #23 (0006): ответ в обсуждении и вид сообщения ('text' — участник, 'decision' — решение владельца по очереди)
+    reply_to: Mapped[int | None] = mapped_column(BigInteger, ForeignKey('message.id', ondelete='RESTRICT'), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), default='text', server_default='text')
     created_at: Mapped[datetime] = TS()
 
 
@@ -360,3 +364,63 @@ class Handover(Base):
     attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default='0')
     created_at: Mapped[datetime] = TS()
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ---------- #23: Бета-клуб NOMAD — закрытая группа, приглашения, скриншоты, очередь владельца ----------
+CLUB_REVIEW_STATUSES = ('check', 'plan', 'later', 'closed')
+
+
+class ClubMember(Base):
+    """Членство в клубе. Не зависит от активной роли (RIDER/MECHANIC). owner — управляет доступом и очередью."""
+    __tablename__ = 'club_member'
+    __table_args__ = (CheckConstraint("role IN ('owner','member')", name='ck_club_member_role'),)
+    account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('account.id', ondelete='RESTRICT'),
+                                                  primary_key=True)
+    role: Mapped[str] = mapped_column(String(8), default='member')
+    invite_id: Mapped[uuid.UUID | None] = fk('club_invite.id', nullable=True)
+    joined_at: Mapped[datetime] = TS()
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_read_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default='0')
+
+
+class ClubInvite(Base):
+    """Одноразовое приглашение. Код показывается владельцу один раз; в БД — только SHA-256 кода."""
+    __tablename__ = 'club_invite'
+    __table_args__ = (CheckConstraint("role_hint IN ('rider','mechanic','any')", name='ck_club_invite_role'),)
+    id: Mapped[uuid.UUID] = PK()
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    label: Mapped[str] = mapped_column(String(80), default='')
+    role_hint: Mapped[str] = mapped_column(String(8), default='any')
+    created_by: Mapped[uuid.UUID] = fk('account.id')
+    created_at: Mapped[datetime] = TS()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    used_by: Mapped[uuid.UUID | None] = fk('account.id', nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ClubFile(Base):
+    """Скриншот в закрытом хранилище (папка CLUB_DIR). Отдаётся только активным участникам клуба."""
+    __tablename__ = 'club_file'
+    __table_args__ = (UniqueConstraint('uploader_id', 'sha256', name='uq_club_file_dedup'),)
+    id: Mapped[uuid.UUID] = PK()
+    uploader_id: Mapped[uuid.UUID] = fk('account.id')
+    mime: Mapped[str] = mapped_column(String(20))
+    bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    message_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey('message.id', ondelete='RESTRICT'), nullable=True)
+    created_at: Mapped[datetime] = TS()
+
+
+class ClubReview(Base):
+    """Элемент очереди владельца: одно сообщение — один элемент (повтор не плодит записи)."""
+    __tablename__ = 'club_review'
+    __table_args__ = (CheckConstraint(check('status', CLUB_REVIEW_STATUSES), name='ck_club_review_status'),)
+    id: Mapped[uuid.UUID] = PK()
+    message_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('message.id', ondelete='RESTRICT'), unique=True)
+    added_by: Mapped[uuid.UUID] = fk('account.id')
+    status: Mapped[str] = mapped_column(String(8), default='check')
+    note: Mapped[str] = mapped_column(Text, default='', server_default='')
+    issue_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = TS()
+    updated_at: Mapped[datetime] = TS()

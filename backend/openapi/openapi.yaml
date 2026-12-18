@@ -20,7 +20,7 @@ info:
     (`/v1/test-contour/*`) работают только при `APP_ENV=local|test`.
 
     '
-  version: 0.19.2
+  version: 0.19.3
 paths:
   /v1/health:
     get:
@@ -3130,6 +3130,956 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Unprocessable Content
+  /v1/club:
+    get:
+      tags:
+      - club
+      summary: Club
+      description: Состояние доступа. Не участнику — только признак «по приглашению», без ленты и без числа участников.
+      operationId: club_v1_club_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/join:
+    post:
+      tags:
+      - club
+      summary: Join
+      operationId: join_v1_club_join_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubJoinIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/messages:
+    get:
+      tags:
+      - club
+      summary: Messages
+      description: Лента — только исходные сообщения (ответы — в обсуждении, счётчик replies). По возрастанию id.
+      operationId: messages_v1_club_messages_get
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          title: After
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          title: Before
+      - name: thread
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          description: 'Обсуждение: исходное сообщение и ответы на него'
+          title: Thread
+        description: 'Обсуждение: исходное сообщение и ответы на него'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubMessageOut'
+                title: Response Messages V1 Club Messages Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    post:
+      tags:
+      - club
+      summary: Send
+      description: 'Сообщение или ответ в обсуждении, до 4 скриншотов (сначала POST /v1/club/files). Повтор с тем же
+
+        client_msg_id возвращает то же сообщение без дубля.'
+      operationId: send_v1_club_messages_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubMessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubMessageOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/read:
+    post:
+      tags:
+      - club
+      summary: Read
+      operationId: read_v1_club_read_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubReadIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/files:
+    post:
+      tags:
+      - club
+      summary: Upload
+      description: 'Загрузка скриншота (тело — байты PNG/JPEG, до 5 МБ). Тип проверяется по содержимому. Повтор того же файла
+        —
+
+        тот же объект (replayed). Пока файл не прикреплён к сообщению, его видит только загрузивший.'
+      operationId: upload_v1_club_files_post
+      parameters:
+      - name: content-type
+        in: header
+        required: false
+        schema:
+          type: string
+          default: application/octet-stream
+          title: Content-Type
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubFileOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Content Too Large
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unsupported Media Type
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+  /v1/club/files/{file_id}:
+    get:
+      tags:
+      - club
+      summary: Download
+      description: Скриншот — только активному участнику клуба и только с токеном. Прямой адрес без доступа — 401/403/404.
+      operationId: download_v1_club_files__file_id__get
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: File Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+            image/png: {}
+            image/jpeg: {}
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/invites:
+    post:
+      tags:
+      - club
+      summary: Create Invite
+      description: Одноразовый код приглашения. Код в ответе показывается один раз; сервер хранит только его хэш.
+      operationId: create_invite_v1_club_invites_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubInviteIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubInviteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+    get:
+      tags:
+      - club
+      summary: Invites
+      operationId: invites_v1_club_invites_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubInviteOut'
+                title: Response Invites V1 Club Invites Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/invites/{invite_id}/revoke:
+    post:
+      tags:
+      - club
+      summary: Revoke Invite
+      operationId: revoke_invite_v1_club_invites__invite_id__revoke_post
+      parameters:
+      - name: invite_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invite Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubInviteOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/members:
+    get:
+      tags:
+      - club
+      summary: Members
+      operationId: members_v1_club_members_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubMemberOut'
+                title: Response Members V1 Club Members Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/members/{account_id}/revoke:
+    post:
+      tags:
+      - club
+      summary: Revoke Member
+      description: 'Отзыв доступа: сразу закрывает ленту, отправку и скриншоты. Сообщения участника остаются в ленте.'
+      operationId: revoke_member_v1_club_members__account_id__revoke_post
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubMemberOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/messages/{message_id}/review:
+    post:
+      tags:
+      - club
+      summary: To Review
+      description: '«На рассмотрение»: сообщение со скриншотами и ссылкой на обсуждение — в очередь владельца, статус
+
+        «Нужно проверить». Повтор возвращает тот же элемент (replayed), второй элемент не создаётся.'
+      operationId: to_review_v1_club_messages__message_id__review_post
+      parameters:
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Message Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubReviewOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/reviews:
+    get:
+      tags:
+      - club
+      summary: Reviews
+      operationId: reviews_v1_club_reviews_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(check|plan|later|closed)$
+          - type: 'null'
+          title: Status
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubReviewOut'
+                title: Response Reviews V1 Club Reviews Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
+  /v1/club/reviews/{review_id}/status:
+    post:
+      tags:
+      - club
+      summary: Set Status
+      description: 'Решение владельца. Новое решение публикуется ответом в обсуждении исходного сообщения; тот же статус и
+
+        пометка повторно не публикуются. Ссылка на задачу — только если владелец создал её сам.'
+      operationId: set_status_v1_club_reviews__review_id__status_post
+      parameters:
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Review Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubReviewIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubReviewOut'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unprocessable Content
   /v1/test-contour/verification/{account_id}:
     post:
       tags:
@@ -3310,6 +4260,415 @@ components:
       required:
       - available
       title: Availability
+    ClubFileOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        mime:
+          type: string
+          title: Mime
+        bytes:
+          type: integer
+          title: Bytes
+        url:
+          type: string
+          title: Url
+        replayed:
+          type: boolean
+          title: Replayed
+          default: false
+      type: object
+      required:
+      - id
+      - mime
+      - bytes
+      - url
+      title: ClubFileOut
+    ClubInviteIn:
+      properties:
+        label:
+          type: string
+          maxLength: 80
+          title: Label
+          description: 'Пометка для владельца: кого приглашаем (без персональных данных)'
+          default: ''
+        role_hint:
+          type: string
+          enum:
+          - rider
+          - mechanic
+          - any
+          title: Role Hint
+          default: any
+        ttl_hours:
+          type: integer
+          maximum: 720.0
+          minimum: 1.0
+          title: Ttl Hours
+          default: 72
+      additionalProperties: false
+      type: object
+      title: ClubInviteIn
+    ClubInviteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Code
+          description: Показывается один раз — при создании
+        label:
+          type: string
+          title: Label
+        role_hint:
+          type: string
+          title: Role Hint
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        state:
+          type: string
+          enum:
+          - active
+          - used
+          - expired
+          - revoked
+          title: State
+        used_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Used By Name
+      type: object
+      required:
+      - id
+      - label
+      - role_hint
+      - created_at
+      - expires_at
+      - state
+      title: ClubInviteOut
+    ClubJoinIn:
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 6
+          title: Code
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      title: ClubJoinIn
+    ClubMemberOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        name:
+          type: string
+          title: Name
+        role:
+          type: string
+          enum:
+          - owner
+          - member
+          title: Role
+        badges:
+          items:
+            type: string
+          type: array
+          title: Badges
+          description: 'Роли в приложении: RIDER / MECHANIC (не влияют на доступ к клубу)'
+        joined_at:
+          type: string
+          format: date-time
+          title: Joined At
+        revoked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Revoked At
+      type: object
+      required:
+      - account_id
+      - name
+      - role
+      - badges
+      - joined_at
+      - revoked_at
+      title: ClubMemberOut
+    ClubMessageIn:
+      properties:
+        client_msg_id:
+          type: string
+          maxLength: 80
+          minLength: 8
+          title: Client Msg Id
+          description: 'UUID клиента: повтор не создаёт дубль'
+        text:
+          type: string
+          maxLength: 2000
+          title: Text
+          default: ''
+        reply_to:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Reply To
+        file_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 4
+          title: File Ids
+      additionalProperties: false
+      type: object
+      required:
+      - client_msg_id
+      title: ClubMessageIn
+    ClubMessageOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        author_id:
+          type: string
+          format: uuid
+          title: Author Id
+        author_name:
+          type: string
+          title: Author Name
+        author_badges:
+          items:
+            type: string
+          type: array
+          title: Author Badges
+        mine:
+          type: boolean
+          title: Mine
+        client_msg_id:
+          type: string
+          title: Client Msg Id
+        kind:
+          type: string
+          enum:
+          - text
+          - decision
+          title: Kind
+        text:
+          type: string
+          title: Text
+        reply_to:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Reply To
+        replies:
+          type: integer
+          title: Replies
+        attachments:
+          items:
+            $ref: '#/components/schemas/ClubFileOut'
+          type: array
+          title: Attachments
+        review:
+          anyOf:
+          - $ref: '#/components/schemas/ClubReviewRef'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        replayed:
+          type: boolean
+          title: Replayed
+          default: false
+      type: object
+      required:
+      - id
+      - author_id
+      - author_name
+      - author_badges
+      - mine
+      - client_msg_id
+      - kind
+      - text
+      - reply_to
+      - replies
+      - attachments
+      - review
+      - created_at
+      title: ClubMessageOut
+    ClubOut:
+      properties:
+        member:
+          type: boolean
+          title: Member
+          description: Активный участник клуба. Не участник видит только этот ответ, без ленты
+        role:
+          anyOf:
+          - type: string
+            enum:
+            - owner
+            - member
+          - type: 'null'
+          title: Role
+        revoked:
+          type: boolean
+          title: Revoked
+        title:
+          type: string
+          title: Title
+        unread:
+          type: integer
+          title: Unread
+        last_id:
+          type: integer
+          title: Last Id
+      type: object
+      required:
+      - member
+      - role
+      - revoked
+      - title
+      - unread
+      - last_id
+      title: ClubOut
+    ClubReadIn:
+      properties:
+        up_to:
+          type: integer
+          minimum: 0.0
+          title: Up To
+      additionalProperties: false
+      type: object
+      required:
+      - up_to
+      title: ClubReadIn
+    ClubReviewIn:
+      properties:
+        status:
+          type: string
+          enum:
+          - check
+          - plan
+          - later
+          - closed
+          title: Status
+        note:
+          type: string
+          maxLength: 500
+          title: Note
+          default: ''
+        issue_url:
+          anyOf:
+          - type: string
+            maxLength: 300
+            pattern: ^https://github\.com/[^\s]+$
+          - type: 'null'
+          title: Issue Url
+          description: Ссылка на задачу, созданную владельцем вручную. Сервер задач не создаёт
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: ClubReviewIn
+    ClubReviewOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          type: string
+          enum:
+          - check
+          - plan
+          - later
+          - closed
+          title: Status
+        note:
+          type: string
+          title: Note
+        issue_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Issue Url
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        message:
+          $ref: '#/components/schemas/ClubMessageOut'
+        thread:
+          type: string
+          title: Thread
+          description: Ссылка на обсуждение внутри приложения
+        replayed:
+          type: boolean
+          title: Replayed
+          default: false
+      type: object
+      required:
+      - id
+      - status
+      - note
+      - issue_url
+      - created_at
+      - updated_at
+      - message
+      - thread
+      title: ClubReviewOut
+    ClubReviewRef:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          type: string
+          enum:
+          - check
+          - plan
+          - later
+          - closed
+          title: Status
+        note:
+          type: string
+          title: Note
+        issue_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Issue Url
+      type: object
+      required:
+      - id
+      - status
+      - note
+      - issue_url
+      title: ClubReviewRef
     ConversationDeal:
       properties:
         deal_id:

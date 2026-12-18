@@ -11,3 +11,5 @@ backend/.pytest_cache/
 backend/offline_data/
 *.pmtiles
 backend/osrm_data/
+# #23: скриншоты Бета-клуба (закрытое хранилище, не коммитятся)
+backend/club_data/

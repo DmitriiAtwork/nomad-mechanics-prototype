@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     route_synthetic_origin_lon: float = 76.9450
     # офлайн-регионы (этап 18, #25): папка с собранными регионами (mobile/tools/offline/build_region.mjs)
     offline_dir: str = 'offline_data'
+    # #23 Бета-клуб: закрытое хранилище скриншотов (папка на сервере, вне статики и вне репозитория)
+    club_dir: str = 'club_data'
+    club_max_bytes: int = 5 * 1024 * 1024
+    club_invite_ttl_hours: int = 72
 
     @property
     def test_contour(self) -> bool:
