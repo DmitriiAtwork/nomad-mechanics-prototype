@@ -115,3 +115,23 @@ export type AppNotification = {
   role?: 'requester' | 'executor' | null; conversation_id?: string | null;
 };
 export type NotificationsOut = { items: AppNotification[]; unread: number; unread_messages: number; cursor: number };
+
+// ---------- #23: Бета-клуб NOMAD ----------
+export type ClubReviewStatus = 'check' | 'plan' | 'later' | 'closed';
+export type ClubState = { member: boolean; role: 'owner' | 'member' | null; revoked: boolean; title: string; unread: number; last_id: number };
+export type ClubFile = { id: string; mime: string; bytes: number; url: string; replayed?: boolean };
+export type ClubReviewRef = { id: string; status: ClubReviewStatus; note: string; issue_url: string | null };
+export type ClubMessage = {
+  id: number; author_id: string; author_name: string; author_badges: string[]; mine: boolean; client_msg_id: string;
+  kind: 'text' | 'decision'; text: string; reply_to: number | null; replies: number; attachments: ClubFile[];
+  review: ClubReviewRef | null; created_at: string; replayed?: boolean;
+};
+export type ClubInvite = {
+  id: string; code: string | null; label: string; role_hint: 'rider' | 'mechanic' | 'any'; created_at: string; expires_at: string;
+  state: 'active' | 'used' | 'expired' | 'revoked'; used_by_name: string | null;
+};
+export type ClubMember = { account_id: string; name: string; role: 'owner' | 'member'; badges: string[]; joined_at: string; revoked_at: string | null };
+export type ClubReview = {
+  id: string; status: ClubReviewStatus; note: string; issue_url: string | null; created_at: string; updated_at: string;
+  message: ClubMessage; thread: string; replayed?: boolean;
+};

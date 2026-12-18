@@ -1,6 +1,6 @@
 // Клиент REST API /v1. Без зависимостей от React Native — проверяется в Node (tests/, scripts/e2e_sos.ts).
 import type {
-  AppNotification, ChatMessage, Conversation, NotificationsOut,
+  AppNotification, ChatMessage, ClubFile, ClubInvite, ClubMember, ClubMessage, ClubReview, ClubReviewStatus, ClubState, Conversation, NotificationsOut,
   Deal, EstimateLine, ExecutorAction, FeedItem, Me, MechanicOwn, MechanicProfileIn, MechanicPublic, Offer, OtpRequestOut,
   Point, Quote, QuoteAction, RouteConfig, RouteOut, SearchHit, SearchParams, Sos, SosIn, Tokens, Vehicle, VehicleIn,
 } from './types';
@@ -25,7 +25,11 @@ export class NetworkError extends Error {
  * и повтор — снова только кнопкой, с тем же client_msg_id (дубля нет). */
 export const CHAT_SEND_TIMEOUT_MS = 8000;
 
-export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) =>
+/** #23: загрузка скриншота клуба ждёт дольше обычного запроса (до 5 МБ по мобильной сети). */
+export const CLUB_UPLOAD_TIMEOUT_MS = 60000;
+
+export type RawBody = Blob | ArrayBuffer | Uint8Array;
+export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string | RawBody; signal?: AbortSignal }) =>
   Promise<{ status: number; ok: boolean; json(): Promise<unknown>; headers: { get(name: string): string | null } }>;
 
 export type ApiOptions = { baseUrl: string; fetch?: FetchLike; timeoutMs?: number; token?: string | null };
@@ -45,9 +49,11 @@ export class Api {
   }
 
   /** Изменяющие запросы передают Idempotency-Key: повтор той же подтверждённой отправки не создаёт дублей. */
-  async call<T>(method: string, path: string, body?: unknown, idempotencyKey?: string, o: { timeoutMs?: number } = {}): Promise<T> {
+  async call<T>(method: string, path: string, body?: unknown, idempotencyKey?: string,
+    o: { timeoutMs?: number; raw?: { data: RawBody; type: string } } = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (o.raw) headers['Content-Type'] = o.raw.type;
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
@@ -63,7 +69,7 @@ export class Api {
     try {
       try {
         res = await Promise.race([this.f(this.baseUrl + path, {
-          method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
+          method, headers, body: o.raw ? o.raw.data : body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
         }), deadline]);
       } catch (e) {
         if (e instanceof NetworkError) throw e;
@@ -177,6 +183,38 @@ export class Api {
     return this.call<NotificationsOut>('GET', `/v1/notifications?limit=${limit}${after !== undefined ? `&after=${after}` : ''}`);
   }
   readNotifications(upTo: number) { return this.call<NotificationsOut>('POST', '/v1/notifications/read', { up_to: upTo }); }
+
+  // ---------- #23: Бета-клуб NOMAD (доступ проверяет сервер; лента и файлы — только активным участникам) ----------
+  club() { return this.call<ClubState>('GET', '/v1/club'); }
+  clubJoin(code: string, key: string) { return this.call<ClubState>('POST', '/v1/club/join', { code }, key); }
+  clubMessages(o: { after?: number; before?: number; thread?: number; limit?: number } = {}) {
+    const qs = Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join('&');
+    return this.call<ClubMessage[]>('GET', `/v1/club/messages${qs ? `?${qs}` : ''}`);
+  }
+  /** client_msg_id одновременно Idempotency-Key: повтор того же сообщения не создаёт дубль. */
+  clubSend(clientMsgId: string, text: string, replyTo: number | null, fileIds: string[]) {
+    return this.call<ClubMessage>('POST', '/v1/club/messages', { client_msg_id: clientMsgId, text, reply_to: replyTo, file_ids: fileIds },
+      clientMsgId, { timeoutMs: CHAT_SEND_TIMEOUT_MS });
+  }
+  clubRead(upTo: number) { return this.call<ClubState>('POST', '/v1/club/read', { up_to: upTo }); }
+  /** Байты PNG/JPEG. Повтор того же файла сервер узнаёт по содержимому (replayed) — дубля нет. */
+  clubUpload(data: RawBody, type: string) {
+    return this.call<ClubFile>('POST', '/v1/club/files', undefined, undefined, { timeoutMs: CLUB_UPLOAD_TIMEOUT_MS, raw: { data, type } });
+  }
+  clubInvites() { return this.call<ClubInvite[]>('GET', '/v1/club/invites'); }
+  clubCreateInvite(label: string, roleHint: ClubInvite['role_hint'], ttlHours: number, key: string) {
+    return this.call<ClubInvite>('POST', '/v1/club/invites', { label, role_hint: roleHint, ttl_hours: ttlHours }, key);
+  }
+  clubRevokeInvite(id: string, key: string) { return this.call<ClubInvite>('POST', `/v1/club/invites/${id}/revoke`, undefined, key); }
+  clubMembers() { return this.call<ClubMember[]>('GET', '/v1/club/members'); }
+  clubRevokeMember(accountId: string, key: string) {
+    return this.call<ClubMember>('POST', `/v1/club/members/${accountId}/revoke`, undefined, key);
+  }
+  clubToReview(messageId: number, key: string) { return this.call<ClubReview>('POST', `/v1/club/messages/${messageId}/review`, undefined, key); }
+  clubReviews(status?: ClubReviewStatus) { return this.call<ClubReview[]>('GET', `/v1/club/reviews${status ? `?status=${status}` : ''}`); }
+  clubSetStatus(reviewId: string, status: ClubReviewStatus, note: string, issueUrl: string | null, key: string) {
+    return this.call<ClubReview>('POST', `/v1/club/reviews/${reviewId}/status`, { status, note, issue_url: issueUrl || null }, key);
+  }
 }
 
 export type { AppNotification };

@@ -69,6 +69,9 @@ function AppStack() {
       <Stack.Screen name="chat/[id]" options={{ title: 'Переписка' }} />
       <Stack.Screen name="notifications" options={{ title: 'Уведомления' }} />
       <Stack.Screen name="settings" options={{ title: t('s.title') }} />
+      <Stack.Screen name="club/index" options={{ title: t('club.title') }} />
+      <Stack.Screen name="club/thread/[id]" options={{ title: t('club.thread') }} />
+      <Stack.Screen name="club/admin" options={{ title: t('club.admin') }} />
       <Stack.Screen name="garage/index" options={{ title: t('g.title') }} />
       <Stack.Screen name="garage/[id]" options={{ title: t('g.title') }} />
       <Stack.Screen name="emergency" options={{ title: t('e.title') }} />

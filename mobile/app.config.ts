@@ -71,6 +71,15 @@ const config: ExpoConfig = {
     // #20, раунд 2: режим «показ по свайпу и автоскрытие» задаётся нативно в MainActivity
     // (onCreate и каждый возврат фокуса окну), а не только из JS — см. plugins/withImmersiveNavigationBar.js
     "./plugins/withImmersiveNavigationBar",
+    // #23 Бета-клуб: выбор скриншотов из галереи. Камера и микрофон не запрашиваются.
+    [
+      "expo-image-picker",
+      {
+        "photosPermission": "NOMAD открывает галерею только чтобы приложить скриншот к сообщению в Бета-клубе.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }
+    ],
     // этап 18: нативная карта MapLibre (тайлы OpenFreeMap) и геопозиция только «при использовании»
     "@maplibre/maplibre-react-native",
     [

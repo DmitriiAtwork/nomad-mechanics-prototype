@@ -45,6 +45,20 @@ export const ERROR_RU: Record<string, string> = {
   message_id_reused: 'Сообщение изменилось после неудачной отправки. Удалите его и напишите заново.',
   empty_message: 'Пустое сообщение не отправляется.',
   attachments_not_enabled: 'Вложения пока не поддерживаются.',
+  // #23 Бета-клуб
+  club_access_denied: 'Бета-клуб доступен только по приглашению владельца.',
+  club_access_revoked: 'Владелец отозвал ваш доступ к клубу. Вернуться можно по новому приглашению.',
+  club_owner_only: 'Это действие доступно только владельцу клуба.',
+  invite_not_found: 'Код приглашения не найден. Проверьте код.',
+  invite_used: 'Это приглашение уже использовано другим участником.',
+  invite_expired: 'Срок приглашения истёк. Попросите владельца выслать новое.',
+  invite_revoked: 'Владелец отозвал это приглашение.',
+  file_too_large: 'Скриншот больше 5 МБ.',
+  unsupported_file: 'Нужен скриншот PNG или JPEG.',
+  file_already_attached: 'Этот скриншот уже прикреплён к другому сообщению.',
+  file_missing: 'Файл не найден в хранилище.',
+  cannot_revoke_owner: 'Владельца нельзя отозвать.',
+  decision_not_reviewable: 'Решение владельца нельзя добавить в очередь.',
 };
 
 export function errorText(code: string | undefined): string {

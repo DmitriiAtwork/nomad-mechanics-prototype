@@ -77,6 +77,7 @@ export default function ProfileScreen() {
           <Lead>Сообщения и события заявок, пока приложение открыто. Внешних push и SMS нет. SOS работает и при выключенных уведомлениях.</Lead>
           <Btn testID="profile-notif-toggle" title={N.enabled ? t('s.on') : t('s.off')} kind="secondary" onPress={() => N.setEnabled(!N.enabled)} />
         </Card>
+        <Btn testID="profile-club" title={t('club.entry')} kind="secondary" onPress={() => router.push('/club')} />
         <Btn testID="profile-settings" title={t('p.settings')} kind="secondary" onPress={() => router.push('/settings')} />
         <Btn testID="profile-offline" title={t('s.offline')} kind="secondary" onPress={() => router.push('/offline')} />
         <Btn testID="profile-volunteer" title={t('p.volunteer')} kind="secondary" onPress={() => router.push('/volunteer')} />
