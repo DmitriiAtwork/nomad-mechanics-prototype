@@ -28,6 +28,10 @@ export default function MapScreen() {
   const S = useSession();
   const M = useMapState();
   const ins = useSafeAreaInsets();
+  // D-058: высота свободного места между фильтрами и нижним блоком. Если вертикальная колонка кнопок
+  // (48 + 12 + 56 + отступы) туда не помещается — кнопки в ряд, чтобы не уйти под фильтры на малых экранах.
+  const [lay, setLay] = useState({ root: 0, top: 0, info: 0 });
+  const fabRow = lay.root > 0 && lay.root - lay.top - lay.info < FAB_COLUMN_H + 8;
   const map = useRef<NomadMapRef>(null);
   const params = useLocalSearchParams<{ focus?: string }>();
   const [online, setOnline] = useState<boolean | null>(null);
@@ -118,12 +122,13 @@ export default function MapScreen() {
   }
 
   return (
-    <View style={s.root} testID="map-screen">
+    <View style={s.root} testID="map-screen" onLayout={(e) => { const h = e.nativeEvent.layout.height; setLay((o) => (o.root === h ? o : { ...o, root: h })); }}>
       <NomadMap ref={map} mapStyle={mapStyle} initial={initial} markers={markers} route={routeFc} selectedId={M.selectedId}
         me={M.myPos} onMarker={(id) => { M.select(id); setNote(null); }} onMapPress={() => M.select(null)}
         onCamera={M.setCamera} onStyle={(st) => setStyle((o) => (st === 'loaded' ? { loaded: true, failed: false } : { ...o, failed: true }))} />
 
-      <View style={[s.top, { paddingTop: ins.top + 8 }]} pointerEvents="box-none">
+      <View style={[s.top, { paddingTop: ins.top + 8 }]} pointerEvents="box-none"
+        onLayout={(e) => { const b = e.nativeEvent.layout.y + e.nativeEvent.layout.height; setLay((o) => (o.top === b ? o : { ...o, top: b })); }}>
         <BrandHeader />
         <View style={s.searchRow}>
           <Icon name="Search" size={18} color={T.mute} />
@@ -141,12 +146,15 @@ export default function MapScreen() {
         </View>
       </View>
 
-      <View style={[s.right, { bottom: 210 }]} pointerEvents="box-none">
-        <Pressable testID="locate" accessibilityLabel="Моё местоположение" onPress={onLocate} style={s.fab}><Icon name="LocateFixed" size={22} /></Pressable>
-        <SosButton size={56} testID="sos-map" />
-      </View>
-
       <View style={s.bottom} pointerEvents="box-none">
+        {/* D-058: кнопки «Моё местоположение» и SOS — в потоке над нижним блоком, а не на фиксированной высоте.
+            Нижний блок растёт (статус источника до 3 строк, «ДЕМО-объекты», офлайн-подсказка, сообщение об ошибке),
+            и кнопки поднимаются вместе с ним — пересечения нет при любой высоте. */}
+        <View style={[s.right, fabRow && s.rightRow]} pointerEvents="box-none" testID="map-fabs">
+          <Pressable testID="locate" accessibilityLabel="Моё местоположение" onPress={onLocate} style={s.fab}><Icon name="LocateFixed" size={22} /></Pressable>
+          <SosButton size={56} testID="sos-map" />
+        </View>
+        <View pointerEvents="box-none" onLayout={(e) => { const h = e.nativeEvent.layout.height; setLay((o) => (o.info === h ? o : { ...o, info: h })); }}>
         <View style={s.statusRow} pointerEvents="none">
           {src.kind === 'online' ? (
             <Text testID="map-data-state" numberOfLines={1} style={[s.pill, dataState === 'none' && { borderColor: T.red, color: T.ink }]}>
@@ -157,7 +165,7 @@ export default function MapScreen() {
               {src.kind === 'region' && !src.outside ? '◆ ' : '○ '}{src.kind === 'region' && !offlineRegion ? 'Загрузка офлайн-региона…' : baseSourceText(src)}
             </Text>
           )}
-          <DemoTag>ДЕМО-объекты</DemoTag>
+          <View testID="map-demo-tag"><DemoTag>ДЕМО-объекты</DemoTag></View>
         </View>
         <View style={s.sheet} testID="map-sheet">
           {online === false ? (
@@ -203,10 +211,14 @@ export default function MapScreen() {
           )}
           {routing ? <ActivityIndicator color={T.ink} style={{ marginTop: 8 }} /> : null}
         </View>
+        </View>
       </View>
     </View>
   );
 }
+
+/** Вертикальная колонка кнопок: «Моё местоположение» 48 + промежуток 12 + SOS 56 + отступ снизу 10. */
+const FAB_COLUMN_H = 48 + 12 + 56 + 10;
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: T.bg },
@@ -218,7 +230,8 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: T.line2, backgroundColor: 'rgba(8,8,8,0.85)' },
   chipOn: { backgroundColor: T.ink, borderColor: T.ink },
   chipT: { color: T.ink2, fontSize: 13 }, chipTOn: { color: T.onInk, fontWeight: '700' },
-  right: { position: 'absolute', right: 12, alignItems: 'center', gap: 12 },
+  right: { alignSelf: 'flex-end', marginRight: 12, marginBottom: 10, alignItems: 'center', gap: 12 },
+  rightRow: { flexDirection: 'row' },
   fab: { width: 48, height: 48, borderRadius: T.rM, backgroundColor: 'rgba(18,19,20,0.94)', borderWidth: 1, borderColor: T.line,
     alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
