@@ -5684,7 +5684,7 @@ components:
         sent:
           type: boolean
           title: Sent
-          description: 'false: SMS не отправляется (тестовый контур этапа 16)'
+          description: 'false: SMS не отправляется (тестовый контур; в закрытой бете код выдаёт владелец)'
         test_code:
           anyOf:
           - type: string

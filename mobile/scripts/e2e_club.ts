@@ -57,7 +57,7 @@ const raw = (path: string, token?: string) => fetch(BASE + path, { headers: toke
 async function main() {
   const started = new Date().toISOString();
   const h = await new Api({ baseUrl: BASE }).health();
-  check('API и БД, миграция 0006', h.status === 'ok' && h.migration === '0006', h.migration);
+  check('API и БД, миграция ≥ 0006', h.status === 'ok' && h.migration >= '0006', h.migration);
   const owner = await session(P.owner), rider = await session(P.rider), mech = await session(P.mech), outsider = await session(P.outsider);
   check('владелец клуба — синтетический аккаунт, роль owner', (await owner.api.club()).role === 'owner');
 

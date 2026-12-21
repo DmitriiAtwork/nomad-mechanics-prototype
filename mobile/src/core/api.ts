@@ -92,7 +92,7 @@ export class Api {
     return data as T;
   }
 
-  health() { return this.call<{ status: string; db: string; postgis: string; migration: string }>('GET', '/v1/health'); }
+  health() { return this.call<{ status: string; env?: string; db: string; postgis: string; migration: string }>('GET', '/v1/health'); }
   // вход (тестовый контур этапа 16: код приходит в ответе, SMS не отправляется)
   requestCode(phone: string) { return this.call<OtpRequestOut>('POST', '/v1/auth/otp/request', { phone }); }
   verify(phone: string, code: string) { return this.call<Tokens>('POST', '/v1/auth/otp/verify', { phone, code }); }

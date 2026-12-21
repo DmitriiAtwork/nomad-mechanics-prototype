@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geography
-from sqlalchemy import (ARRAY, BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String,
+from sqlalchemy import (ARRAY, BigInteger, Boolean, Identity, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String,
                         Text, UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -424,3 +424,13 @@ class ClubReview(Base):
     issue_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = TS()
     updated_at: Mapped[datetime] = TS()
+
+
+class ClubJoinFail(Base):
+    """#30 (B-024): неудачный ввод кода приглашения. Не больше CLUB_JOIN_FAIL_LIMIT за час на аккаунт."""
+    __tablename__ = 'club_join_fail'
+    __table_args__ = (Index('ix_club_join_fail_account_at', 'account_id', 'at'),)
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    account_id: Mapped[uuid.UUID] = fk('account.id')
+    reason: Mapped[str] = mapped_column(String(16))
+    at: Mapped[datetime] = TS()

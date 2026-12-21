@@ -2,7 +2,7 @@
 // Задачи в GitHub приложение не создаёт: ссылку на созданную вручную задачу владелец вписывает сам.
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { REVIEW_STATUSES, threadRoute } from '@/core/club';
@@ -64,6 +64,8 @@ export default function ClubAdmin() {
   const [fresh, setFresh] = useState<ClubInvite | null>(null);
   const [ask, setAsk] = useState<ClubMember | null>(null);
   const invKey = useRef(Crypto.randomUUID());
+  const [beta, setBeta] = useState(false);
+  useEffect(() => { S.api.health().then((h) => setBeta(h.env === 'beta')).catch(() => undefined); }, [S.api]);
 
   const load = useCallback(async () => {
     try {
@@ -87,7 +89,7 @@ export default function ClubAdmin() {
   return (
     <Screen onRefresh={load}>
       <H1>{t('club.admin')}</H1>
-      <Lead>{t('club.demoNote')}</Lead>
+      {!beta ? <Lead>{t('club.demoNote')}</Lead> : null}
       {err ? <Banner testID="admin-err">{err}</Banner> : null}
       <Chips testPrefix="admin-tab" items={[{ v: 'queue', t: t('club.queue') }, { v: 'invites', t: t('club.invites') }, { v: 'members', t: t('club.members') }]}
         value={tab} onChange={setTab} />

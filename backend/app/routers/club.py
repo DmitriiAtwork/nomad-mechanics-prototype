@@ -7,7 +7,7 @@ import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, Header, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import func, select
 
 from .. import club as C
@@ -158,11 +158,11 @@ async def upload(request: Request, db: DB, me: Me, content_type: str = Header('a
 def download(file_id: uuid.UUID, db: DB, me: Me):
     """Скриншот — только активному участнику клуба и только с токеном. Прямой адрес без доступа — 401/403/404."""
     f = C.readable_file(db, me.id, file_id)
-    path = C.file_path(f)
-    if not path.exists():
+    data = C.file_bytes(f)
+    if data is None:
         raise AppError(410, 'file_missing', 'file is missing from storage')
-    return FileResponse(path, media_type=f.mime, headers={'Cache-Control': 'private, no-store',
-                                                          'X-Content-Type-Options': 'nosniff'})
+    return Response(data, media_type=f.mime, headers={'Cache-Control': 'private, no-store',
+                                                      'X-Content-Type-Options': 'nosniff'})
 
 
 # ---------- владелец: приглашения и участники ----------

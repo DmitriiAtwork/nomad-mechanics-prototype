@@ -22,6 +22,10 @@ ERR = {401: {'model': Error}, 422: {'model': Error}, 429: {'model': Error}, 501:
 @POST('/otp/request', response_model=OtpRequestOut, responses=ERR)
 def otp_request(body: OtpRequest, db: DB):
     st = get_settings()
+    if st.beta:
+        # #30 закрытая бета: SMS нет (этап 21). Код входа выдаёт владелец командой `python -m app.ops user code`
+        # и передаёт участнику лично. Ответ одинаков для любого номера — список участников не раскрывается.
+        return {'sent': False, 'test_code': None, 'expires_at': now()}
     if not st.test_contour:
         raise AppError(501, 'not_implemented', 'SMS delivery is not implemented at stage 16')
     code = '000000' if st.app_env == 'test' else f'{secrets.randbelow(10**6):06d}'
@@ -57,6 +61,8 @@ def otp_verify(body: OtpVerify, db: DB):
     ch.used_at = now()
     acc = db.scalars(select(Account).where(Account.phone == body.phone)).first()
     created = acc is None
+    if created and get_settings().beta:  # бета: аккаунты заводит только владелец (app.ops user add)
+        raise AppError(401, 'otp_invalid', 'wrong code', {'attempts_left': ch.attempts_left})
     if created:  # K1: один аккаунт; RIDER выдаётся при регистрации, MECHANIC — только после верификации
         acc = Account(phone=body.phone, name=body.name or '')
         db.add(acc)

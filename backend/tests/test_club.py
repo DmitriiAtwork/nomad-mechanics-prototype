@@ -235,3 +235,16 @@ def test_unread_and_read_cursor(api):
     assert a.post('/v1/club/read', {'up_to': m['id']}).json()['unread'] == 0
     # курсор дозагрузки
     assert [x['id'] for x in a.get(f"/v1/club/messages?after={m['id'] - 1}").json()] == [m['id']]
+
+
+def test_join_attempts_limited_b024(api, monkeypatch):
+    """B-024: после лимита неудачных вводов за час — 429 даже для верного кода; другой аккаунт не затронут."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), 'club_join_fail_limit', 3)
+    owner, u, other = api('owner'), api('garage1'), api('garage2')
+    good = invite(owner, 'перебор')['code']
+    left = [u.post('/v1/club/join', {'code': f'NMC-AAAA-AAA{i}'}).json()['details']['attempts_left'] for i in range(2, 5)]
+    assert left == [2, 1, 0]
+    r = u.post('/v1/club/join', {'code': good})
+    assert r.status_code == 429 and r.json()['code'] == 'invite_attempts_exceeded'
+    assert other.post('/v1/club/join', {'code': good}).json()['member'] is True

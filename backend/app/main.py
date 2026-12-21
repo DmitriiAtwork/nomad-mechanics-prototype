@@ -24,7 +24,27 @@ REST API NOMAD MECHANICS, версия `/v1`. Только локальное о
 """
 
 
+def beta_problems(st) -> list[str]:
+    """#30: закрытая бета не стартует с локальными значениями (секрет JWT, пароль БД, тестовый поставщик маршрутов,
+    локальная папка скриншотов). Проверка без БД; синтетические аккаунты проверяет `python -m app.ops preflight`."""
+    p = []
+    if len(st.jwt_secret) < 32 or 'change-me' in st.jwt_secret or 'local' in st.jwt_secret:
+        p.append('JWT_SECRET: нужен свой случайный секрет (≥ 32 символов)')
+    if 'nomad_local' in st.database_url:
+        p.append('DATABASE_URL: локальный пароль БД')
+    if st.router_name == 'test-stub' or '127.0.0.1:5005' in st.router_url:
+        p.append('ROUTER_*: тестовая заглушка маршрутов')
+    if st.club_storage != 's3' or not (st.s3_screens_bucket and st.s3_screens_key_id and st.s3_screens_secret):
+        p.append('CLUB_STORAGE=s3 и S3_SCREENS_*: скриншоты только в закрытом бакете')
+    if st.backup_s3_key_id and st.backup_s3_key_id == st.s3_screens_key_id:
+        p.append('BACKUP_S3_KEY_ID: у бэкапа должны быть отдельные ключи')
+    return p
+
+
 def create_app() -> FastAPI:
+    st = get_settings()
+    if st.beta and (bad := beta_problems(st)):
+        raise RuntimeError('APP_ENV=beta: конфигурация не готова — ' + '; '.join(bad))
     app = FastAPI(title='NOMAD MECHANICS API', version=API_VERSION, description=DESCRIPTION,
                   openapi_url='/v1/openapi.json', docs_url='/v1/docs', redoc_url=None)
     errors.install(app)

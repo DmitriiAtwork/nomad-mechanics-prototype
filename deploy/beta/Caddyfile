@@ -1,0 +1,32 @@
+# HTTPS для API закрытой беты: сертификат Let's Encrypt для поддомена {$API_DOMAIN} (A-запись → IPv4 VPS).
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode gzip
+	# скриншот до 5 МБ + запас; остальные запросы — JSON
+	request_body {
+		max_size 6MB
+	}
+	# описание API в бете не публикуется
+	@docs path /v1/docs* /v1/openapi.json
+	respond @docs 404
+	@api path /v1/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=NOMAD beta: ежедневная копия в 03:20 (Asia/Almaty)
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 Asia/Almaty
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

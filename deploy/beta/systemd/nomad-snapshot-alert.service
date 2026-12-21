@@ -1,0 +1,9 @@
+# Понятный сигнал об ошибке копии: запись в журнал с причиной и файл-флаг, который показывает check.sh.
+# Флаг снимается следующим успешным запуском check.sh после успешной копии.
+[Unit]
+Description=NOMAD beta: копия НЕ выполнена
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/nomad/deploy/beta
+ExecStart=/bin/sh -c 'docker compose run --rm ops python -m app.ops backup status | systemd-cat -t nomad-snapshot -p err; date -Is > /var/lib/nomad-beta/BACKUP_FAILED'

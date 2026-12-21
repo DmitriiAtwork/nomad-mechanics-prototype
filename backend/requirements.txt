@@ -10,6 +10,7 @@ pydantic-settings==2.16.4
 PyJWT==2.15.1
 PyYAML==6.0.4  # запись openapi.yaml
 shapely==2.2.0
+boto3==1.45.5  # #30: закрытый S3 для скриншотов Бета-клуба и бэкапов
 # тесты
 pytest==9.2.0
 httpx==0.29.0

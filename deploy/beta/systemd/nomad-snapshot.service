@@ -1,0 +1,13 @@
+# Ежедневная копия БД и согласованный архив скриншотов закрытой беты (#30). Запускается таймером.
+# При ошибке — nomad-snapshot-alert.service (OnFailure).
+[Unit]
+Description=NOMAD beta: копия БД и скриншотов в закрытый бакет S3
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=nomad-snapshot-alert.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/nomad/deploy/beta
+ExecStart=/usr/bin/docker compose run --rm ops python -m app.ops backup run
+TimeoutStartSec=30min

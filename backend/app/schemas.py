@@ -40,7 +40,7 @@ class OtpRequest(Strict):
 
 
 class OtpRequestOut(BaseModel):
-    sent: bool = Field(description='false: SMS не отправляется (тестовый контур этапа 16)')
+    sent: bool = Field(description='false: SMS не отправляется (тестовый контур; в закрытой бете код выдаёт владелец)')
     test_code: str | None = Field(None, description='Только в APP_ENV=local/test')
     expires_at: datetime
 

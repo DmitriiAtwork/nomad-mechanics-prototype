@@ -64,6 +64,27 @@ python scripts/write_openapi.py          # обновить openapi/openapi.yaml
 `ROUTER_URL=https://router.project-osrm.org uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 Без сети — заглушка `python scripts/fake_osrm.py 5005` и `ROUTER_URL=http://127.0.0.1:5005` (ломаная линия, НЕ дороги). Выбор поставщика для пилота — `docs/stage-18/ROUTING.md`.
 
+## Закрытая бета: режим `APP_ENV=beta`, S3, копии (#30, P-B)
+
+**Режим `APP_ENV=beta`:**
+- нет тестового кода входа и маршрута `/v1/test-contour/*`;
+- `app.seed` отказывает;
+- API не стартует с локальными секретами, тестовой заглушкой маршрутов и локальной папкой скриншотов;
+- аккаунты и одноразовые коды входа заводит владелец командой `python -m app.ops user …`.
+
+**Хранилище скриншотов** — `CLUB_STORAGE=s3`: закрытый бакет, файлы отдаёт только API после проверки членства.
+
+**Копии** — `python -m app.ops backup run|status|list`:
+- дамп БД и согласованный архив скриншотов в отдельный бакет со своими ключами;
+- хранится 7 копий;
+- результат пишется в статус-файл, при ошибке — ненулевой код.
+
+Восстановление — `python -m app.ops restore`. Объём — `python -m app.ops usage`.
+
+**Миграция 0007** — ограничение перебора кодов приглашения (B-024).
+
+Развёртывание — `deploy/beta/README.md`. Локальный прогон — `scripts/beta_drill.py` → `docs/beta-deploy/DRILL.md`.
+
 ## Бета-клуб NOMAD (#23, API 0.19.3)
 
 Миграция 0006 обратно совместима: добавлены новые таблицы `club_invite`, `club_member`, `club_file`, `club_review` и столбцы `message.reply_to` и `message.kind`.

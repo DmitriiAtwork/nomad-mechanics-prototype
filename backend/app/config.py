@@ -34,6 +34,28 @@ class Settings(BaseSettings):
     club_dir: str = 'club_data'
     club_max_bytes: int = 5 * 1024 * 1024
     club_invite_ttl_hours: int = 72
+    # #30 P-B: хранилище скриншотов — local (папка club_dir) или s3 (закрытый бакет; ключи API — только к нему)
+    club_storage: str = 'local'
+    s3_endpoint: str = ''
+    s3_region: str = 'us-east-1'
+    s3_addressing: str = 'path'
+    s3_screens_bucket: str = ''
+    s3_screens_key_id: str = ''
+    s3_screens_secret: str = ''
+    # #30: бэкап — свои ключи (чтение бакета скриншотов + запись бакета бэкапов); у API этих ключей нет
+    backup_s3_bucket: str = ''
+    backup_s3_key_id: str = ''
+    backup_s3_secret: str = ''
+    backup_keep: int = 7
+    backup_status_file: str = 'backup-status.json'
+    s3_quota_bytes: int = 50 * 1024**3
+    # #24 (B-024): ошибок ввода кода приглашения на аккаунт за час
+    club_join_fail_limit: int = 10
+
+    @property
+    def beta(self) -> bool:
+        """Удалённая закрытая бета (#30): без тестового входа и синтетики; коды входа выдаёт владелец (app.ops)."""
+        return self.app_env == 'beta'
 
     @property
     def test_contour(self) -> bool:

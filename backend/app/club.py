@@ -8,7 +8,7 @@
 import hashlib
 import secrets
 import uuid
-from pathlib import Path
+from datetime import timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -21,6 +21,7 @@ from .models import (
     Account,
     ClubFile,
     ClubInvite,
+    ClubJoinFail,
     ClubMember,
     ClubReview,
     Conversation,
@@ -28,6 +29,7 @@ from .models import (
     Message,
 )
 from .security import now
+from .storage import club_storage
 
 CLUB_TITLE = 'Бета-клуб NOMAD'
 CLUB_CONV_ID = uuid.uuid5(uuid.NAMESPACE_URL, 'nomad-mechanics:beta-club')
@@ -85,12 +87,28 @@ def invite_state(inv: ClubInvite) -> str:
     return 'active'
 
 
+def _fail(db: Session, me_id: uuid.UUID, reason: str, err: AppError) -> AppError:
+    """Неудачный ввод записывается отдельно от основной транзакции и не откатывается вместе с ошибкой."""
+    db.rollback()
+    db.add(ClubJoinFail(account_id=me_id, reason=reason[:16]))
+    db.commit()
+    return err
+
+
 def join(db: Session, me_id: uuid.UUID, code: str) -> ClubMember:
     """Вход по приглашению. Повторный вход тем же кодом — то же членство. Код другого участника, истёкший или
-    отозванный — отказ. Отозванного участника возвращает только новое приглашение владельца."""
+    отозванный — отказ. Отозванного участника возвращает только новое приглашение владельца.
+    B-024: после CLUB_JOIN_FAIL_LIMIT неудачных вводов за час — 429, даже верный код (перебор кодов)."""
+    limit = get_settings().club_join_fail_limit
+    fails = db.scalar(select(func.count()).select_from(ClubJoinFail).where(
+        ClubJoinFail.account_id == me_id, ClubJoinFail.at > now() - timedelta(hours=1))) or 0
+    if fails >= limit:
+        raise AppError(429, 'invite_attempts_exceeded', 'too many wrong invitation codes, try again later',
+                       {'retry_after_minutes': 60})
     inv = db.scalars(select(ClubInvite).where(ClubInvite.code_hash == code_hash(code)).with_for_update()).first()
     if inv is None:
-        raise AppError(404, 'invite_not_found', 'invitation code not found')
+        raise _fail(db, me_id, 'not_found', AppError(404, 'invite_not_found', 'invitation code not found',
+                                                     {'attempts_left': max(0, limit - fails - 1)}))
     m = membership(db, me_id)
     if inv.used_by == me_id:
         if m is not None and m.revoked_at is not None and m.invite_id == inv.id:
@@ -98,7 +116,7 @@ def join(db: Session, me_id: uuid.UUID, code: str) -> ClubMember:
         return m
     st = invite_state(inv)
     if st != 'active':
-        raise conflict(f'invite_{st}', f'invitation is {st}')
+        raise _fail(db, me_id, st, conflict(f'invite_{st}', f'invitation is {st}'))
     if m is not None and m.revoked_at is None:
         return m  # уже участник: приглашение не расходуется
     inv.used_at, inv.used_by = now(), me_id
@@ -112,12 +130,6 @@ def join(db: Session, me_id: uuid.UUID, code: str) -> ClubMember:
 
 
 # ---------- файлы ----------
-def storage() -> Path:
-    p = Path(get_settings().club_dir)
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
 def sniff(data: bytes) -> str:
     for sig, mime in MAGIC.items():
         if data.startswith(sig):
@@ -142,9 +154,7 @@ def save_file(db: Session, me_id: uuid.UUID, data: bytes, declared: str) -> tupl
     f = ClubFile(uploader_id=me_id, mime=mime, bytes=len(data), sha256=digest)
     db.add(f)
     db.flush()
-    tmp = storage() / f'{f.id}.part'
-    tmp.write_bytes(data)
-    tmp.replace(storage() / str(f.id))
+    club_storage().put(str(f.id), data, mime)   # до commit: строка в БД ⇒ объект в хранилище уже есть
     return f, False
 
 
@@ -157,8 +167,8 @@ def readable_file(db: Session, me_id: uuid.UUID, file_id: uuid.UUID) -> ClubFile
     return f
 
 
-def file_path(f: ClubFile) -> Path:
-    return storage() / str(f.id)
+def file_bytes(f: ClubFile) -> bytes | None:
+    return club_storage().get(str(f.id))
 
 
 def file_out(f: ClubFile, replayed: bool = False) -> dict:

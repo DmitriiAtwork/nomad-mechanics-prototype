@@ -1,7 +1,7 @@
 // #23 Бета-клуб NOMAD: вход по приглашению, общая лента, отправка со скриншотами. Отдельно от чата сделки.
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, TextInput } from 'react-native';
 
 import { mergeClub, normCode } from '@/core/club';
@@ -22,6 +22,8 @@ export default function ClubFeed() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const joinKey = useRef(Crypto.randomUUID());
+  const [beta, setBeta] = useState(false);   // #30: на сервере закрытой беты пометка тестового контура не показывается
+  useEffect(() => { S.api.health().then((h) => setBeta(h.env === 'beta')).catch(() => undefined); }, [S.api]);
   const last = useRef(0);
 
   const load = useCallback(async (full = false) => {
@@ -64,7 +66,7 @@ export default function ClubFeed() {
     <Screen onRefresh={() => load(true)}>
       <H1>{t('club.title')}</H1>
       <Lead>{t('club.lead')}</Lead>
-      <Mono>{t('club.demoNote')}</Mono>
+      {!beta ? <Mono>{t('club.demoNote')}</Mono> : null}
       {err ? <Banner testID="club-err">{err}</Banner> : null}
       {info ? <Banner tone="ok" testID="club-info">{info}</Banner> : null}
       {club && !club.member ? (

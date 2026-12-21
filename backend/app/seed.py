@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import db as dbm
+from .config import get_settings
 from .logic import wkt
 from .club import ensure_conversation
 from .models import Account, ClubMember, MechanicProfile, RoleGrant, Vehicle
@@ -101,7 +102,14 @@ def run(session: Session) -> dict[str, str]:
     return ids
 
 
+def _guard():
+    # #30: синтетические аккаунты не попадают на развёртываемый сервер
+    if not get_settings().test_contour:
+        raise SystemExit(f'seed: синтетические данные только при APP_ENV=local/test (сейчас {get_settings().app_env})')
+
+
 if __name__ == '__main__':
+    _guard()
     dbm.configure(sys.argv[1] if len(sys.argv) > 1 else None)
     with dbm.new_session() as s:
         for k, v in run(s).items():

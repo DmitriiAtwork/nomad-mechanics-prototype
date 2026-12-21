@@ -16,6 +16,9 @@ export default function Index() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [testCode, setTestCode] = useState<string | null>(null);
+  // #30: в закрытой бете (APP_ENV=beta) кода в ответе нет — его выдаёт владелец лично; поле ввода показывается всегда
+  const [requested, setRequested] = useState(false);
+  const [env, setEnv] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [health, setHealth] = useState<string | null>(null);
@@ -46,6 +49,7 @@ export default function Index() {
     setMsg(null);
     try {
       const h = await new Api({ baseUrl: v, timeoutMs: 5000 }).health();
+      setEnv(h.env ?? null);
       setHealth(`API доступен · БД ${h.db.replace('PostgreSQL ', 'PG ')} · PostGIS ${h.postgis} · миграция ${h.migration}`);
     } catch (e) { setHealth(null); setMsg(S.explain(e)); }
   }
@@ -55,6 +59,7 @@ export default function Index() {
     try {
       const r = await S.api.requestCode(phone.trim());
       setTestCode(r.test_code);
+      setRequested(true);
       if (r.test_code) setCode(r.test_code);
     } catch (e) { setMsg(S.explain(e)); } finally { setBusy(false); }
   }
@@ -75,20 +80,27 @@ export default function Index() {
         <Btn testID="api-save" title="Проверить и сохранить" kind="secondary" onPress={saveUrl} />
         {health && <Mono>{health}</Mono>}
       </Card>
-      <Field testID="phone" label="Телефон" value={phone} onChangeText={setPhone} placeholder="+447700900001" keyboardType="phone-pad" autoCapitalize="none" />
-      {!testCode && <Btn testID="request-code" title="Получить код" busy={busy} disabled={!phone.trim()} onPress={request} />}
-      {testCode && (
+      <Field testID="phone" label="Телефон" value={phone} onChangeText={(v) => { setPhone(v); setRequested(false); setTestCode(null); setCode(""); }} placeholder="+447700900001" keyboardType="phone-pad" autoCapitalize="none" />
+      {!requested && <Btn testID="request-code" title="Получить код" busy={busy} disabled={!phone.trim()} onPress={request} />}
+      {requested && (
         <>
-          <Banner tone="warn"><Text>
-            <Tag tone="demo">ТЕСТОВЫЙ КОНТУР</Tag>{'  '}SMS не отправлялось: сервер этапа 16 вернул код в ответе ({testCode}). В рабочей версии код придёт по SMS.
-          </Text></Banner>
+          {testCode ? (
+            <Banner tone="warn"><Text>
+              <Tag tone="demo">ТЕСТОВЫЙ КОНТУР</Tag>{'  '}SMS не отправлялось: сервер этапа 16 вернул код в ответе ({testCode}). В рабочей версии код придёт по SMS.
+            </Text></Banner>
+          ) : (
+            <Banner tone="warn" testID="beta-code-hint"><Text>
+              <Tag tone="demo">ЗАКРЫТАЯ БЕТА</Tag>{'  '}SMS не отправляется. Введите одноразовый код, который вам лично передал владелец бета-теста.
+              Если кода нет или он истёк — попросите новый.
+            </Text></Banner>
+          )}
           <Field testID="code" label="Код" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
           <Btn testID="verify" title="Войти" busy={busy} disabled={code.length !== 6} onPress={verify} />
         </>
       )}
       {msg && <Banner testID="error">{msg}</Banner>}
       <Btn testID="open-emergency" title="Экстренные службы · 112 (без входа)" kind="secondary" onPress={() => router.push('/emergency')} />
-      <Lead>Тестовые аккаунты сервера (python -m app.seed): райдер +447700900001, механик +447700900011. Номера вымышленные.</Lead>
+      {env !== 'beta' && <Lead>Тестовые аккаунты сервера (python -m app.seed): райдер +447700900001, механик +447700900011. Номера вымышленные.</Lead>}
     </Screen>
   );
 }

@@ -1,0 +1,83 @@
+# NOMAD MECHANICS — закрытая Android-бета (#30, P-B). Один VPS: AdastraCloud VPS S, Ubuntu 24.04, 2 vCPU / 4 ГБ / 40 ГБ.
+# Наружу открыты только 80/443 (Caddy, HTTPS по Let's Encrypt для поддомена API_DOMAIN). База — во внутренней сети
+# без опубликованных портов. Скриншоты и бэкапы — в закрытых бакетах MEGAHOST S3 (ключи — в api.env и ops.env).
+#
+#   cp api.env.example api.env && cp ops.env.example ops.env && cp compose.env.example .env   # заполнить, chmod 600
+#   docker compose build && docker compose up -d db && docker compose run --rm ops python -m alembic upgrade head
+#   docker compose up -d api caddy && docker compose run --rm ops python -m app.ops preflight
+# Порядок, откат и диагностика — README.md.
+name: nomad-beta
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # диск 40 ГБ: журналы не растут бесконечно
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    env_file: .env                       # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+    command: >
+      postgres -c shared_buffers=512MB -c effective_cache_size=1536MB -c work_mem=8MB
+      -c maintenance_work_mem=128MB -c max_connections=40 -c wal_compression=on
+      -c log_min_duration_statement=1000
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    networks: [ internal ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+    mem_limit: 1536m
+    logging: *logging
+
+  api:
+    image: nomad-api:${NOMAD_TAG:?укажите NOMAD_TAG — короткий SHA сборки}
+    build: { context: ../../backend }
+    restart: unless-stopped
+    env_file: api.env                    # без ключей бэкапа
+    environment: { OFFLINE_DIR: /app/offline_data }
+    volumes: [ "./offline_data:/app/offline_data:ro" ]   # собранные офлайн-регионы (mobile/tools/offline), только чтение
+    depends_on: { db: { condition: service_healthy } }
+    networks: [ internal, edge ]         # edge — для выхода к S3; в базу только через internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=5)"]
+      interval: 30s
+      retries: 3
+    mem_limit: 768m
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env                       # API_DOMAIN, ACME_EMAIL
+    ports: [ "80:80", "443:443" ]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [ api ]
+    networks: [ edge ]
+    mem_limit: 128m
+    logging: *logging
+
+  # Служебные команды: миграции, preflight, участники и коды входа, бэкап, восстановление. Не запускается сам.
+  # У ops есть ключи бэкапа (ops.env); у api их нет.
+  ops:
+    image: nomad-api:${NOMAD_TAG:?укажите NOMAD_TAG}
+    profiles: [ ops ]
+    env_file: [ api.env, ops.env ]
+    environment: { BACKUP_STATUS_FILE: /var/lib/nomad/backup-status.json }
+    volumes: [ "/var/lib/nomad-beta:/var/lib/nomad" ]
+    depends_on: { db: { condition: service_healthy } }
+    networks: [ internal, edge ]
+    mem_limit: 512m
+    logging: *logging
+
+networks:
+  internal: { internal: true }           # без выхода наружу и без портов на хосте
+  edge: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
