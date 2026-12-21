@@ -17,11 +17,11 @@
 | Apple Developer Program | $99 / год | 24 | [ссылка](https://developer.apple.com/programs/enroll/) |
 | Google Play Console — регистрация | $25 / разово | 23 | [ссылка](https://support.google.com/googleplay/android-developer/answer/6112435) |
 | SMS-коды (Firebase / Identity Platform), Казахстан | $0.24 за SMS; первые 10 SMS в день бесплатно | 16 | [ссылка](https://cloud.google.com/identity-platform/pricing) |
-| Сервер в Казахстане (VPS) | ≈ 1 000–5 600 ₽ в месяц по агрегатору тарифов; уточнить у провайдера | 16 | [ссылка](https://hostinghub.ru/vps-search/server_location/kazahstan-6/virtualization/vstack-542) |
+| Тестовый сервер закрытой беты · AdastraCloud S + MEGAHOST S3 50 | 10 760 ₸/мес (9 760 ₸ VPS + 1 000 ₸ S3 для скриншотов и бэкапов); выбранный план, фактических расходов нет | P-B | [ссылка](https://github.com/DmitriiAtwork/nomad-mechanics-prototype/issues/30) |
 | Интернет-эквайринг | от ≈1,2% до 3,5% с платежа (зависит от банка и карты) | 20 | [ссылка](https://bank.kz/banks/bank-fridom-finans-kazahstan/ekvajring/) |
 | Expo EAS (если выбран Expo на этапе 15) | $0–19 / месяц · Free — 15 Android + 15 iOS сборок; Starter — $19/мес + использование | 17 | [ссылка](https://expo.dev/pricing) |
 | Юрист: оферта, политика, согласия | по смете юриста | 14 | — |
-| Домен, почта, хранилище резервных копий | уточнить на этапе 15 | 15 | — |
+| Домен и почта | по необходимости; для беты расчёт предполагает имеющийся домен | 15 | — |
 
 Фиксированные платежи для публикации: **$124** в первый год (Apple — ежегодно). Остальные статьи зависят от объёма и выбора на этапах 14–15.
 <!-- /AUTO:budget -->
